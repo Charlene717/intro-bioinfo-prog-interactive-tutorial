@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>生物資訊程式設計與資料分析導論 · Intro to Bioinformatics Programming &amp; Data Analysis</title>
+<meta name="description" content="從零基礎到專案整合——24 章帶你跨越生物資訊程式設計與資料分析的鴻溝。R 與 Python 等權雙軌，銜接 Linux、Git、Pandas/dplyr、ggplot2/matplotlib、統計、機器學習與容器化。">
+<link rel="stylesheet" href="styles.css"></head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+
+<header class="hub-hero"><div style="position:relative;z-index:1;">
+<div class="tagline">// INTRO · BIOINFORMATICS PROGRAMMING &amp; DATA ANALYSIS · 24 CHAPTERS</div>
+<h1 data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinformatics Programming &amp; Data Analysis">生物資訊程式設計與資料分析導論</h1>
+<p data-lang="zh">從「為什麼要寫程式」到「把分析寫成可重現的專案」——24 章帶你跨越生命科學與資料工程之間的鴻溝。涵蓋環境建置、Python/R 基礎、Linux/Bash、Git、生物檔案格式、pandas/dplyr、視覺化、統計檢定、機器學習入門到容器化部署，**R 與 Python 等權雙軌**。</p>
+<p data-lang="en">From "why program at all?" to "ship analyses as reproducible projects" — 24 chapters bridge life science and data engineering. Covers environment setup, Python/R basics, Linux/Bash, Git, biological file formats, pandas/dplyr, visualization, statistical testing, intro to ML, through to containerized deployment — <strong>R and Python equal-weight</strong>.</p>
+</div></header>
+
+<!-- ========== BLOCK A ========== -->
+<h2 class="hub-section-title"><span>A</span> <span data-zh="程式設計基礎" data-en="Programming Foundations">程式設計基礎</span></h2>
+<div class="hub-steps-grid">
+  <a href="intro-bioinfo-programming.html" class="hub-card"><div class="hub-emoji">🧭</div><span class="step-num">A1 · Why Code</span><h3 data-zh="為什麼生物學家需要寫程式？" data-en="Why Biologists Need to Code">為什麼生物學家需要寫程式？</h3><p data-lang="zh">從 Excel 的極限談起——當資料 &gt; 100 萬列、實驗 &gt; 100 個樣本、流程要被審稿者重現時，程式就是生命科學的新顯微鏡。</p><p data-lang="en">From Excel's limits — when data exceeds 1M rows, experiments span 100+ samples, and reviewers demand reproducibility, code becomes the new microscope.</p></a>
+
+  <a href="environment-setup.html" class="hub-card"><div class="hub-emoji">⚙️</div><span class="step-num">A2 · Env Setup</span><h3 data-zh="開發環境建置" data-en="Development Environment">開發環境建置</h3><p data-lang="zh">2026 標準工具鏈：uv (Astral 2024)、Mamba/Miniforge、Pixi、Positron (Posit 2024)、RStudio、VS Code、Quarto——每專案一個 lock 檔。</p><p data-lang="en">2026 standard stack: uv (Astral 2024), Mamba/Miniforge, Pixi, Positron (Posit 2024), RStudio, VS Code, Quarto — one lock file per project.</p></a>
+
+  <a href="python-basics.html" class="hub-card"><div class="hub-emoji">🐍</div><span class="step-num">A3 · Python</span><h3 data-zh="Python 基礎語法" data-en="Python Basics">Python 基礎語法</h3><p data-lang="zh">變數、型別、控制流、函式、模組——以 FASTA 解析、計算 GC content 為情境，把 Python 學成「生物資訊的母語」。</p><p data-lang="en">Variables, types, control flow, functions, modules — learn Python as bioinformatics' lingua franca via FASTA parsing &amp; GC content.</p></a>
+
+  <a href="r-basics.html" class="hub-card"><div class="hub-emoji">📊</div><span class="step-num">A4 · R</span><h3 data-zh="R 基礎與 tidyverse" data-en="R Basics &amp; tidyverse">R 基礎與 tidyverse</h3><p data-lang="zh">向量、factor、list、data.frame、tibble、管線 <code>|&gt;</code>、dplyr 動詞——統計與 Bioconductor 的入門票。</p><p data-lang="en">Vectors, factors, lists, data.frame, tibble, pipe <code>|&gt;</code>, dplyr verbs — your ticket to statistics &amp; Bioconductor.</p></a>
+</div>
+
+<!-- ========== BLOCK B ========== -->
+<h2 class="hub-section-title"><span>B</span> <span data-zh="資料結構與生物資料" data-en="Data Structures &amp; Bio Data">資料結構與生物資料</span></h2>
+<div class="hub-steps-grid">
+  <a href="data-structures.html" class="hub-card"><div class="hub-emoji">🗂️</div><span class="step-num">B1 · Structures</span><h3 data-zh="資料結構" data-en="Data Structures">資料結構</h3><p data-lang="zh">list / dict / set / tuple vs vector / list / data.frame——選對資料結構讓 1 小時的程式變 1 秒。</p><p data-lang="en">list/dict/set/tuple vs vector/list/data.frame — the right structure turns an hour-long script into a 1-second one.</p></a>
+
+  <a href="bio-file-formats.html" class="hub-card"><div class="hub-emoji">🧬</div><span class="step-num">B2 · Bio Formats</span><h3 data-zh="生物資料格式" data-en="Biological File Formats">生物資料格式</h3><p data-lang="zh">FASTA / FASTQ / VCF / BED / GFF / GTF / SAM / BAM——讀懂業界格式才能跑通任何 pipeline。</p><p data-lang="en">FASTA/FASTQ/VCF/BED/GFF/GTF/SAM/BAM — knowing the formats is the price of admission for every pipeline.</p></a>
+
+  <a href="regex-text-processing.html" class="hub-card"><div class="hub-emoji">🔍</div><span class="step-num">B3 · Regex</span><h3 data-zh="文字處理與正則表達式" data-en="Text Processing &amp; Regex">文字處理與正則表達式</h3><p data-lang="zh">re / stringr / grep / awk——序列搜尋、Header 解析、抓 motif，全靠 regex 一行解決。</p><p data-lang="en">re/stringr/grep/awk — sequence search, header parsing, motif extraction — one regex line solves it.</p></a>
+
+  <a href="biopython-bioconductor.html" class="hub-card"><div class="hub-emoji">🧪</div><span class="step-num">B4 · Bio Libs</span><h3 data-zh="Biopython 與 Bioconductor" data-en="Biopython &amp; Bioconductor">Biopython 與 Bioconductor</h3><p data-lang="zh">Biopython 的 SeqIO / Entrez vs Bioconductor 的 Biostrings / GenomicRanges——生命科學專屬的標準函式庫。</p><p data-lang="en">Biopython's SeqIO/Entrez vs Bioconductor's Biostrings/GenomicRanges — the standard libraries built for life science.</p></a>
+</div>
+
+<!-- ========== BLOCK C ========== -->
+<h2 class="hub-section-title"><span>C</span> <span data-zh="命令列與工作流" data-en="Command Line &amp; Workflows">命令列與工作流</span></h2>
+<div class="hub-steps-grid">
+  <a href="linux-bash.html" class="hub-card"><div class="hub-emoji">💻</div><span class="step-num">C1 · Bash</span><h3 data-zh="Linux 與 Bash 入門" data-en="Linux &amp; Bash">Linux 與 Bash 入門</h3><p data-lang="zh">cd / ls / grep / awk / sed / pipe / xargs / find——HPC 與雲端的通用介面，圖形介面解不了的問題它都能解。</p><p data-lang="en">cd/ls/grep/awk/sed/pipe/xargs/find — the universal interface to HPC and cloud, where GUIs fail to follow.</p></a>
+
+  <a href="package-management.html" class="hub-card"><div class="hub-emoji">📦</div><span class="step-num">C2 · Packages</span><h3 data-zh="套件管理" data-en="Package Management">套件管理</h3><p data-lang="zh">Conda / Mamba / uv / Pixi vs renv / BiocManager / pak——讓 5 年後的自己仍能還原同一個分析環境。</p><p data-lang="en">Conda/Mamba/uv/Pixi vs renv/BiocManager/pak — let future-you (5 years out) still reproduce today's environment.</p></a>
+
+  <a href="git-version-control.html" class="hub-card"><div class="hub-emoji">🌿</div><span class="step-num">C3 · Git</span><h3 data-zh="Git 與版本控制" data-en="Git &amp; Version Control">Git 與版本控制</h3><p data-lang="zh">add / commit / branch / merge / PR / .gitignore——讓「上次能跑的版本」永遠找得回來。</p><p data-lang="en">add/commit/branch/merge/PR/.gitignore — "the version that worked last week" is always one command away.</p></a>
+
+  <a href="workflow-intro.html" class="hub-card"><div class="hub-emoji">🔗</div><span class="step-num">C4 · Workflow</span><h3 data-zh="工作流程引擎入門" data-en="Workflow Engines">工作流程引擎入門</h3><p data-lang="zh">Snakemake 8 / Nextflow DSL2 / nf-core——把 100 個樣本的 pipeline 寫成宣告式語法，斷點續跑、自動平行。</p><p data-lang="en">Snakemake 8 / Nextflow DSL2 / nf-core — declarative pipelines for 100+ samples, resumable and parallel.</p></a>
+</div>
+
+<!-- ========== BLOCK D ========== -->
+<h2 class="hub-section-title"><span>D</span> <span data-zh="資料處理與探索" data-en="Data Wrangling &amp; EDA">資料處理與探索</span></h2>
+<div class="hub-steps-grid">
+  <a href="pandas-dplyr.html" class="hub-card"><div class="hub-emoji">🐼</div><span class="step-num">D1 · Wrangle</span><h3 data-zh="pandas 與 dplyr 雙語" data-en="pandas &amp; dplyr Side by Side">pandas 與 dplyr 雙語</h3><p data-lang="zh">filter / select / mutate / group_by / summarize / join——同樣的 Five Verbs，兩種語法。</p><p data-lang="en">filter/select/mutate/group_by/summarize/join — the same five verbs, in two syntaxes.</p></a>
+
+  <a href="data-cleaning.html" class="hub-card"><div class="hub-emoji">🧹</div><span class="step-num">D2 · Cleaning</span><h3 data-zh="資料清理與整理" data-en="Data Cleaning &amp; Tidying">資料清理與整理</h3><p data-lang="zh">long vs wide、缺失值、日期格式、tidy data 原則 (Wickham 2014)——分析 80% 的時間都花在這。</p><p data-lang="en">long vs wide, missing values, date formats, tidy data principles (Wickham 2014) — 80% of analysis time lives here.</p></a>
+
+  <a href="sql-databases.html" class="hub-card"><div class="hub-emoji">🗄️</div><span class="step-num">D3 · SQL</span><h3 data-zh="SQL 與生物資料庫" data-en="SQL &amp; Bio Databases">SQL 與生物資料庫</h3><p data-lang="zh">SELECT / JOIN / GROUP BY、SQLite、DuckDB（2024 1.0）、Ensembl REST、UCSC、UniProt——SQL 的記法跨平台通用。</p><p data-lang="en">SELECT/JOIN/GROUP BY, SQLite, DuckDB (1.0 in 2024), Ensembl REST, UCSC, UniProt — SQL travels everywhere.</p></a>
+
+  <a href="eda.html" class="hub-card"><div class="hub-emoji">🔭</div><span class="step-num">D4 · EDA</span><h3 data-zh="探索性資料分析 (EDA)" data-en="Exploratory Data Analysis">探索性資料分析 (EDA)</h3><p data-lang="zh">Tukey 1977 → ydata-profiling / DataExplorer / skimr——先看分佈、缺失、相關，再決定要做什麼模型。</p><p data-lang="en">Tukey 1977 → ydata-profiling/DataExplorer/skimr — look at distribution, missing, correlation BEFORE picking a model.</p></a>
+</div>
+
+<!-- ========== BLOCK E ========== -->
+<h2 class="hub-section-title"><span>E</span> <span data-zh="視覺化與統計" data-en="Visualization &amp; Statistics">視覺化與統計</span></h2>
+<div class="hub-steps-grid">
+  <a href="viz-basics.html" class="hub-card"><div class="hub-emoji">🎨</div><span class="step-num">E1 · Plots</span><h3 data-zh="視覺化基礎" data-en="Visualization Basics">視覺化基礎</h3><p data-lang="zh">matplotlib / seaborn vs ggplot2、Grammar of Graphics、viridis、Tufte、anti-patterns——好圖讓資料自己說話。</p><p data-lang="en">matplotlib/seaborn vs ggplot2, Grammar of Graphics, viridis, Tufte, anti-patterns — good charts let data speak.</p></a>
+
+  <a href="interactive-viz.html" class="hub-card"><div class="hub-emoji">📈</div><span class="step-num">E2 · Interactive</span><h3 data-zh="互動式視覺化" data-en="Interactive Visualization">互動式視覺化</h3><p data-lang="zh">Plotly / Bokeh / Shiny / Streamlit / Observable Plot——讓合作者點擊探索，不再寄 PDF。</p><p data-lang="en">Plotly/Bokeh/Shiny/Streamlit/Observable Plot — let collaborators click and explore instead of mailing PDFs.</p></a>
+
+  <a href="hypothesis-testing.html" class="hub-card"><div class="hub-emoji">🧮</div><span class="step-num">E3 · Stats</span><h3 data-zh="統計檢定入門" data-en="Hypothesis Testing">統計檢定入門</h3><p data-lang="zh">t-test / ANOVA / chi-square / Mann-Whitney——ASA 2016 後的 p-value 應用倫理、effect size 與 CI 才是王道。</p><p data-lang="en">t-test/ANOVA/chi-square/Mann-Whitney — post-ASA 2016 ethics: effect size + CI matter more than p &lt; 0.05.</p></a>
+
+  <a href="regression-glm.html" class="hub-card"><div class="hub-emoji">📐</div><span class="step-num">E4 · GLM</span><h3 data-zh="線性與廣義線性模型" data-en="Linear &amp; Generalized Linear Models">線性與廣義線性模型</h3><p data-lang="zh">lm / glm / Poisson / logistic / 混合效應——所有 -seq 差異分析 (DESeq2 / edgeR / limma) 的數學底子。</p><p data-lang="en">lm/glm/Poisson/logistic/mixed effects — the math beneath every -seq differential analysis (DESeq2/edgeR/limma).</p></a>
+</div>
+
+<!-- ========== BLOCK F ========== -->
+<h2 class="hub-section-title"><span>F</span> <span data-zh="進階與專案整合" data-en="Advanced &amp; Project Integration">進階與專案整合</span></h2>
+<div class="hub-steps-grid">
+  <a href="performance-vectorization.html" class="hub-card"><div class="hub-emoji">⚡</div><span class="step-num">F1 · Speed</span><h3 data-zh="向量化與效能" data-en="Vectorization &amp; Performance">向量化與效能</h3><p data-lang="zh">NumPy / data.table / polars 1.x、Arrow / Parquet、lazy evaluation——把 for 迴圈改寫成 10×–1000× 快的向量化版本。</p><p data-lang="en">NumPy/data.table/polars 1.x, Arrow/Parquet, lazy evaluation — rewrite for-loops as 10×–1000× faster vector ops.</p></a>
+
+  <a href="ml-intro.html" class="hub-card"><div class="hub-emoji">🤖</div><span class="step-num">F2 · ML</span><h3 data-zh="機器學習入門" data-en="Intro to Machine Learning">機器學習入門</h3><p data-lang="zh">scikit-learn 1.6 / tidymodels——train/test split、CV、混淆矩陣、ROC、SHAP——XGBoost 為何在表格資料勝過 DL。</p><p data-lang="en">scikit-learn 1.6 / tidymodels — train/test, CV, confusion matrix, ROC, SHAP — why XGBoost beats DL on tabular data.</p></a>
+
+  <a href="containers-cloud.html" class="hub-card"><div class="hub-emoji">🐳</div><span class="step-num">F3 · Container</span><h3 data-zh="容器與雲端入門" data-en="Containers &amp; Cloud">容器與雲端入門</h3><p data-lang="zh">Docker、Apptainer (Singularity 2021 改名)、BioContainers、AWS / GCP、Terra——讓「only works on my machine」成為歷史。</p><p data-lang="en">Docker, Apptainer (Singularity, renamed 2021), BioContainers, AWS/GCP, Terra — end "only works on my machine."</p></a>
+
+  <a href="reproducible-projects.html" class="hub-card"><div class="hub-emoji">📓</div><span class="step-num">F4 · Repro</span><h3 data-zh="可重現的研究專案" data-en="Reproducible Projects">可重現的研究專案</h3><p data-lang="zh">Quarto 1.6、Jupyter、cookiecutter、FAIR、targets / Snakemake、論文補充材料、Code Ocean——讓 5 年後仍跑得起來。</p><p data-lang="en">Quarto 1.6, Jupyter, cookiecutter, FAIR, targets/Snakemake, paper supplements, Code Ocean — runnable 5 years from now.</p></a>
+</div>
+
+<!-- ========== Companions ========== -->
+<h2 class="hub-section-title"><span>+</span> <span data-zh="延伸學習" data-en="Further Learning">延伸學習</span></h2>
+<div class="hub-steps-grid">
+  <a href="references/index.html" class="hub-card"><div class="hub-emoji">📚</div><span class="step-num">References</span><h3 data-zh="參考資料佐證" data-en="References &amp; Citations">參考資料佐證</h3><p data-lang="zh">24 主題的學術論文、官方文件、Best Practices 與工具書整理，附 DOI / URL 與疑義注記。涵蓋 2024–2026 工具升級。</p><p data-lang="en">Academic papers, official docs, best practices and books — with DOI/URL and errata notes for all 24 topics. 2024–2026 tooling updates included.</p></a>
+  <a href="intro-bioinfo-prog-quiz/index.html" class="hub-card" target="_blank" rel="noopener"><div class="hub-emoji">📝</div><span class="step-num">Quiz</span><h3 data-zh="互動式考題" data-en="Interactive Quiz">互動式考題</h3><p data-lang="zh">涵蓋 24 主題的單選 / 多選 / 是非題，內建錯題複習、隨機練習、多使用者進度。</p><p data-lang="en">Single, multi-choice, and true/false questions across all 24 topics — with wrong-answer review, random practice, and multi-user progress.</p></a>
+</div>
+
+<div style="height:60px"></div>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis · Interactive Tutorial · 2026</footer>
+<script src="i18n.js"></script>
+</body></html>

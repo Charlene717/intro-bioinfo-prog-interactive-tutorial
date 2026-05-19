@@ -1,0 +1,416 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>A1: 為什麼寫程式 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html" class="active">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK A · CHAPTER 1 / 24</div>
+<h1 data-zh="為什麼生物學家需要寫程式？" data-en="Why Biologists Need to Code">為什麼生物學家需要寫程式？</h1>
+<p class="subtitle" data-lang="zh">當資料超過 100 萬列、實驗跨越 100 個樣本、流程必須被審稿者重現——Excel 已經到盡頭，程式是 21 世紀生命科學的新顯微鏡。</p>
+<p class="subtitle" data-lang="en">When data exceeds 1M rows, experiments span 100+ samples, and reviewers demand reproducibility — Excel hits its ceiling. Code is the new microscope of 21st-century biology.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Overview ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="從點擊到腳本：生物學的範式轉移" data-en="From Click to Script: A Paradigm Shift in Biology">從點擊到腳本：生物學的範式轉移</h2>
+<div data-lang="zh">
+<p>2003 年人類基因組計畫完成，總成本 27 億美元、耗時 13 年。2025 年，UK Biobank 已釋出 <strong>50 萬人的全基因組定序 (500K WGS)</strong>，每人成本約 200 美元；NIH 的 All of Us 計畫 2024 年也釋出 24.5 萬筆 WGS。</p>
+<p>資料量在 20 年間爆炸了 <strong>百萬倍</strong>，但生物學家的訓練——點擊滑鼠、複製貼上、用 Excel 做表——卻沒有跟上。本章不是教你寫程式，而是說服你：<strong>為什麼非寫不可</strong>。</p>
+<ul>
+<li><strong>規模問題：</strong>Excel 一張表最多 1,048,576 列；UK Biobank 一個 VCF 動輒上億列。</li>
+<li><strong>重現問題：</strong>Nature 2016 調查 1,576 位科學家，<strong>70% 試過重現別人結果失敗，超過 50% 連自己的實驗都重現不了</strong>。</li>
+<li><strong>速度問題：</strong>當審稿人說「請補做這 50 個樣本的分析」，能否在一天內回覆，往往取決於你是不是有腳本。</li>
+<li><strong>合作問題：</strong>未來 5 年的學生、博士後、合作者，看不懂 Excel 點擊紀錄，但看得懂 Git commit 與 R / Python 程式碼。</li>
+</ul>
+</div>
+<div data-lang="en">
+<p>The Human Genome Project finished in 2003: USD 2.7 billion, 13 years. By 2025, the UK Biobank has released <strong>500,000 whole-genome sequences (500K WGS)</strong> at ~USD 200/genome; NIH's All of Us released 245K WGS in 2024.</p>
+<p>Data volume has exploded <strong>a millionfold</strong> in 20 years, but biology training — point-and-click GUIs, copy-paste, Excel tables — has not kept up. This chapter doesn't teach you to code; it convinces you <strong>why you must</strong>.</p>
+<ul>
+<li><strong>Scale problem:</strong> An Excel sheet maxes at 1,048,576 rows; a UK Biobank VCF easily reaches hundreds of millions.</li>
+<li><strong>Reproducibility problem:</strong> Nature's 2016 survey of 1,576 scientists found <strong>70% failed to reproduce another's results, &gt;50% failed to reproduce their own</strong>.</li>
+<li><strong>Speed problem:</strong> When reviewer #2 asks "redo this for 50 more samples," whether you can reply within a day depends on whether you have a script.</li>
+<li><strong>Collaboration problem:</strong> Future students, postdocs, and collaborators can't read your Excel click-log, but they can read your Git commits and R / Python code.</li>
+</ul>
+</div>
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>核心原則：</strong>程式不是「電腦科學家的工具」，而是「現代科學家的書寫方式」——就像 17 世紀的科學家必須會用顯微鏡，21 世紀的生物學家必須會寫腳本。</span>
+<span data-lang="en"><strong>Core principle:</strong> Code isn't a "computer scientist's tool" — it's a modern scientist's mode of writing. Just as 17th-century scientists had to master the microscope, 21st-century biologists must master scripting.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Excel limits ===== -->
+<section class="section">
+<div class="section-label" data-zh="第一現場" data-en="ON THE GROUND">第一現場</div>
+<h2 data-zh="一、Excel 的極限與災難案例" data-en="I. Excel's Limits — and Its Famous Failures">一、Excel 的極限與災難案例</h2>
+<div data-lang="zh">
+<p>Excel 不是不好——它是世界上最普及的試算表工具，幾乎每位生物學家的第一份資料分析都從它開始。但當資料量、複雜度、團隊規模超過某個臨界點，Excel 會以非常昂貴的方式失敗。</p>
+
+<h3>Excel 的硬性極限</h3>
+<ul>
+<li><strong>列數上限 1,048,576</strong> (2<sup>20</sup>)：載入 UK Biobank VCF 直接截斷且不警告。</li>
+<li><strong>欄數上限 16,384</strong>：scRNA-seq 一筆細胞表現矩陣動輒 20,000+ 基因，無法整張載入。</li>
+<li><strong>沒有版本控制</strong>：「最後修改」會直接覆蓋上一版；同事互傳 <code>analysis_FINAL_v3_REAL_final.xlsx</code> 是悲劇的開始。</li>
+<li><strong>自動型別轉換</strong>：基因名 <code>SEPT2</code> → 日期 <code>2-Sep</code>；<code>MARCH1</code> → <code>1-Mar</code>。2016 年 <em>Genome Biology</em> 統計，<strong>20% 的補充材料 Excel 檔含此錯誤</strong>。</li>
+<li><strong>無自動化</strong>：100 個樣本要點 100 次；某次點錯，沒有 log 可追溯。</li>
+</ul>
+
+<h3>真實災難案例</h3>
+<ul>
+<li><strong>HGNC 重新命名基因 (2020)：</strong>因 Excel 自動轉日期持續造成混亂，HGNC 把 <code>SEPT1-SEPT15</code>、<code>MARCH1-MARCH11</code>、<code>DEC1</code> 等 27 個基因正式改名為 <code>SEPTIN1</code>、<code>MARCHF1</code> 等——<strong>整個基因組命名規則被 Excel 倒逼修改</strong>。</li>
+<li><strong>PHE 英國疫情漏報 (2020-10)：</strong>英國公衛署用 Excel 整合 PCR 結果，因舊版 .xls 格式 65,536 列上限，<strong>16,000 名陽性個案沒上傳到接觸者追蹤系統</strong>。</li>
+<li><strong>JP Morgan「倫敦鯨」(2012)：</strong>VaR 模型用 Excel 算錯，掩蓋 62 億美元交易損失。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>Excel isn't bad — it's the world's most ubiquitous spreadsheet, and every biologist's first analysis starts there. But once data volume, complexity, or team size crosses a threshold, Excel fails in expensive ways.</p>
+
+<h3>Hard limits</h3>
+<ul>
+<li><strong>1,048,576 row cap</strong> (2<sup>20</sup>): loading a UK Biobank VCF silently truncates without warning.</li>
+<li><strong>16,384 column cap</strong>: a scRNA-seq cell-by-gene matrix has 20,000+ genes — won't fit.</li>
+<li><strong>No version control</strong>: "Save" overwrites the previous version; emailing <code>analysis_FINAL_v3_REAL_final.xlsx</code> is the start of tragedy.</li>
+<li><strong>Auto-coercion</strong>: gene name <code>SEPT2</code> → date <code>2-Sep</code>; <code>MARCH1</code> → <code>1-Mar</code>. <em>Genome Biology</em> 2016 showed <strong>20% of supplementary Excel files contained such errors</strong>.</li>
+<li><strong>No automation</strong>: 100 samples = 100 manual clicks; one misclick leaves no log.</li>
+</ul>
+
+<h3>Real disasters</h3>
+<ul>
+<li><strong>HGNC gene rename (2020):</strong> after years of Excel-date chaos, HGNC officially renamed 27 genes — <code>SEPT1-SEPT15</code>, <code>MARCH1-MARCH11</code>, <code>DEC1</code> — to <code>SEPTIN1</code>, <code>MARCHF1</code> etc. <strong>The whole genome's naming convention was forced to change because of Excel.</strong></li>
+<li><strong>Public Health England missed cases (Oct 2020):</strong> PHE merged COVID PCR results in Excel using legacy .xls (65,536-row cap). <strong>~16,000 positive cases never reached the contact-tracing system.</strong></li>
+<li><strong>JP Morgan "London Whale" (2012):</strong> VaR model computed in Excel hid USD 6.2B in trading losses.</li>
+</ul>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="維度" data-en="Dimension">維度</th>
+<th data-zh="Excel" data-en="Excel">Excel</th>
+<th data-zh="Python" data-en="Python">Python</th>
+<th data-zh="R" data-en="R">R</th>
+</tr></thead><tbody>
+<tr><td data-zh="列數上限" data-en="Row limit">列數上限</td><td>1,048,576</td><td data-zh="記憶體限制 (數十億)" data-en="RAM-limited (billions)">~RAM (billions)</td><td data-zh="記憶體限制 (數十億)" data-en="RAM-limited (billions)">~RAM (billions)</td></tr>
+<tr><td data-zh="版本控制" data-en="Version control">版本控制</td><td data-zh="❌ 覆蓋" data-en="None (overwrite)">❌</td><td>✅ Git</td><td>✅ Git + renv</td></tr>
+<tr><td data-zh="重現性" data-en="Reproducibility">重現性</td><td data-zh="點擊紀錄不可追溯" data-en="Click logs untraceable">❌</td><td data-zh="腳本 + lock 檔" data-en="Script + lock file">✅</td><td data-zh="腳本 + renv.lock" data-en="Script + renv.lock">✅</td></tr>
+<tr><td data-zh="自動型別錯誤" data-en="Auto-type errors">型別錯誤</td><td data-zh="SEPT2 → 日期" data-en="SEPT2 → date">❌</td><td data-zh="明確型別宣告" data-en="Explicit types">✅</td><td data-zh="明確型別宣告" data-en="Explicit types">✅</td></tr>
+<tr><td data-zh="批次自動化" data-en="Batch automation">批次自動化</td><td>❌</td><td data-zh="for / Snakemake / Nextflow" data-en="for / Snakemake / Nextflow">✅</td><td data-zh="for / targets" data-en="for / targets">✅</td></tr>
+<tr><td data-zh="統計 / 機器學習" data-en="Statistics / ML">統計與 ML</td><td data-zh="基本函數" data-en="Basic only">⚠️</td><td>scikit-learn, statsmodels</td><td data-zh="CRAN + Bioconductor 20K 套件" data-en="CRAN + Bioconductor 20K+">✅✅</td></tr>
+<tr><td data-zh="共享 / 共筆" data-en="Sharing">共享</td><td data-zh="email 附件" data-en="email attachment">⚠️</td><td>GitHub, Quarto, FAIR</td><td>GitHub, Quarto, FAIR</td></tr>
+<tr><td data-zh="學習曲線" data-en="Learning curve">學習曲線</td><td data-zh="極低" data-en="Very low">😊</td><td data-zh="中等" data-en="Medium">🙂</td><td data-zh="中等" data-en="Medium">🙂</td></tr>
+</tbody></table>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>不是要你扔掉 Excel：</strong>Excel 仍是極佳的「快速檢視小資料」工具。本章主張的是——當資料量、實驗數、合作者超過 Excel 的舒適圈，就要轉向腳本化。</span>
+<span data-lang="en"><strong>Don't ditch Excel:</strong> it's still excellent for a quick look at small tables. The argument is — once data, experiments, or collaborators exceed Excel's comfort zone, move to scripts.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: Data explosion ===== -->
+<section class="section">
+<div class="section-label" data-zh="背景" data-en="CONTEXT">背景</div>
+<h2 data-zh="二、生命科學的資料爆炸 (2003 → 2026)" data-en="II. The Life-Science Data Explosion (2003 → 2026)">二、生命科學的資料爆炸 (2003 → 2026)</h2>
+
+<div data-lang="zh">
+<p>過去 20 年，定序技術從 Sanger 走到 NovaSeq X、PacBio Revio、Oxford Nanopore PromethION，<strong>單位成本下降速度比摩爾定律還快</strong>。以下是幾個讓人腦袋清醒的數字：</p>
+<ul>
+<li><strong>2003 HGP：</strong>1 個人類基因組，27 億美元、13 年。</li>
+<li><strong>2014 Illumina HiSeq X：</strong>單樣本 WGS 跌破 1,000 美元，引發第二波資料爆炸。</li>
+<li><strong>2024 NovaSeq X：</strong>單樣本 WGS 約 200 美元。</li>
+<li><strong>UK Biobank 500K WGS (2025)：</strong>50 萬名英國成年人的全基因組已對研究者開放。</li>
+<li><strong>NIH All of Us 245K WGS (2024)：</strong>美國精準醫療大計畫第一波公開資料。</li>
+<li><strong>Human Cell Atlas (進行中)：</strong>目標定序每一種人體細胞類型——已累積上億個 single-cell transcriptome。</li>
+<li><strong>AlphaFold 3 (2024-05)：</strong>DeepMind + Isomorphic Labs，蛋白質 + 配體 + 核酸交互作用預測——再次刷新結構生物學。</li>
+</ul>
+<p>沒有任何「點擊式」工具能消化這個量級。<strong>程式不是選項，是門票。</strong></p>
+</div>
+
+<div data-lang="en">
+<p>Over 20 years, sequencing tech has progressed from Sanger to NovaSeq X, PacBio Revio, and Oxford Nanopore PromethION. <strong>Per-sample cost has fallen faster than Moore's Law.</strong> Some sobering numbers:</p>
+<ul>
+<li><strong>2003 HGP:</strong> one human genome, USD 2.7B, 13 years.</li>
+<li><strong>2014 Illumina HiSeq X:</strong> single-sample WGS broke USD 1,000, triggering the second data wave.</li>
+<li><strong>2024 NovaSeq X:</strong> per-sample WGS ~USD 200.</li>
+<li><strong>UK Biobank 500K WGS (2025):</strong> 500,000 adult genomes open to researchers.</li>
+<li><strong>NIH All of Us 245K WGS (2024):</strong> first major release of the US precision-medicine cohort.</li>
+<li><strong>Human Cell Atlas (ongoing):</strong> aims to sequence every human cell type — hundreds of millions of single-cell transcriptomes already.</li>
+<li><strong>AlphaFold 3 (May 2024):</strong> DeepMind + Isomorphic Labs — proteins + ligands + nucleic acids — once again redefines structural biology.</li>
+</ul>
+<p>No point-and-click tool digests this scale. <strong>Code isn't optional — it's the ticket.</strong></p>
+</div>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">📈</div>
+  <h4 data-zh="定序成本" data-en="Sequencing cost">定序成本</h4>
+  <p data-lang="zh">2003: 27 億 USD/基因組 → 2024: 200 USD/基因組——下降約 <strong>1,000 萬倍</strong>。</p>
+  <p data-lang="en">2003: USD 2.7B/genome → 2024: USD 200/genome — a <strong>10-millionfold</strong> drop.</p></div>
+
+  <div class="card"><div class="card-icon">🧬</div>
+  <h4 data-zh="公開資料" data-en="Public datasets">公開資料</h4>
+  <p data-lang="zh">UK Biobank、All of Us、TCGA、GTEx、HCA、ENCODE——免費註冊即可下載。</p>
+  <p data-lang="en">UK Biobank, All of Us, TCGA, GTEx, HCA, ENCODE — free with registration.</p></div>
+
+  <div class="card"><div class="card-icon">🤖</div>
+  <h4 data-zh="AI 模型" data-en="AI models">AI 模型</h4>
+  <p data-lang="zh">AlphaFold 3、ESMFold、scGPT、Geneformer——皆以 Python 釋出，純 Excel 使用者無法觸及。</p>
+  <p data-lang="en">AlphaFold 3, ESMFold, scGPT, Geneformer — all Python-only, inaccessible from Excel.</p></div>
+</div>
+</section>
+
+<!-- ===== Section 4: Three Pioneers ===== -->
+<section class="section">
+<div class="section-label" data-zh="人物" data-en="PIONEERS">人物</div>
+<h2 data-zh="三、三位讓資料科學變親民的「駭手」" data-en="III. Three Hackers Who Made Data Science Accessible">三、三位讓資料科學變親民的「駭手」</h2>
+<div data-lang="zh">
+<p>從 Excel 跨進腳本，並不是要你變成電腦科學家。過去 15 年，有三位關鍵人物把專業工具設計到讓「生物學家也能上手」的程度：</p>
+</div>
+<div data-lang="en">
+<p>Crossing from Excel to scripts doesn't make you a computer scientist. Over the past 15 years, three key people designed tools accessible enough that "biologists can use them too":</p>
+</div>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">📊</div>
+  <h4>Hadley Wickham</h4>
+  <p data-lang="zh">紐西蘭統計學家、Posit 首席科學家。創造 <code>ggplot2</code>、<code>dplyr</code>、<code>tidyr</code>，總稱 <strong>tidyverse</strong>。Wickham 2014 JSS「Tidy Data」與 2019 JOSS「Welcome to the tidyverse」是現代資料分析必讀。</p>
+  <p data-lang="en">NZ statistician, Posit Chief Scientist. Created <code>ggplot2</code>, <code>dplyr</code>, <code>tidyr</code> — together: <strong>tidyverse</strong>. Wickham 2014 JSS "Tidy Data" and 2019 JOSS "Welcome to the tidyverse" are required reading.</p></div>
+
+  <div class="card"><div class="card-icon">🐼</div>
+  <h4>Wes McKinney</h4>
+  <p data-lang="zh">2008 年在 AQR Capital 為了處理金融時間序列，發明 <code>pandas</code>。其 2010 SciPy 論文「Data Structures for Statistical Computing in Python」與書《Python for Data Analysis》是 Python 資料分析的起點。</p>
+  <p data-lang="en">Invented <code>pandas</code> at AQR Capital in 2008 to handle financial time series. His 2010 SciPy paper "Data Structures for Statistical Computing in Python" and book "Python for Data Analysis" are the on-ramps for Python data work.</p></div>
+
+  <div class="card"><div class="card-icon">📝</div>
+  <h4>Yihui Xie 謝益輝</h4>
+  <p data-lang="zh">RStudio/Posit 軟體工程師。創造 <code>knitr</code>、<code>bookdown</code>、<code>blogdown</code>，再到 2022 年的 <strong>Quarto</strong>——讓「程式碼 + 結果 + 敘述」能編成 PDF / HTML / Word 的次世代 Markdown。</p>
+  <p data-lang="en">RStudio/Posit engineer. Created <code>knitr</code>, <code>bookdown</code>, <code>blogdown</code>, then in 2022 <strong>Quarto</strong> — the next-gen Markdown that compiles "code + results + prose" into PDF/HTML/Word.</p></div>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>啟發：</strong>這三位都不是「電腦科學科班」——Wickham 學統計、McKinney 學金融、Yihui Xie 學統計。他們的共同點是<strong>不滿意現有工具，並動手做出更好用的</strong>。每位生物學家都可以是下一位。</span>
+<span data-lang="en"><strong>Takeaway:</strong> None of them trained as a computer scientist — Wickham in statistics, McKinney in finance, Yihui Xie in statistics. They shared one trait: <strong>dissatisfaction with existing tools, and willingness to build better ones</strong>. Every biologist can be next.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Reproducibility crisis ===== -->
+<section class="section">
+<div class="section-label" data-zh="文獻佐證" data-en="EVIDENCE">文獻佐證</div>
+<h2 data-zh="四、重現性危機：Nature 2016 與後續" data-en="IV. The Reproducibility Crisis: Nature 2016 & After">四、重現性危機：Nature 2016 與後續</h2>
+<div data-lang="zh">
+<p>2016 年 5 月 25 日，<em>Nature</em> 522 期刊出 Monya Baker 的「<strong>1,500 scientists lift the lid on reproducibility</strong>」調查，當期封面是「<em>Is there a reproducibility crisis?</em>」。摘要：</p>
+<ul>
+<li>調查 1,576 位來自各領域的研究者。</li>
+<li><strong>70%</strong> 表示曾經試圖重現別人的實驗結果失敗。</li>
+<li><strong>52%</strong> 認為「有顯著重現性危機」、<strong>38%</strong> 認為「有輕度危機」。</li>
+<li>生物學家自評：<strong>超過 60% 連自己過去的實驗都無法完全重現</strong>。</li>
+<li>失敗主因 (受訪者投票)：選擇性報告 (selective reporting)、樣本量小、樣本量不足分析、不完整方法 (incomplete methods)。</li>
+</ul>
+<p>同一年，Begley & Ellis (2012) 的 Amgen 報告也指出，<strong>53 篇「具開創性」癌症論文中，只有 6 篇能被重現</strong>。Ioannidis 2005 PLoS Medicine 的「Why Most Published Research Findings Are False」更早就敲響警鐘。</p>
+<p>結論是赤裸的：<strong>沒有腳本、沒有版本控制、沒有可重現環境的論文，就是無法被驗證的論文</strong>。FAIR Principles (Wilkinson 2016 <em>Scientific Data</em>) 把可發現 (Findable)、可取用 (Accessible)、互通 (Interoperable)、可再利用 (Reusable) 確立為資料管理的基本守則。</p>
+</div>
+
+<div data-lang="en">
+<p>On 25 May 2016, <em>Nature</em> 522 published Monya Baker's "<strong>1,500 scientists lift the lid on reproducibility</strong>" — cover line: "<em>Is there a reproducibility crisis?</em>". Findings:</p>
+<ul>
+<li>Survey of 1,576 researchers across disciplines.</li>
+<li><strong>70%</strong> had tried and failed to reproduce another's experiment.</li>
+<li><strong>52%</strong> "significant crisis" + <strong>38%</strong> "slight crisis".</li>
+<li>Biologists self-reported: <strong>over 60% could not fully reproduce their own past experiments</strong>.</li>
+<li>Top causes (voted): selective reporting, small sample size, low statistical power, incomplete methods.</li>
+</ul>
+<p>The same year, Begley & Ellis (2012)'s Amgen audit found that <strong>only 6 of 53 "landmark" cancer papers</strong> could be reproduced. Ioannidis 2005 (PLoS Med) "Why Most Published Research Findings Are False" sounded the alarm earlier.</p>
+<p>The conclusion is stark: <strong>papers without scripts, version control, or reproducible environments cannot be verified</strong>. The FAIR Principles (Wilkinson 2016 <em>Sci. Data</em>) codified Findable, Accessible, Interoperable, Reusable as data-management baseline.</p>
+</div>
+
+<div class="callout danger"><span class="callout-icon">🚨</span><div>
+<span data-lang="zh"><strong>對你的意義：</strong>當你的論文方法章節寫「analysis done in Excel」，2026 年起的審稿人會直接打回。Nature, Science, Cell, NEJM 等期刊已陸續要求補繳「可執行的程式碼 + 完整環境 lock 檔」。本系列教程的終點 (F4 章) 就是教你如何達成這件事。</span>
+<span data-lang="en"><strong>What this means for you:</strong> "Analysis done in Excel" in your Methods section will trigger desk-rejects from 2026 onward. Nature, Science, Cell, NEJM increasingly require <em>executable code + full environment lock file</em>. Chapter F4 of this tutorial is precisely about meeting that bar.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 6: Why Python + R ===== -->
+<section class="section">
+<div class="section-label" data-zh="工具選擇" data-en="TOOL CHOICE">工具選擇</div>
+<h2 data-zh="五、為什麼選 Python + R？不選 SAS / MATLAB / SPSS？" data-en="V. Why Python + R? Not SAS / MATLAB / SPSS?">五、為什麼選 Python + R？不選 SAS / MATLAB / SPSS？</h2>
+<div data-lang="zh">
+<p>市面上資料分析語言眾多，但生物資訊圈的事實標準就是 <strong>Python + R 雙語</strong>。原因：</p>
+<ul>
+<li><strong>免費開源</strong>：Python 走 PSF 授權、R 走 GPL——任何人在任何國家、任何機構都能用，不像 SAS / MATLAB 受年費 $1,000–$10,000 之累。</li>
+<li><strong>社群規模</strong>：Python 在 PyPI 有 50 萬+ 套件；R 在 CRAN + Bioconductor 有 20,000+ 套件。生物資訊絕大多數方法（DESeq2、Seurat、scanpy、Biopython）只在 Python / R 釋出。</li>
+<li><strong>分工互補</strong>：Python 強於通用程式、ML、深度學習、雲端；R 強於統計、Bioconductor、ggplot 視覺化。<strong>本教程強調兩者等權雙軌</strong>，因為現實工作多半兩者都要用。</li>
+<li><strong>就業力</strong>：Posit 2024 開發者調查、Stack Overflow 2024 開發者調查皆顯示 Python 為最受歡迎語言，R 在統計與學術圈仍居核心。</li>
+</ul>
+</div>
+<div data-lang="en">
+<p>Many languages exist, but the de-facto standard in bioinformatics is <strong>Python + R dual-track</strong>. Why:</p>
+<ul>
+<li><strong>Free & open source</strong>: Python (PSF), R (GPL) — usable anywhere by anyone, unlike SAS/MATLAB with $1K–$10K annual fees.</li>
+<li><strong>Community scale</strong>: 500K+ packages on PyPI; 20K+ on CRAN + Bioconductor. Most bio methods (DESeq2, Seurat, scanpy, Biopython) are Python/R-only.</li>
+<li><strong>Complementary strengths</strong>: Python wins for general-purpose, ML, deep learning, cloud; R wins for statistics, Bioconductor, ggplot visualization. <strong>This tutorial gives both equal weight</strong> because real-world work needs both.</li>
+<li><strong>Employability</strong>: Posit 2024 dev survey and Stack Overflow 2024 dev survey both rank Python as most loved; R remains central in statistics and academia.</li>
+</ul>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="該選 Python 還是 R？" data-en="Should I pick Python or R?">該選 Python 還是 R？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">你主要做<strong>統計檢定 / 線性模型 / Bioconductor 差異分析 (DESeq2/edgeR/limma)</strong>？</span><span data-lang="en">Mainly doing <strong>statistical testing / linear models / Bioconductor DE (DESeq2/edgeR/limma)</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">先學 <strong>R</strong>。tidyverse + ggplot2 + Bioconductor 是生統首選。</span><span data-lang="en">Start with <strong>R</strong>. tidyverse + ggplot2 + Bioconductor is the biostat gold standard.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">你主要做<strong>機器學習 / 深度學習 / 雲端 / 一般程式設計</strong>？</span><span data-lang="en">Mainly doing <strong>ML / deep learning / cloud / general programming</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">先學 <strong>Python</strong>。NumPy / pandas / scikit-learn / PyTorch / scanpy 在此完勝。</span><span data-lang="en">Start with <strong>Python</strong>. NumPy/pandas/scikit-learn/PyTorch/scanpy dominate here.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">你做 <strong>single-cell RNA-seq</strong>？</span><span data-lang="en">Doing <strong>single-cell RNA-seq</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>兩個都要</strong>：Seurat (R) 與 scanpy (Python) 是雙標準；常用 anndata2ri / SeuratDisk 在兩者間互轉。</span><span data-lang="en"><strong>Both</strong>: Seurat (R) and scanpy (Python) coexist as twin standards; anndata2ri / SeuratDisk bridge them.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">你是<strong>學生 / 博後</strong>剛要選第一個語言？</span><span data-lang="en">A <strong>student / postdoc</strong> picking your first language?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">看你領域：純基因組學選 R；計算生物 / 結構 / AI 選 Python。三年內兩個都會用到。</span><span data-lang="en">Domain-dependent: pure genomics → R; comp bio / structural / AI → Python. You'll need both within 3 years.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 7: Case study ===== -->
+<section class="section">
+<div class="section-label" data-zh="案例" data-en="CASE STUDY">案例</div>
+<h2 data-zh="六、案例：CRISPR 從工具到 FDA 藥物 (2012 → 2023)" data-en="VI. Case: CRISPR — From Tool to FDA Drug (2012 → 2023)">六、案例：CRISPR 從工具到 FDA 藥物 (2012 → 2023)</h2>
+<div data-lang="zh">
+<p>2012 年 Doudna & Charpentier 在 <em>Science</em> 發表 CRISPR-Cas9 基因編輯機制 (兩人因此獲 2020 諾貝爾化學獎)。2023 年 12 月 8 日，<strong>FDA 批准 Casgevy</strong> (exa-cel) 為全球第一個 CRISPR 基因編輯藥物，用於鐮刀型紅血球症 (Sickle Cell Disease, SCD)。</p>
+<p>從基礎發現到 FDA 上市僅 <strong>11 年</strong>——史上最快的轉譯之一。但這背後不只是分子生物學的勝利，<strong>更是運算的勝利</strong>：</p>
+<ul>
+<li><strong>guide RNA 設計：</strong>CRISPOR / GuideScan 用基因組搜尋演算法計算 on-target / off-target，全部 Python + C。</li>
+<li><strong>off-target 評估：</strong>Cas-OFFinder、CHANGE-seq、GUIDE-seq——皆需要序列比對 (BWA / Bowtie2) 加上自訂腳本。</li>
+<li><strong>臨床試驗監測：</strong>每位病人的 amplicon-seq 都要重新跑 variant calling pipeline (GATK / DeepVariant)。</li>
+<li><strong>監管送審：</strong>FDA 21 CFR Part 11 要求<strong>所有分析必須可審計、可重現</strong>——Excel 不被接受。</li>
+</ul>
+<p>2024 年 FDA 也批准了 Editas Medicine 的 EDIT-101 進入後期臨床試驗 (Leber 先天黑矇症)，2025 年 mRNA-LNP 包裹的 in vivo 基因編輯藥物 (Verve Therapeutics VERVE-102, Intellia NTLA-2002) 也進入晚期試驗。每一個都建立在 Python + R 的分析流程上。</p>
+</div>
+
+<div data-lang="en">
+<p>In 2012 Doudna & Charpentier published the CRISPR-Cas9 mechanism in <em>Science</em> (2020 Nobel Prize in Chemistry). On <strong>8 December 2023, the FDA approved Casgevy</strong> (exa-cel) — the world's first CRISPR gene-editing drug, for Sickle Cell Disease (SCD).</p>
+<p>Basic discovery to FDA approval in <strong>11 years</strong> — one of the fastest translations ever. Behind it lies not just molecular biology but <strong>a triumph of computation</strong>:</p>
+<ul>
+<li><strong>guide RNA design</strong>: CRISPOR / GuideScan run genome-search algorithms for on/off-target — pure Python + C.</li>
+<li><strong>off-target screening</strong>: Cas-OFFinder, CHANGE-seq, GUIDE-seq — sequence alignment (BWA/Bowtie2) plus custom scripts.</li>
+<li><strong>clinical trial monitoring</strong>: each patient's amplicon-seq triggers a variant-calling pipeline (GATK/DeepVariant).</li>
+<li><strong>regulatory submission</strong>: FDA 21 CFR Part 11 requires <strong>all analyses to be auditable and reproducible</strong> — Excel is not accepted.</li>
+</ul>
+<p>In 2024, the FDA cleared Editas EDIT-101 into late-stage trials (Leber congenital amaurosis); 2025 sees mRNA-LNP-delivered in-vivo editors (Verve VERVE-102, Intellia NTLA-2002) entering late-phase trials. Each rests on a Python + R analysis stack.</p>
+</div>
+</section>
+
+<!-- ===== Section 8: Curriculum overview ===== -->
+<section class="section">
+<div class="section-label" data-zh="路線圖" data-en="ROADMAP">路線圖</div>
+<h2 data-zh="七、本系列 24 章在帶你走的路" data-en="VII. The 24-Chapter Journey Ahead">七、本系列 24 章在帶你走的路</h2>
+<div data-lang="zh">
+<p>本系列共 24 章，分為 6 大區塊，每塊 4 章。建議 12 週讀完，每週兩章（一章理論 + 一章動手）。</p>
+</div>
+<div data-lang="en">
+<p>24 chapters in 6 blocks (4 each). Suggested pace: 12 weeks, 2 chapters/week (one read + one hands-on).</p>
+</div>
+
+<div class="workflow">
+<div class="workflow-step" data-step="A"><h4 data-zh="Block A · 程式設計基礎 (本區)" data-en="Block A · Programming Foundations (you are here)">Block A · 程式設計基礎 (本區)</h4>
+<p data-lang="zh">A1 動機 → A2 環境 → A3 Python 基礎 → A4 R 基礎。兩週讀完。</p>
+<p data-lang="en">A1 Motivation → A2 Environment → A3 Python → A4 R. Two weeks.</p></div>
+
+<div class="workflow-step" data-step="B"><h4 data-zh="Block B · 資料結構與生物資料" data-en="Block B · Data Structures & Bio Data">Block B · 資料結構與生物資料</h4>
+<p data-lang="zh">list/dict/data.frame、FASTA/FASTQ/VCF/BED、regex、Biopython/Bioconductor。</p>
+<p data-lang="en">list/dict/data.frame, FASTA/FASTQ/VCF/BED, regex, Biopython/Bioconductor.</p></div>
+
+<div class="workflow-step" data-step="C"><h4 data-zh="Block C · 命令列與工作流" data-en="Block C · Command Line & Workflows">Block C · 命令列與工作流</h4>
+<p data-lang="zh">Bash, Conda/Mamba/uv/Pixi, Git, Snakemake/Nextflow。</p>
+<p data-lang="en">Bash, Conda/Mamba/uv/Pixi, Git, Snakemake/Nextflow.</p></div>
+
+<div class="workflow-step" data-step="D"><h4 data-zh="Block D · 資料處理與探索" data-en="Block D · Data Wrangling & EDA">Block D · 資料處理與探索</h4>
+<p data-lang="zh">pandas/dplyr 五動詞、tidy data、SQL/DuckDB、EDA。</p>
+<p data-lang="en">pandas/dplyr five verbs, tidy data, SQL/DuckDB, EDA.</p></div>
+
+<div class="workflow-step" data-step="E"><h4 data-zh="Block E · 視覺化與統計" data-en="Block E · Visualization & Statistics">Block E · 視覺化與統計</h4>
+<p data-lang="zh">ggplot2/matplotlib、interactive (Plotly/Shiny)、假設檢定、GLM。</p>
+<p data-lang="en">ggplot2/matplotlib, interactive (Plotly/Shiny), hypothesis tests, GLM.</p></div>
+
+<div class="workflow-step" data-step="F"><h4 data-zh="Block F · 進階與專案整合" data-en="Block F · Advanced & Project Integration">Block F · 進階與專案整合</h4>
+<p data-lang="zh">向量化效能、ML 入門、Docker/Apptainer、可重現研究專案 (FAIR + Quarto)。</p>
+<p data-lang="en">Vectorization, intro ML, Docker/Apptainer, reproducible research projects (FAIR + Quarto).</p></div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>學習保證：</strong>完成 24 章後，你將能 (1) 獨立建置可重現的分析環境、(2) 寫 Python + R 雙語腳本、(3) 用 Git 管理專案、(4) 用 Snakemake 跑 100 樣本 pipeline、(5) 把分析寫成 Quarto 論文補充材料。<strong>這是 2026 年合格生物資訊新人的最低標準</strong>。</span>
+<span data-lang="en"><strong>Promise:</strong> After 24 chapters you will (1) build reproducible environments, (2) write bilingual Python + R scripts, (3) version-control with Git, (4) run 100-sample pipelines with Snakemake, (5) ship Quarto-based paper supplements. <strong>That's the 2026 minimum bar for a bioinformatics newcomer.</strong></span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: Excel 工作表的列數上限是？" data-en="Q1: The row limit of an Excel worksheet is?">Q1: Excel 工作表的列數上限是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 65,536" data-en="(A) 65,536">(A) 65,536</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 1,048,576" data-en="(B) 1,048,576">(B) 1,048,576</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 10,000,000" data-en="(C) 10,000,000">(C) 10,000,000</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 沒有限制" data-en="(D) No limit">(D) 沒有限制</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>現代 .xlsx 上限為 2<sup>20</sup> = 1,048,576 列；舊版 .xls 才是 65,536 (2<sup>16</sup>) ——這正是英國公衛署 PHE 2020 漏報 16,000 名 COVID 陽性個案的直接原因。</span>
+<span data-lang="en"><strong>Explanation:</strong> Modern .xlsx caps at 2<sup>20</sup> = 1,048,576 rows; the legacy .xls caps at 65,536 (2<sup>16</sup>) — the exact reason Public Health England lost 16,000 positive COVID cases in 2020.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: Baker 2016 在 Nature 522 的調查中，約多少比例的科學家曾試圖重現別人的結果失敗？" data-en="Q2: In Baker 2016 (Nature 522), roughly what fraction of scientists had failed to reproduce another's results?">Q2: Baker 2016 Nature 522 調查中，約多少比例的科學家曾試圖重現別人結果失敗？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 10%" data-en="(A) 10%">(A) 10%</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 30%" data-en="(B) 30%">(B) 30%</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 50%" data-en="(C) 50%">(C) 50%</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(D) 70%" data-en="(D) 70%">(D) 70%</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>70% 曾失敗重現他人結果；超過 50% 連自己的實驗都重現不了。這份調查是「重現性危機」一詞在主流科學界普及的關鍵文獻。</span>
+<span data-lang="en"><strong>Explanation:</strong> 70% have failed to reproduce another's work; over 50% can't reproduce their own. This survey popularized the term "reproducibility crisis" in mainstream science.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 下列何者不是 Hadley Wickham 的主要貢獻？" data-en="Q3: Which is NOT Hadley Wickham's main contribution?">Q3: 下列何者不是 Hadley Wickham 的主要貢獻？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) ggplot2" data-en="(A) ggplot2">(A) ggplot2</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) dplyr" data-en="(B) dplyr">(B) dplyr</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) pandas" data-en="(C) pandas">(C) pandas</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) tidyr" data-en="(D) tidyr">(D) tidyr</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>pandas 是 Wes McKinney 2008 於 AQR Capital 開發的 Python 資料分析套件，不屬於 R 的 tidyverse。Wickham 主導 ggplot2 / dplyr / tidyr / readr / tibble 等 tidyverse 系列。</span>
+<span data-lang="en"><strong>Explanation:</strong> pandas is Wes McKinney's Python library (2008, AQR Capital), not part of R's tidyverse. Wickham leads ggplot2 / dplyr / tidyr / readr / tibble.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="index.html"><span class="nav-dir">← <span data-zh="回到目錄" data-en="Back to Hub">回到目錄</span></span><span class="nav-title" data-zh="目錄" data-en="Hub">目錄</span></a>
+<a href="environment-setup.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="A2 開發環境建置" data-en="A2 Environment Setup">A2 開發環境建置</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

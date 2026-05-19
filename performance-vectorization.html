@@ -1,0 +1,513 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>F1: 向量化與效能 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK F · CHAPTER 21 / 24</div>
+<h1 data-zh="向量化與效能：當 for 迴圈追不上資料" data-en="Vectorization & Performance: When for-Loops Can't Keep Up">向量化與效能：當 for 迴圈追不上資料</h1>
+<p class="subtitle" data-lang="zh">同樣 1 億筆運算，純 Python for 迴圈要跑 30 秒，NumPy 向量化只要 0.05 秒——慢了 600 倍。本章帶你理解為什麼，並教你 NumPy / pandas / polars / DuckDB / Arrow 的選用時機與 profiling 技巧。</p>
+<p class="subtitle" data-lang="en">100 million ops: pure Python for-loops take 30 s, NumPy vectorized takes 0.05 s — 600× slower. This chapter explains why, and shows when to reach for NumPy / pandas / polars / DuckDB / Arrow, plus how to profile.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Why for-loops are slow ===== -->
+<section class="section">
+<div class="section-label" data-zh="原理" data-en="WHY">原理</div>
+<h2 data-zh="一、為什麼 Python / R 的 for 迴圈這麼慢？" data-en="I. Why Are Python / R for-Loops So Slow?">一、為什麼 Python / R 的 for 迴圈這麼慢？</h2>
+<div data-lang="zh">
+<p>Python 與 R 都是<strong>動態型別、直譯式語言</strong>。當你寫 <code>for i in range(N): y[i] = x[i] * 2</code>，CPython 直譯器每次迴圈要做：</p>
+<ol>
+<li>檢查 <code>x[i]</code> 是什麼型別 (int? float? object?)。</li>
+<li>建立一個 Python 物件包住 <code>x[i]</code> (每個 int 都是約 28 byte 的 PyObject)。</li>
+<li>查找 <code>__mul__</code> 方法。</li>
+<li>呼叫該方法、回傳新物件。</li>
+<li>檢查 <code>y[i]</code> 寫入是否合法。</li>
+</ol>
+<p>這套「解釋器負擔 (interpreter overhead)」每次迴圈耗 ~100 ns；1 億次就是 10 秒，而真正算術只佔 ns 等級的零頭。</p>
+
+<p><strong>向量化的關鍵</strong>：把整個運算下推到底層 C / Fortran / SIMD：</p>
+<ul>
+<li><strong>NumPy：</strong>底層是 C + BLAS / LAPACK，陣列以連續記憶體儲存同一型別的原生數值，無 PyObject 開銷。<code>y = x * 2</code> 一次呼叫 C 迴圈，跑 SIMD (AVX-512) 一次處理 8 個 float64。</li>
+<li><strong>R 向量化：</strong>R 的基本算子 (<code>+</code>, <code>*</code>, <code>log</code>) 是用 C 寫的內建函式，原生就支援整向量輸入，不必寫 for。</li>
+<li><strong>Broadcasting：</strong>NumPy 把 <code>(1000, 1)</code> 跟 <code>(1, 200)</code> 自動擴展成 <code>(1000, 200)</code>，無需手動建立中間陣列。</li>
+</ul>
+<p>差距通常是 <strong>100-1,000 倍</strong>；對基因組資料 (~10⁹ 元素) 來說，這是「跑得完」與「跑不完」的差異。</p>
+</div>
+
+<div data-lang="en">
+<p>Python and R are both <strong>dynamically typed, interpreted</strong>. When you write <code>for i in range(N): y[i] = x[i] * 2</code>, on every iteration CPython has to:</p>
+<ol>
+<li>Check the type of <code>x[i]</code> (int? float? object?).</li>
+<li>Wrap <code>x[i]</code> in a PyObject (each int costs ~28 bytes of header).</li>
+<li>Look up <code>__mul__</code>.</li>
+<li>Call it, return a new object.</li>
+<li>Validate the write to <code>y[i]</code>.</li>
+</ol>
+<p>This <strong>interpreter overhead</strong> is ~100 ns per iteration; 10⁸ iterations = 10 seconds, while the real arithmetic is a tiny rounding fraction.</p>
+
+<p><strong>The vectorization trick</strong>: push the whole op down to C / Fortran / SIMD:</p>
+<ul>
+<li><strong>NumPy:</strong> C + BLAS / LAPACK underneath; arrays are contiguous memory of one native dtype — no PyObject. <code>y = x * 2</code> calls a C loop that uses SIMD (AVX-512) to process 8 float64s at once.</li>
+<li><strong>R vectorization:</strong> base operators (<code>+</code>, <code>*</code>, <code>log</code>) are C built-ins that natively accept whole vectors.</li>
+<li><strong>Broadcasting:</strong> NumPy auto-expands <code>(1000, 1)</code> against <code>(1, 200)</code> to <code>(1000, 200)</code> with no intermediate.</li>
+</ul>
+<p>The gap is usually <strong>100×–1,000×</strong>; on genome-scale data (~10⁹ elements) it's the difference between "finishes" and "doesn't finish".</p>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>口訣：</strong>「能寫向量運算，就不要寫迴圈」。R 與 Python 的進階使用者，幾乎沒人寫 <code>for i in 1:n</code>——都是 <code>x * y</code>、<code>map()</code>、<code>apply()</code>、<code>vectorize()</code>。</span>
+<span data-lang="en"><strong>Mantra:</strong> "If it can be written as a vector op, never write a loop." Senior R / Python users barely write <code>for i in 1:n</code> — they write <code>x * y</code>, <code>map()</code>, <code>apply()</code>, or <code>vectorize()</code>.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Interactive speed comparison ===== -->
+<section class="section">
+<div class="section-label" data-zh="互動範例" data-en="INTERACTIVE">互動範例</div>
+<h2 data-zh="二、四種寫法的速度差距：1 千萬筆運算" data-en="II. Four Ways to Compute: Speed on 10 M Ops">二、四種寫法的速度差距</h2>
+<div data-lang="zh">
+<p>下圖是同一筆 <strong>1 千萬筆 float64 乘以 2 + log</strong> 運算，分別用四種寫法在 MacBook M2 上測得的平均時間 (毫秒)。數字參考自 polars 官方 benchmark 2024 與 NumPy 1.26 user guide。</p>
+</div>
+<div data-lang="en">
+<p>Same task — <strong>multiply 10 M float64 by 2 then take log</strong> — four implementations, mean ms on a MacBook M2. Numbers from polars' 2024 benchmark and the NumPy 1.26 user guide.</p>
+</div>
+
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:24px;margin:24px 0">
+<div style="height:340px;position:relative"><canvas id="speedCanvas"></canvas></div>
+<p style="font-size:.85rem;color:#64748b;margin-top:8px;margin-bottom:0">
+<span data-lang="zh">注意 y 軸是對數刻度 (毫秒)：純 Python for 約 4,500 ms；NumPy 約 35 ms；polars 約 18 ms；DuckDB 約 22 ms。差距 ~250 倍。</span>
+<span data-lang="en">Note log-scale y-axis (ms): pure-Python for ≈ 4,500 ms, NumPy ≈ 35 ms, polars ≈ 18 ms, DuckDB ≈ 22 ms — about 250×.</span>
+</p>
+</div>
+
+<script>
+(function() {
+  const ctx = document.getElementById('speedCanvas').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Python for', 'NumPy', 'pandas .apply', 'pandas vec', 'polars (lazy)', 'DuckDB'],
+      datasets: [{
+        label: 'ms (lower = faster)',
+        data: [4500, 35, 1800, 28, 18, 22],
+        backgroundColor: ['#94a3b8','#0e7490','#94a3b8','#0e7490','#f97316','#f97316'],
+        borderColor: '#0e7490',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        title: { display: true, text: '10 M float64: y = log(x * 2)' } },
+      scales: {
+        y: { type: 'logarithmic', title: { display: true, text: 'time (ms, log scale)' } },
+        x: { title: { display: true, text: 'implementation' } }
+      }
+    }
+  });
+})();
+</script>
+</section>
+
+<!-- ===== Section 3: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="選擇" data-en="DECIDE">選擇</div>
+<h2 data-zh="三、向量化 / polars / DuckDB / Dask / Spark：該用哪個？" data-en="III. Vectorize / polars / DuckDB / Dask / Spark — Which?">三、該用哪個工具？</h2>
+
+<div class="decision-tree">
+<h4 data-zh="效能升級決策樹" data-en="Performance upgrade decision tree">效能升級決策樹</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">資料 <strong>&lt; 100 MB / &lt; 1 M 列</strong>，且你正在寫 for 迴圈？</span><span data-lang="en">Data <strong>&lt; 100 MB / &lt; 1 M rows</strong> and you're writing a for-loop?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">先 <strong>向量化 (NumPy / pandas / R 原生)</strong>。100-1,000× 提速、零依賴新增。</span><span data-lang="en">First, just <strong>vectorize</strong> (NumPy / pandas / R native). 100-1,000× faster, no new dependency.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">資料 <strong>1-50 GB</strong>、做大量 group-by / join / 過濾？</span><span data-lang="en"><strong>1-50 GB</strong>, lots of group-by / join / filter?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>polars (Python)</strong> 或 <strong>data.table (R)</strong>。lazy + columnar Arrow，比 pandas 快 5-20×，記憶體用得少。</span><span data-lang="en"><strong>polars (Python)</strong> or <strong>data.table (R)</strong>. Lazy + columnar Arrow — 5-20× faster than pandas, less memory.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">你已經會 SQL、想對 Parquet / DataFrame 跑 SQL？</span><span data-lang="en">You know SQL, want to run SQL on Parquet / DataFrames?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>DuckDB</strong>。in-process OLAP，可直接 <code>SELECT * FROM 'data/*.parquet'</code>，零部署。</span><span data-lang="en"><strong>DuckDB</strong>. In-process OLAP — <code>SELECT * FROM 'data/*.parquet'</code> with zero deployment.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">資料 <strong>&gt; 50 GB</strong> 單機放不下、但仍在一台高記憶體機器？</span><span data-lang="en"><strong>&gt; 50 GB</strong>, doesn't fit on a single machine but still one big box?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>polars lazy + streaming</strong> 或 <strong>Dask</strong> 或 <strong>DuckDB out-of-core</strong>。先試 polars，比 Dask 簡單。</span><span data-lang="en"><strong>polars lazy + streaming</strong> or <strong>Dask</strong> or <strong>DuckDB out-of-core</strong>. Try polars first — simpler than Dask.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">資料 <strong>&gt; 1 TB</strong>、要跨多台機器？</span><span data-lang="en"><strong>&gt; 1 TB</strong>, must scale across machines?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Apache Spark (PySpark / sparklyr)</strong>。Hadoop/YARN/k8s 叢集，UK Biobank、All of Us 內部都用。</span><span data-lang="en"><strong>Apache Spark (PySpark / sparklyr)</strong>. Hadoop/YARN/k8s cluster — used internally at UK Biobank, All of Us.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q6" data-en="Q6">Q6</span><span data-lang="zh">運算很重 (基因組比對、深度學習)？</span><span data-lang="en">Heavy compute (alignment, deep learning)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>GPU (CuPy / PyTorch / RAPIDS cuDF)</strong> 或 <strong>Numba @jit</strong>。前者要 NVIDIA，後者單機 CPU JIT。</span><span data-lang="en"><strong>GPU (CuPy / PyTorch / RAPIDS cuDF)</strong> or <strong>Numba @jit</strong>. Former needs NVIDIA; latter is single-machine CPU JIT.</span></div>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>過早最佳化是萬惡之源 (Knuth)：</strong>先讓程式跑出正確結果，用 <code>cProfile</code> / <code>profvis</code> 找瓶頸，再針對熱點優化。盲目用 Spark 處理 100 MB 資料只會更慢，因為集群啟動成本就要 30 秒。</span>
+<span data-lang="en"><strong>Premature optimization is the root of all evil (Knuth):</strong> first make it correct, then profile (<code>cProfile</code> / <code>profvis</code>), then optimize the hotspot. Throwing Spark at 100 MB data is slower — cluster startup alone takes 30 s.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Tool comparison ===== -->
+<section class="section">
+<div class="section-label" data-zh="工具比較" data-en="TOOLS">工具比較</div>
+<h2 data-zh="四、五種 DataFrame 工具速覽" data-en="IV. Five DataFrame Tools at a Glance">四、五種 DataFrame 工具</h2>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="工具" data-en="Tool">工具</th>
+<th data-zh="語言" data-en="Lang">語言</th>
+<th data-zh="後端" data-en="Backend">後端</th>
+<th data-zh="記憶體" data-en="RAM">記憶體</th>
+<th data-zh="最佳場景" data-en="Best for">最佳場景</th>
+<th data-zh="弱點" data-en="Weakness">弱點</th>
+</tr></thead><tbody>
+<tr><td><strong>pandas 2.x</strong></td><td>Python</td><td data-zh="NumPy / Arrow (2.0+)" data-en="NumPy / Arrow (2.0+)">NumPy / Arrow</td><td data-zh="放整份到 RAM" data-en="All in RAM">in-RAM</td><td data-zh="&lt; 2 GB、教學、互動 EDA" data-en="&lt; 2 GB, teaching, interactive EDA">小資料、互動</td><td data-zh="&gt; 5 GB 慢、API 雜亂" data-en="Slow &gt; 5 GB; sprawling API">超 5 GB 變慢</td></tr>
+<tr><td><strong>polars 1.x</strong></td><td>Python / Rust</td><td>Arrow + Rust</td><td data-zh="lazy + streaming" data-en="Lazy + streaming">lazy</td><td data-zh="2-100 GB、ETL、group-by" data-en="2-100 GB, ETL, group-by">大資料、ETL</td><td data-zh="生態小於 pandas、學習曲線" data-en="Smaller ecosystem; learning curve">生態較小</td></tr>
+<tr><td><strong>data.table</strong></td><td>R</td><td>C</td><td data-zh="in-place 修改" data-en="In-place edits">in-RAM</td><td data-zh="R 的最快 DataFrame、大表格" data-en="R's fastest DataFrame, big tables">R 大表格</td><td data-zh="語法獨特 DT[i,j,by]" data-en="Idiosyncratic DT[i,j,by] syntax">語法特殊</td></tr>
+<tr><td><strong>DuckDB</strong></td><td>SQL / Py / R</td><td>C++ columnar</td><td data-zh="out-of-core" data-en="Out-of-core">out-of-core</td><td data-zh="OLAP、跑 SQL on Parquet" data-en="OLAP, SQL on Parquet">OLAP、SQL</td><td data-zh="非交易型、無多用戶寫入" data-en="No transactional / multi-writer">非交易型</td></tr>
+<tr><td><strong>Spark / PySpark</strong></td><td>Scala / Py / R</td><td>JVM</td><td data-zh="分散式" data-en="Distributed">cluster</td><td data-zh="&gt; 1 TB、雲端、UK Biobank" data-en="&gt; 1 TB, cloud, UK Biobank">超大資料</td><td data-zh="啟動 30 秒、運維成本高" data-en="30 s startup; ops-heavy">啟動慢</td></tr>
+</tbody></table>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>polars 與 Arrow 的關係：</strong>polars v1.0 (2024-07) 與 Arrow 15+ 都用 <strong>Apache Arrow columnar format</strong>——同一份記憶體可在 polars / DuckDB / pandas 2.0 / R arrow 套件 / Spark 之間零複製傳遞。這是 2024 年資料生態最重要的設計演進。<br><strong>Parquet</strong> 則是磁碟版的 Arrow——壓縮、欄式、可分塊，是雲端標準的中介格式。</span>
+<span data-lang="en"><strong>polars and Arrow:</strong> polars v1.0 (Jul 2024) and Arrow 15+ both use the <strong>Apache Arrow columnar format</strong> — the same in-memory bytes can flow zero-copy between polars / DuckDB / pandas 2.0 / R's arrow / Spark. The most important infra evolution of 2024.<br><strong>Parquet</strong> is the on-disk counterpart — compressed, columnar, chunked, the cloud-standard interchange format.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="五、四段範例：從 loop 到 polars 到 Parquet" data-en="V. Four Tabs: From Loop to polars to Parquet">五、四段範例</h2>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">numpy-vec.py</button>
+<button class="code-tab-btn" onclick="ct(this,1)">polars-lazy.py</button>
+<button class="code-tab-btn" onclick="ct(this,2)">data-table.R</button>
+<button class="code-tab-btn" onclick="ct(this,3)">arrow-parquet.py</button>
+<button class="code-tab-btn" onclick="ct(this,4)">profiling.py</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">numpy-vec.py</span><pre><span class="comment"># ─── NumPy vectorization vs Python loop ───</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> time
+
+N = <span class="num">10_000_000</span>
+x = np.random.<span class="func">rand</span>(N).<span class="func">astype</span>(np.float64)
+
+<span class="comment"># BAD: pure-Python for-loop  (~4500 ms)</span>
+<span class="kw">def</span> <span class="func">slow</span>(x):
+    y = np.<span class="func">empty_like</span>(x)
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="func">range</span>(<span class="func">len</span>(x)):
+        y[i] = np.<span class="func">log</span>(x[i] * <span class="num">2</span>)        <span class="comment"># PyObject overhead per element</span>
+    <span class="kw">return</span> y
+
+<span class="comment"># GOOD: NumPy vectorized (~35 ms — ~130×)</span>
+<span class="kw">def</span> <span class="func">fast</span>(x):
+    <span class="kw">return</span> np.<span class="func">log</span>(x * <span class="num">2</span>)              <span class="comment"># one C loop, SIMD-able</span>
+
+<span class="comment"># Broadcasting: outer product without an explicit loop</span>
+a = np.<span class="func">arange</span>(<span class="num">1000</span>).<span class="func">reshape</span>(-<span class="num">1</span>, <span class="num">1</span>)    <span class="comment"># shape (1000, 1)</span>
+b = np.<span class="func">arange</span>(<span class="num">200</span>).<span class="func">reshape</span>(<span class="num">1</span>, -<span class="num">1</span>)      <span class="comment"># shape (1, 200)</span>
+mat = a + b                              <span class="comment"># shape (1000, 200), no intermediate</span>
+
+<span class="comment"># Boolean mask filtering — also vectorized</span>
+expr = np.random.<span class="func">lognormal</span>(<span class="num">2</span>, <span class="num">1</span>, N)
+high = expr[expr &gt; <span class="num">100</span>]                <span class="comment"># C-speed select</span>
+
+<span class="comment"># ufunc reduction</span>
+total = expr.<span class="func">sum</span>()                     <span class="comment"># numpy.sum, not python sum()</span>
+log_total = np.<span class="func">log1p</span>(expr).<span class="func">sum</span>()       <span class="comment"># log1p is numerically safer than log(1+x)</span>
+
+<span class="comment"># np.where = vectorized if/else</span>
+labels = np.<span class="func">where</span>(expr &gt; <span class="num">10</span>, <span class="str">"high"</span>, <span class="str">"low"</span>)
+
+<span class="comment"># Timing helper</span>
+t0 = time.<span class="func">perf_counter</span>(); _ = <span class="func">fast</span>(x); <span class="func">print</span>((time.<span class="func">perf_counter</span>()-t0)*<span class="num">1000</span>, <span class="str">"ms"</span>)
+<span class="comment"># Rule of thumb: if you wrote a Python for-loop touching a NumPy array,
+# you're almost certainly leaving 100× on the table.</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">polars-lazy.py</span><pre><span class="comment"># ─── polars 1.x: lazy, columnar, multi-threaded ───</span>
+<span class="comment"># pip install polars (v1.0+ released July 2024)</span>
+<span class="kw">import</span> polars <span class="kw">as</span> pl
+
+<span class="comment"># Eager mode — feels like pandas</span>
+df = pl.<span class="func">read_csv</span>(<span class="str">"counts.tsv"</span>, separator=<span class="str">"\t"</span>)
+df.<span class="func">filter</span>(pl.<span class="func">col</span>(<span class="str">"expression"</span>) &gt; <span class="num">10</span>) \
+  .<span class="func">group_by</span>(<span class="str">"gene_type"</span>) \
+  .<span class="func">agg</span>(pl.<span class="func">col</span>(<span class="str">"expression"</span>).<span class="func">mean</span>().<span class="func">alias</span>(<span class="str">"mean_expr"</span>))
+
+<span class="comment"># Lazy mode — query optimizer + streaming for &gt; RAM data</span>
+q = (
+    pl.<span class="func">scan_csv</span>(<span class="str">"counts.tsv"</span>, separator=<span class="str">"\t"</span>)          <span class="comment"># scan_* = lazy</span>
+      .<span class="func">filter</span>(pl.<span class="func">col</span>(<span class="str">"expression"</span>) &gt; <span class="num">10</span>)
+      .<span class="func">with_columns</span>((pl.<span class="func">col</span>(<span class="str">"expression"</span>).<span class="func">log1p</span>()).<span class="func">alias</span>(<span class="str">"log_expr"</span>))
+      .<span class="func">group_by</span>(<span class="str">"gene_type"</span>)
+      .<span class="func">agg</span>([
+          pl.<span class="func">col</span>(<span class="str">"log_expr"</span>).<span class="func">mean</span>().<span class="func">alias</span>(<span class="str">"mu"</span>),
+          pl.<span class="func">col</span>(<span class="str">"log_expr"</span>).<span class="func">std</span>().<span class="func">alias</span>(<span class="str">"sd"</span>),
+          pl.<span class="func">len</span>().<span class="func">alias</span>(<span class="str">"n"</span>),
+      ])
+)
+<span class="func">print</span>(q.<span class="func">explain</span>())            <span class="comment"># see the query plan (predicate pushdown!)</span>
+result = q.<span class="func">collect</span>()           <span class="comment"># run it</span>
+
+<span class="comment"># Streaming for files &gt; RAM</span>
+big = pl.<span class="func">scan_parquet</span>(<span class="str">"data/*.parquet"</span>) \
+        .<span class="func">filter</span>(pl.<span class="func">col</span>(<span class="str">"chrom"</span>) == <span class="str">"chr22"</span>) \
+        .<span class="func">collect</span>(streaming=<span class="kw">True</span>)
+
+<span class="comment"># Why polars is fast:
+#  1. Columnar (Arrow) — only touches the columns you ask for
+#  2. Multi-threaded by default — all cores busy
+#  3. Lazy: predicate pushdown, projection pushdown, common-subexpr elimination
+#  4. Rust core: no GIL, SIMD where possible</span>
+
+<span class="comment"># Migrate from pandas in 5 minutes</span>
+<span class="comment"># pandas: df[df.x &gt; 10].groupby("g")["y"].mean()
+# polars: df.filter(pl.col("x") &gt; 10).group_by("g").agg(pl.col("y").mean())</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">data-table.R</span><pre><span class="comment"># ─── data.table: R's fastest DataFrame ───</span>
+<span class="comment"># install.packages("data.table")</span>
+<span class="func">library</span>(data.table)
+
+<span class="comment"># Read 1 GB in seconds (multi-threaded fread)</span>
+DT &lt;- <span class="func">fread</span>(<span class="str">"counts.tsv"</span>, sep = <span class="str">"\t"</span>, nThread = <span class="num">8</span>)
+
+<span class="comment"># The DT[i, j, by] syntax: i=filter rows, j=expression, by=group</span>
+DT[expression &gt; <span class="num">10</span>,
+   .(mu = <span class="func">mean</span>(expression), sd = <span class="func">sd</span>(expression), n = .N),
+   by = gene_type]
+
+<span class="comment"># In-place modify with := (no copy — pandas can't do this)</span>
+DT[, log_expr := <span class="func">log1p</span>(expression)]
+DT[, c(<span class="str">"mu_g"</span>, <span class="str">"sd_g"</span>) := .(<span class="func">mean</span>(log_expr), <span class="func">sd</span>(log_expr)), by = gene_type]
+
+<span class="comment"># Chained operation: DT[][] for piping</span>
+DT[expression &gt; <span class="num">10</span>][,
+   .(mu = <span class="func">mean</span>(log_expr)),
+   by = .(gene_type, sample)][order(-mu)]
+
+<span class="comment"># Joins — extremely fast keyed lookup</span>
+<span class="func">setkey</span>(DT, gene_id)
+annot &lt;- <span class="func">fread</span>(<span class="str">"annotation.tsv"</span>); <span class="func">setkey</span>(annot, gene_id)
+merged &lt;- DT[annot]              <span class="comment"># keyed merge (like SQL inner join)</span>
+
+<span class="comment"># Apply family — R's "vectorize a function"</span>
+mat &lt;- <span class="func">as.matrix</span>(DT[, -<span class="str">"gene_id"</span>])
+row_means &lt;- <span class="func">rowMeans</span>(mat)               <span class="comment"># C-fast, vectorized</span>
+col_sums  &lt;- <span class="func">colSums</span>(mat)
+slow_means &lt;- <span class="func">apply</span>(mat, <span class="num">1</span>, mean)        <span class="comment"># slower (R-loop internally)</span>
+fast_means &lt;- <span class="func">vapply</span>(<span class="func">seq_len</span>(<span class="func">nrow</span>(mat)),
+                     <span class="kw">function</span>(i) <span class="func">mean</span>(mat[i,]),
+                     numeric(<span class="num">1</span>))            <span class="comment"># type-checked apply</span>
+
+<span class="comment"># Bench microbenchmarks
+# install.packages(c("bench","data.table"))</span>
+<span class="kw">library</span>(bench)
+bench::<span class="func">mark</span>(
+  base   = <span class="func">rowMeans</span>(mat),
+  apply  = <span class="func">apply</span>(mat, <span class="num">1</span>, mean),
+  vapply = <span class="func">vapply</span>(<span class="func">seq_len</span>(<span class="func">nrow</span>(mat)), \(i) <span class="func">mean</span>(mat[i,]), numeric(<span class="num">1</span>))
+)</pre></div>
+
+<div class="code-tab-content"><span class="filename">arrow-parquet.py</span><pre><span class="comment"># ─── Arrow + Parquet: the universal columnar layer ───</span>
+<span class="kw">import</span> pyarrow <span class="kw">as</span> pa
+<span class="kw">import</span> pyarrow.parquet <span class="kw">as</span> pq
+<span class="kw">import</span> pyarrow.compute <span class="kw">as</span> pc
+<span class="kw">import</span> pyarrow.dataset <span class="kw">as</span> ds
+<span class="kw">import</span> polars <span class="kw">as</span> pl
+<span class="kw">import</span> duckdb
+
+<span class="comment"># Why Parquet vs CSV:
+#   - 5-10× smaller (compressed)
+#   - 10-100× faster to read (columnar + projection pushdown)
+#   - dtype-preserved (no string-to-float guessing)
+#   - chunked: read just chunks you need</span>
+
+<span class="comment"># Write a DataFrame to Parquet (Snappy compressed by default)</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+df = pd.<span class="func">read_csv</span>(<span class="str">"counts.tsv"</span>, sep=<span class="str">"\t"</span>)
+df.<span class="func">to_parquet</span>(<span class="str">"counts.parquet"</span>, engine=<span class="str">"pyarrow"</span>, compression=<span class="str">"snappy"</span>)
+
+<span class="comment"># Partitioned Parquet — like a mini data lake</span>
+table = pa.Table.<span class="func">from_pandas</span>(df)
+pq.<span class="func">write_to_dataset</span>(table, root_path=<span class="str">"data/parts"</span>,
+                    partition_cols=[<span class="str">"chrom"</span>])         <span class="comment"># one dir per chrom</span>
+
+<span class="comment"># Read back with predicate pushdown — only touches chr22 partition</span>
+dset = ds.<span class="func">dataset</span>(<span class="str">"data/parts"</span>, format=<span class="str">"parquet"</span>, partitioning=<span class="str">"hive"</span>)
+chr22 = dset.<span class="func">to_table</span>(filter=ds.<span class="func">field</span>(<span class="str">"chrom"</span>) == <span class="str">"chr22"</span>,
+                       columns=[<span class="str">"gene_id"</span>, <span class="str">"expression"</span>])
+
+<span class="comment"># Same Parquet, three engines, zero copy via Arrow:</span>
+pdf  = pl.<span class="func">read_parquet</span>(<span class="str">"counts.parquet"</span>)              <span class="comment"># polars</span>
+con  = duckdb.<span class="func">connect</span>()
+sdf  = con.<span class="func">execute</span>(<span class="str">"SELECT gene_type, AVG(expression) FROM 'counts.parquet' GROUP BY 1"</span>).<span class="func">df</span>()
+
+<span class="comment"># Memory-map huge Parquet (no full load)</span>
+mm = pq.<span class="func">read_table</span>(<span class="str">"counts.parquet"</span>, memory_map=<span class="kw">True</span>)
+
+<span class="comment"># Schema introspection</span>
+<span class="func">print</span>(pq.<span class="func">read_schema</span>(<span class="str">"counts.parquet"</span>))
+<span class="func">print</span>(pq.<span class="func">read_metadata</span>(<span class="str">"counts.parquet"</span>).num_rows)</pre></div>
+
+<div class="code-tab-content"><span class="filename">profiling.py</span><pre><span class="comment"># ─── Profiling: find the slow line before optimizing ───</span>
+<span class="comment"># 1) cProfile — built-in, function-level</span>
+<span class="kw">import</span> cProfile, pstats
+<span class="kw">def</span> <span class="func">pipeline</span>():
+    df = pd.<span class="func">read_csv</span>(<span class="str">"counts.tsv"</span>, sep=<span class="str">"\t"</span>)
+    df[<span class="str">"log_expr"</span>] = df[<span class="str">"expression"</span>].<span class="func">apply</span>(np.log1p)   <span class="comment"># slow!</span>
+    <span class="kw">return</span> df.<span class="func">groupby</span>(<span class="str">"gene_type"</span>)[<span class="str">"log_expr"</span>].<span class="func">mean</span>()
+
+cProfile.<span class="func">run</span>(<span class="str">"pipeline()"</span>, <span class="str">"prof.out"</span>)
+pstats.Stats(<span class="str">"prof.out"</span>).<span class="func">sort_stats</span>(<span class="str">"cumulative"</span>).<span class="func">print_stats</span>(<span class="num">15</span>)
+
+<span class="comment"># 2) line_profiler — line-level (pip install line_profiler)</span>
+<span class="comment"># @profile  # decorator from kernprof
+# def pipeline(): ...
+# $ kernprof -lv pipeline.py</span>
+
+<span class="comment"># 3) memory_profiler — track RSS line-by-line</span>
+<span class="comment"># @profile  # from memory_profiler
+# def big_join(): ...
+# $ python -m memory_profiler big_join.py</span>
+
+<span class="comment"># 4) py-spy — sampling profiler, attaches to running process</span>
+<span class="comment"># $ py-spy top --pid 12345
+# $ py-spy record -o profile.svg -- python pipeline.py    (FlameGraph!)</span>
+
+<span class="comment"># R counterparts:
+#   bench::mark() — microbenchmark with memory + GC tracking
+#   profvis::profvis({ pipeline() }) — interactive flamegraph in RStudio
+#   Rprof("out.prof"); ...; Rprof(NULL); summaryRprof("out.prof")</span>
+
+<span class="comment"># Tip — Amdahl's Law: if your hotspot is 90% of runtime,
+# optimizing it 10× turns total runtime into 10% + 10×9% = 19% (5×).
+# If hotspot is 30%, optimizing 10× → 70% + 3% = 73% (1.4×).
+# ALWAYS profile before optimizing.</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 6: When to switch ===== -->
+<section class="section">
+<div class="section-label" data-zh="實務" data-en="PRACTICE">實務</div>
+<h2 data-zh="六、什麼時候從 pandas 換到 polars / data.table？" data-en="VI. When to Switch from pandas to polars / data.table?">六、何時換工具？</h2>
+<div data-lang="zh">
+<p>判斷準則 (Wes McKinney 自己在 2023 訪談的建議)：</p>
+<ul>
+<li><strong>資料 &lt; 100 MB：</strong>留在 pandas。生態最廣，教程最多，整合 matplotlib、scikit-learn、statsmodels 最順。</li>
+<li><strong>100 MB – 2 GB：</strong>pandas 2.0+ 開 <code>pd.options.mode.copy_on_write = True</code>、用 Arrow dtype (<code>pd.read_csv(..., dtype_backend="pyarrow")</code>)，可拉到接近 polars 速度。</li>
+<li><strong>2 GB – 50 GB：</strong>polars (lazy + streaming) 或 data.table。多核心、columnar，pandas 在這級會頻繁 swap。</li>
+<li><strong>50 GB – 1 TB：</strong>polars streaming、DuckDB 直接打 Parquet、或 Dask；視操作型態。</li>
+<li><strong>&gt; 1 TB：</strong>Spark、BigQuery、Athena 等真正的雲端 OLAP。</li>
+</ul>
+
+<p><strong>另一個指標：鍊式操作的長度</strong>。如果你做 5-10 個連續的 filter → group_by → join → window，polars 的 query optimizer 能合併操作、跳過不必要的中間結果——pandas 必須一步一步算每個中間 DataFrame。連續操作越多，polars 領先越明顯。</p>
+
+<h3>生物資訊常見場景</h3>
+<ul>
+<li><strong>VCF / BCF：</strong>用 <code>cyvcf2</code> (C 加速) 或 <code>scikit-allel</code>；polars 也可讀預先 TSV 化的版本。</li>
+<li><strong>BAM：</strong>不是 DataFrame 場景，用 <code>pysam</code> / <code>Rsamtools</code>。</li>
+<li><strong>單細胞 counts：</strong><code>anndata</code> (Python) / <code>SingleCellExperiment</code> (R)，內部是 sparse matrix，不是 DataFrame。</li>
+<li><strong>variant 註釋表 (Ensembl, GTEx)：</strong>polars / DuckDB 對 Parquet 直接 SQL，毫秒級。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>Heuristics (Wes McKinney's own 2023 interview advice):</p>
+<ul>
+<li><strong>&lt; 100 MB:</strong> stay on pandas. Largest ecosystem, most tutorials, smoothest with matplotlib / scikit-learn / statsmodels.</li>
+<li><strong>100 MB – 2 GB:</strong> pandas 2.0+ with <code>pd.options.mode.copy_on_write = True</code> and Arrow dtype (<code>pd.read_csv(..., dtype_backend="pyarrow")</code>) approaches polars speed.</li>
+<li><strong>2 GB – 50 GB:</strong> polars (lazy + streaming) or data.table — multi-core, columnar; pandas starts swapping at this scale.</li>
+<li><strong>50 GB – 1 TB:</strong> polars streaming, DuckDB on Parquet, or Dask — depends on operation type.</li>
+<li><strong>&gt; 1 TB:</strong> Spark, BigQuery, Athena — real cloud OLAP.</li>
+</ul>
+
+<p><strong>Second indicator: chain length.</strong> With 5–10 chained filter → group_by → join → window operations, polars' query optimizer can fuse steps and skip intermediates — pandas must materialize every step. The longer the chain, the bigger polars' lead.</p>
+
+<h3>Common bio scenarios</h3>
+<ul>
+<li><strong>VCF / BCF:</strong> <code>cyvcf2</code> (C-accelerated) or <code>scikit-allel</code>; polars works if you pre-flatten to TSV.</li>
+<li><strong>BAM:</strong> not a DataFrame use case — use <code>pysam</code> / <code>Rsamtools</code>.</li>
+<li><strong>Single-cell counts:</strong> <code>anndata</code> (Py) / <code>SingleCellExperiment</code> (R) — sparse matrix internally, not a DataFrame.</li>
+<li><strong>Variant annotation (Ensembl, GTEx):</strong> polars / DuckDB on Parquet runs SQL in milliseconds.</li>
+</ul>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>2026 黃金組合：</strong>互動探索用 pandas + ydata-profiling；ETL / 批次用 polars (lazy)；query 用 DuckDB；磁碟儲存用 Parquet。這四件套搭配 Arrow 為中介層，是 2026 年最舒服的資料工程 stack——其中只有 Spark 是「我希望永遠用不到」的最後一道防線。</span>
+<span data-lang="en"><strong>2026 golden stack:</strong> interactive EDA in pandas + ydata-profiling; ETL / batch in polars (lazy); queries in DuckDB; on disk Parquet. With Arrow as the in-memory glue, this four-tool combo is the most ergonomic 2026 data stack — and Spark stays as the "hope I never need it" backstop.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 為什麼純 Python for 迴圈對 1 億筆 float 運算這麼慢？" data-en="Q1: Why is a pure-Python for-loop so slow on 100M floats?">Q1: 純 Python for 迴圈為什麼慢？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) CPU 真的不夠快" data-en="(A) The CPU just isn't fast enough">(A) CPU 真的不夠快</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 每次迴圈要建立 PyObject、查方法、回傳新物件，解釋器負擔遠大於算術本身" data-en="(B) Every iter builds a PyObject, looks up methods, returns a new object — interpreter overhead dwarfs the arithmetic">(B) 解釋器負擔遠大於算術本身</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) Python 的浮點數比 C 慢 100 倍" data-en="(C) Python floats are 100× slower than C floats">(C) Python 的浮點數比 C 慢 100 倍</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) GIL 完全鎖死所有運算" data-en="(D) The GIL locks all arithmetic">(D) GIL 完全鎖死所有運算</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>關鍵是<strong>解釋器負擔</strong>：每次 <code>x[i]</code> 要建一個 ~28 byte 的 PyObject、查 <code>__mul__</code>、回傳新物件——耗 ~100 ns。1 億次 = 10 秒。NumPy 把整段下推到 C：一個 dtype-同質的連續陣列、一個 C 迴圈、SIMD (AVX-512) 一次處理 8 個 float64。GIL 對單執行緒沒影響；浮點數本身在 C 跟 Python 一樣快——慢的是「Python 怎麼把它包出來」。</span>
+<span data-lang="en"><strong>Explanation:</strong> the killer is <strong>interpreter overhead</strong>: each <code>x[i]</code> builds a ~28 B PyObject, looks up <code>__mul__</code>, returns a new object — ~100 ns per iter. 10⁸ iters = 10 s. NumPy pushes the whole op into C: one homogenous-dtype contiguous array, one C loop, SIMD (AVX-512) doing 8 float64 at a time. GIL doesn't apply to single-thread arithmetic; the float ops are equally fast in C — it's the Python wrapping that's slow.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 你有一份 10 GB 的 single-sample WGS variant 表，要做 group-by chrom + 多個 filter + window。最適合的工具？" data-en="Q2: 10 GB single-sample WGS variant table, group-by chrom + multiple filters + window. Best tool?">Q2: 10 GB variant 表，group-by + filter，最適合？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) pandas 加 chunked=True 慢慢讀" data-en="(A) pandas with chunked=True, read slowly">(A) pandas chunked 讀</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) polars lazy 或 DuckDB on Parquet" data-en="(B) polars lazy or DuckDB on Parquet">(B) polars lazy 或 DuckDB on Parquet</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 開 Spark 叢集" data-en="(C) Spin up a Spark cluster">(C) 開 Spark 叢集</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 純 Python for 迴圈逐列處理" data-en="(D) Pure Python for-loop row by row">(D) 純 Python for 迴圈</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>10 GB 在「polars 甜蜜點」內 (2-50 GB)：(B) polars lazy 走 predicate pushdown + projection pushdown + 多核心，整段查詢在筆電就能跑完；同範圍 DuckDB 跑 SQL 也很順。(A) pandas chunked 可運作但慢 (每塊都要重新解析 dtype)；(C) Spark 啟動 30 秒 + 叢集成本，在 10 GB 是過度殺手；(D) 純 Python for 是不到一輩子跑不完的選項。</span>
+<span data-lang="en"><strong>Explanation:</strong> 10 GB sits in the polars sweet spot (2–50 GB): (B) polars lazy uses predicate + projection pushdown + multi-core; the whole query runs on a laptop. DuckDB SQL on Parquet is equally happy. (A) pandas-chunked works but is slow (re-parses dtype every chunk); (C) Spark — 30 s startup + cluster cost — is overkill at 10 GB; (D) pure-Python for-loop is "lifetime not long enough."</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 你想知道 pipeline 哪一行最慢，最佳第一步是？" data-en="Q3: You want to know which line of your pipeline is slowest. First step?">Q3: 找瓶頸第一步？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 直接把所有 for 改成 numpy 試試看" data-en="(A) Replace every for with numpy and hope">(A) 全部改成 numpy</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 用 cProfile / line_profiler / py-spy 跑一次，找出佔 cumulative time 最高的函式" data-en="(B) Run cProfile / line_profiler / py-spy and find the function with highest cumulative time">(B) 跑 profiler 找熱點</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 馬上加 multiprocessing.Pool" data-en="(C) Drop in multiprocessing.Pool">(C) 直接平行化</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 升級到 Spark" data-en="(D) Move to Spark">(D) 上 Spark</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>「過早最佳化是萬惡之源」(Knuth)。(B) profile 先——cProfile 看函式層級、line_profiler 看每一行、py-spy 還能 attach 已執行中的 process 拍 flamegraph (Brendan Gregg)。Amdahl's Law 告訴你：花心力優化只佔 5% 執行時間的程式碼，整體最多省 5%；找對熱點才有意義。(A) 盲改可能改錯地方；(C) 平行化有資源競爭與序列化成本，瓶頸若是 I/O 反而更慢；(D) Spark 對任何 &lt; 100 GB 的資料都是過度。</span>
+<span data-lang="en"><strong>Explanation:</strong> "Premature optimization is the root of all evil" (Knuth). (B) profile first — cProfile (function), line_profiler (per line), py-spy (attaches to a live process, makes Brendan-Gregg flamegraphs). Amdahl's Law: if a hotspot is 5% of runtime, optimizing it infinitely caps savings at 5%. (A) blind rewrites may not target the hotspot; (C) parallelism has contention + serialization cost — if the bottleneck is I/O it's slower; (D) Spark is overkill below 100 GB.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="regression-glm.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="E4 回歸與 GLM" data-en="E4 Regression & GLM">E4 回歸與 GLM</span></a>
+<a href="ml-intro.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="F2 機器學習入門" data-en="F2 Intro to Machine Learning">F2 機器學習入門</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script>
+</body></html>

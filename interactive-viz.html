@@ -1,0 +1,497 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>E2: 互動式視覺化 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK E · CHAPTER 18 / 24</div>
+<h1 data-zh="互動式視覺化：從 Plotly 到 Shiny dashboard" data-en="Interactive Visualization: From Plotly to Shiny Dashboards">互動式視覺化：從 Plotly 到 Shiny dashboard</h1>
+<p class="subtitle" data-lang="zh">把 PDF 圖變成可 hover、可縮放、可即時調 threshold 的 web app。本章帶你看 Plotly、Bokeh、Altair、Observable Plot；用 Shiny / Streamlit 蓋 dashboard；並了解什麼時候<strong>不應該</strong>互動化（投稿論文）。</p>
+<p class="subtitle" data-lang="en">Turn PDF figures into hover-able, zoomable, threshold-live web apps. This chapter covers Plotly, Bokeh, Altair, Observable Plot; builds dashboards with Shiny / Streamlit; and flags when <strong>not</strong> to go interactive (paper submission).</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Why interactive? ===== -->
+<section class="section">
+<div class="section-label" data-zh="動機" data-en="MOTIVATION">動機</div>
+<h2 data-zh="一、為什麼把圖變互動式？" data-en="I. Why Make Plots Interactive?">一、為什麼把圖變互動式？</h2>
+<div data-lang="zh">
+<p>靜態圖（ggplot2、matplotlib）在「印出來、貼到論文」場景無敵；但有三個場景靜態圖會撞牆：</p>
+<ul>
+<li><strong>高密度資料：</strong>scRNA-seq 20 萬個細胞的 UMAP，每個點都是一個細胞——靜態圖你看不到單一細胞的 metadata。Plotly hover → 立刻顯示 cell barcode、cluster、phase、QC metrics。</li>
+<li><strong>協同探索：</strong>合作者問「把 padj 從 0.05 改成 0.01 會少多少基因？」——靜態圖要重跑、重存、重寄；Shiny slider 一秒回答。</li>
+<li><strong>面向非程式社群：</strong>臨床醫師、PI、policy maker 不會看 Jupyter。給他們 dashboard URL 比附 PDF 更有效。cBioPortal、UCSC Xena、iSEE 都是這類產品。</li>
+</ul>
+
+<h3>四大應用場景</h3>
+<ol>
+<li><strong>探索式 EDA：</strong>Plotly + Jupyter，hover/zoom 看細節，pan 找離群。</li>
+<li><strong>合作分享：</strong>HTML 報告（Quarto、R Markdown）內嵌 plotly，email 一個 .html 就能瀏覽器開。</li>
+<li><strong>Dashboard：</strong>Shiny (R) / Streamlit (Python) / Dash (Plotly Python)——上線到 shinyapps.io、HuggingFace Spaces，URL 給任何人。</li>
+<li><strong>論文補充材料：</strong>Nature Genetics、Cell 近年接受 supplementary HTML 圖。F4 章會教 Quarto + plotly 整合。</li>
+</ol>
+</div>
+
+<div data-lang="en">
+<p>Static plots (ggplot2, matplotlib) own "print and paste into paper"; three scenarios where they hit a ceiling:</p>
+<ul>
+<li><strong>High-density data:</strong> a 200 K-cell scRNA-seq UMAP — each dot is a cell, and a static image can't surface per-cell metadata. Plotly hover instantly shows cell barcode, cluster, phase, QC metrics.</li>
+<li><strong>Collaborative exploration:</strong> "What if we drop padj from 0.05 to 0.01?" — static figure means rerun, resave, resend; Shiny slider answers in 1 s.</li>
+<li><strong>Non-coding audiences:</strong> clinicians, PIs, and policy makers don't open Jupyter. Hand them a dashboard URL, not a PDF. cBioPortal, UCSC Xena, iSEE follow this model.</li>
+</ul>
+
+<h3>Four use cases</h3>
+<ol>
+<li><strong>Exploratory EDA:</strong> Plotly + Jupyter — hover/zoom for detail, pan to find outliers.</li>
+<li><strong>Collaborator sharing:</strong> HTML report (Quarto, R Markdown) with embedded plotly — email one .html, open in any browser.</li>
+<li><strong>Dashboards:</strong> Shiny (R) / Streamlit (Python) / Dash (Plotly Python) — deploy to shinyapps.io, HuggingFace Spaces, give anyone a URL.</li>
+<li><strong>Paper supplements:</strong> Nature Genetics and Cell now accept interactive HTML supplements. F4 covers Quarto + plotly integration.</li>
+</ol>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>反面提醒：</strong>論文主體 figure 必須是<strong>靜態 PDF / TIFF</strong>——期刊印刷與長期存檔都用靜態格式。互動圖只用在 supplement 或 dashboard。「全部互動化」是新手常犯的錯——10 年後 plotly.js v3 可能不向下相容，你的 supplement 變黑屏。靜態 PDF 才是 100 年標準。</span>
+<span data-lang="en"><strong>Counterpoint:</strong> main paper figures must be <strong>static PDF / TIFF</strong> — journals print and archive in static formats. Interactive goes into supplements or dashboards only. "Make everything interactive" is a beginner trap — in 10 years plotly.js v3 may break backwards compatibility and your supplement turns blank. Static PDF is the 100-year standard.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="決策" data-en="DECISION">決策</div>
+<h2 data-zh="二、靜態圖、互動圖、Dashboard 三選一？" data-en="II. Static, Interactive, or Dashboard?">二、靜態圖、互動圖、Dashboard 三選一？</h2>
+<div data-lang="zh">
+<p>互動性不是免費的——維護成本、相容性、reproducibility 都是代價。下面這棵樹幫你做選擇：</p>
+</div>
+<div data-lang="en">
+<p>Interactivity isn't free — maintenance, compatibility, and reproducibility all cost. This tree guides the choice:</p>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="該用什麼形式呈現？" data-en="Which format to use?">該用什麼形式呈現？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">這張圖會進入 <strong>論文主圖 (Figure 1-N)</strong> 嗎？</span><span data-lang="en">Will it be a <strong>main paper figure</strong> (Fig 1-N)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>靜態 PDF/TIFF</strong>。ggplot2 / matplotlib + ggsave/savefig，300 dpi 以上。期刊不接受互動圖當主圖。</span><span data-lang="en"><strong>Static PDF/TIFF</strong>. ggplot2 / matplotlib + ggsave/savefig at ≥ 300 dpi. Journals don't take interactive as a main figure.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">資料 &gt; 5,000 點，需要 <strong>hover 看 metadata</strong>？</span><span data-lang="en">Data &gt; 5,000 points; need <strong>hover for metadata</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Plotly</strong>（plotly.express 最快上手）。R 可用 <code>ggplotly(p)</code> 把 ggplot2 直接轉成互動版。輸出 .html，內嵌於 Quarto。</span><span data-lang="en"><strong>Plotly</strong> (plotly.express is the fastest on-ramp). In R, <code>ggplotly(p)</code> converts a ggplot2 directly. Export .html, embed in Quarto.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">需要 <strong>使用者操作 widget</strong>（slider、dropdown、即時計算）？</span><span data-lang="en">Need <strong>user widgets</strong> (slider, dropdown, live compute)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Shiny (R)</strong> 或 <strong>Streamlit (Python)</strong>。前者統計圈標準，後者 ML 圈主流。輸出是 URL。</span><span data-lang="en"><strong>Shiny (R)</strong> or <strong>Streamlit (Python)</strong>. Shiny is the biostat standard; Streamlit dominates ML. Output is a URL.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">完全在 <strong>瀏覽器</strong> 運行、無 server？</span><span data-lang="en">Fully <strong>browser-side</strong>, no server?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Observable Plot</strong>（JS）或 <strong>Altair</strong>（Python → Vega-Lite JSON）。Quarto 也支援 <code>shinylive</code> （在瀏覽器跑 R Shiny）。</span><span data-lang="en"><strong>Observable Plot</strong> (JS) or <strong>Altair</strong> (Python → Vega-Lite JSON). Quarto also supports <code>shinylive</code> (run R Shiny in-browser).</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">面向 <strong>非程式使用者</strong>（臨床、PI、policy）？</span><span data-lang="en">For <strong>non-coding audiences</strong> (clinicians, PIs, policy)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Shiny / Streamlit dashboard</strong> 部署到 shinyapps.io 或 HuggingFace Spaces。專門生資工具：<strong>iSEE</strong>（單細胞）、<strong>cBioPortal</strong>（TCGA）。</span><span data-lang="en"><strong>Shiny / Streamlit dashboard</strong> on shinyapps.io or HuggingFace Spaces. Domain dashboards: <strong>iSEE</strong> (single-cell), <strong>cBioPortal</strong> (TCGA).</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q6" data-en="Q6">Q6</span><span data-lang="zh">10 年後仍要被讀懂？</span><span data-lang="en">Must be readable in 10 years?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">回到 <strong>靜態 PDF</strong>。互動軟體 v 號會升、相容性會壞，PDF 是百年標準。</span><span data-lang="en">Back to <strong>static PDF</strong>. Interactive libs bump versions and break compatibility; PDF is the century standard.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 3: Five tools comparison ===== -->
+<section class="section">
+<div class="section-label" data-zh="工具比較" data-en="TOOLS">工具比較</div>
+<h2 data-zh="三、五大互動繪圖工具" data-en="III. Five Interactive Plotting Libraries">三、五大互動繪圖工具</h2>
+<div data-lang="zh">
+<p>互動視覺化生態系比靜態更分散。下表挑五個最有代表性的：</p>
+</div>
+<div data-lang="en">
+<p>The interactive ecosystem is more fragmented than static. Five representative tools:</p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="工具" data-en="Tool">工具</th>
+<th data-zh="語言" data-en="Lang">語言</th>
+<th data-zh="底層" data-en="Engine">底層</th>
+<th data-zh="特色" data-en="Highlight">特色</th>
+<th data-zh="生資場景" data-en="Bio use case">生資場景</th>
+</tr></thead><tbody>
+<tr><td><strong>Plotly</strong></td><td>Py + R + JS</td><td>plotly.js</td><td data-zh="最廣語言支援、ggplotly 直轉 ggplot2、Dash 蓋 dashboard" data-en="Broadest language support; ggplotly converts ggplot2; Dash for dashboards">最通用</td><td data-zh="scRNA-seq UMAP hover、volcano plot 點擊基因" data-en="scRNA-seq UMAP hover, volcano plot gene-click">UMAP hover / volcano</td></tr>
+<tr><td><strong>Bokeh</strong></td><td>Python</td><td>bokeh.js</td><td data-zh="server-driven、大資料 datashader 整合、大量 widget" data-en="Server-driven, datashader for big data, rich widgets">大資料 + widget</td><td data-zh="10 萬點以上 scatter、即時 streaming" data-en="100K+ point scatter, real-time streaming">百萬點 streaming</td></tr>
+<tr><td><strong>Altair</strong></td><td>Python</td><td>Vega-Lite (JSON)</td><td data-zh="宣告式語法（Vega-Lite）、輸出純 JSON、無 JS 套件" data-en="Declarative (Vega-Lite), outputs pure JSON, no JS lib">宣告式 + 純 JSON</td><td data-zh="Quarto book 內嵌、無 server" data-en="Embed in Quarto book, no server">Quarto 內嵌</td></tr>
+<tr><td><strong>Observable Plot</strong></td><td>JS</td><td>D3</td><td data-zh="Mike Bostock（D3 作者）開發；簡潔 ggplot2-like API；2024 起趨穩定" data-en="By Mike Bostock (D3 author); concise ggplot2-like; stabilizing since 2024">純 JS / D3</td><td data-zh="Observable notebook、純前端 dashboard" data-en="Observable notebooks, pure-frontend dashboards">純前端</td></tr>
+<tr><td><strong>Plotly.express</strong></td><td>Python</td><td>plotly.js</td><td data-zh="一行畫互動圖：px.scatter(df, ...)" data-en="One-line interactive: px.scatter(df, ...)">最快入門</td><td data-zh="EDA、scRNA-seq UMAP" data-en="EDA, scRNA-seq UMAP">EDA / UMAP</td></tr>
+</tbody></table>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="Dashboard 框架" data-en="Dashboard framework">Dashboard 框架</th>
+<th data-zh="語言" data-en="Lang">語言</th>
+<th data-zh="開發單位" data-en="Developer">開發單位</th>
+<th data-zh="特色" data-en="Highlight">特色</th>
+<th data-zh="部署" data-en="Deploy">部署</th>
+</tr></thead><tbody>
+<tr><td><strong>Shiny</strong></td><td>R + Python (Shiny for Python 2022)</td><td>Posit（前 RStudio）</td><td data-zh="reactive 模型、整合 ggplot2 / DT / leaflet、生統圈黃金標準" data-en="Reactive model, integrates ggplot2 / DT / leaflet; biostat gold standard">reactive R 雙生</td><td>shinyapps.io、Posit Connect</td></tr>
+<tr><td><strong>Streamlit</strong></td><td>Python</td><td data-zh="Snowflake (2022 收購)" data-en="Snowflake (acquired 2022)">Snowflake</td><td data-zh="極簡 API：st.slider() / st.plotly_chart()" data-en="Ultra-simple API: st.slider() / st.plotly_chart()">最簡單</td><td>streamlit.io、HuggingFace Spaces</td></tr>
+<tr><td><strong>Dash</strong></td><td>Python</td><td>Plotly</td><td data-zh="基於 Flask + Plotly，企業級客製化" data-en="Flask + Plotly, enterprise-grade customization">企業客製</td><td data-zh="任何 Python server" data-en="Any Python server">任何 Python server</td></tr>
+<tr><td><strong>shinydashboard / bs4Dash</strong></td><td>R</td><td>RinteRface</td><td data-zh="Shiny + Bootstrap 4 主題，多 sidebar layout" data-en="Shiny + Bootstrap 4 theme, multi-sidebar layouts">企業視覺</td><td data-zh="Shiny server" data-en="Shiny server">Shiny server</td></tr>
+<tr><td><strong>iSEE</strong></td><td>R / Bioconductor</td><td>Rue 2018 F1000</td><td data-zh="互動探索 SummarizedExperiment / SingleCellExperiment" data-en="Interactive exploration of SummarizedExperiment / SingleCellExperiment">單細胞專用</td><td data-zh="本機 Shiny" data-en="Local Shiny">本機 Shiny</td></tr>
+</tbody></table>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>實務組合：</strong>R 使用者：ggplot2 (靜態) → ggplotly (一行轉互動) → Shiny (加 widget)。Python 使用者：matplotlib/seaborn (靜態) → plotly.express (探索互動) → Streamlit (dashboard)。生資特定需求：cBioPortal (TCGA)、UCSC Xena (cancer)、iSEE (單細胞)、ShinyGO (gene set enrichment)——這些是現成 dashboard，不需要自己蓋。</span>
+<span data-lang="en"><strong>Field stacks:</strong> R: ggplot2 (static) → ggplotly (one-line interactive) → Shiny (add widgets). Python: matplotlib/seaborn (static) → plotly.express (interactive EDA) → Streamlit (dashboard). Bio-specific: cBioPortal (TCGA), UCSC Xena (cancer), iSEE (single-cell), ShinyGO (gene-set enrichment) — these are ready-made; don't reinvent.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="四、四段範例：互動圖到 Dashboard" data-en="IV. Four Tabs: From Interactive Plot to Dashboard">四、四段範例：互動圖到 Dashboard</h2>
+<div data-lang="zh">
+<p>下面四個分頁：plotly.express、plotly + ggplotly、Shiny app、Streamlit app。</p>
+</div>
+<div data-lang="en">
+<p>Four tabs: plotly.express, plotly + ggplotly, Shiny app, Streamlit app.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">plotly-py.py</button>
+<button class="code-tab-btn" onclick="ct(this,1)">plotly-r.R</button>
+<button class="code-tab-btn" onclick="ct(this,2)">shiny-app.R</button>
+<button class="code-tab-btn" onclick="ct(this,3)">streamlit-app.py</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">plotly-py.py</span><pre><span class="comment"># ─── plotly.express: one-line interactive ───</span>
+<span class="comment"># pip install plotly pandas scikit-learn</span>
+<span class="kw">import</span> plotly.express <span class="kw">as</span> px
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> sklearn.datasets <span class="kw">import</span> load_iris
+
+iris = load_iris(as_frame=<span class="kw">True</span>).frame
+iris[<span class="str">"species"</span>] = iris[<span class="str">"target"</span>].<span class="func">map</span>({<span class="num">0</span>:<span class="str">"setosa"</span>, <span class="num">1</span>:<span class="str">"versicolor"</span>, <span class="num">2</span>:<span class="str">"virginica"</span>})
+
+<span class="comment"># 1. Interactive scatter with hover, zoom, pan</span>
+fig = px.<span class="func">scatter</span>(
+    iris, x=<span class="str">"sepal length (cm)"</span>, y=<span class="str">"petal length (cm)"</span>,
+    color=<span class="str">"species"</span>, size=<span class="str">"petal width (cm)"</span>,
+    hover_data=[<span class="str">"sepal width (cm)"</span>],
+    color_discrete_map={<span class="str">"setosa"</span>:<span class="str">"#0e7490"</span>, <span class="str">"versicolor"</span>:<span class="str">"#f97316"</span>, <span class="str">"virginica"</span>:<span class="str">"#7c3aed"</span>},
+    title=<span class="str">"Iris — interactive"</span>,
+)
+fig.<span class="func">update_layout</span>(template=<span class="str">"plotly_white"</span>, font_family=<span class="str">"Inter"</span>)
+fig.<span class="func">write_html</span>(<span class="str">"figs/iris_scatter.html"</span>)        <span class="comment"># standalone HTML</span>
+fig.<span class="func">show</span>()                                       <span class="comment"># Jupyter inline</span>
+
+<span class="comment"># 2. Facet grid (small multiples) with shared axes</span>
+fig = px.<span class="func">scatter</span>(iris, x=<span class="str">"sepal length (cm)"</span>, y=<span class="str">"petal length (cm)"</span>,
+                 color=<span class="str">"species"</span>, facet_col=<span class="str">"species"</span>,
+                 trendline=<span class="str">"ols"</span>)              <span class="comment"># needs statsmodels</span>
+fig.<span class="func">write_html</span>(<span class="str">"figs/iris_facet.html"</span>)
+
+<span class="comment"># 3. Volcano plot — fully interactive</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+np.random.<span class="func">seed</span>(<span class="num">0</span>)
+n = <span class="num">3000</span>
+de = pd.<span class="func">DataFrame</span>({
+    <span class="str">"gene"</span>: [<span class="str">f"G{i:05d}"</span> <span class="kw">for</span> i <span class="kw">in</span> <span class="func">range</span>(n)],
+    <span class="str">"log2fc"</span>: np.random.<span class="func">normal</span>(<span class="num">0</span>, <span class="num">1.2</span>, n),
+    <span class="str">"padj"</span>:   <span class="num">10</span> ** -np.<span class="func">abs</span>(np.random.<span class="func">normal</span>(<span class="num">0</span>, <span class="num">2</span>, n))
+})
+de[<span class="str">"nlog10padj"</span>] = -np.<span class="func">log10</span>(de[<span class="str">"padj"</span>])
+de[<span class="str">"sig"</span>] = np.<span class="func">where</span>(
+    (de.padj &lt; <span class="num">0.05</span>) &amp; (de.log2fc.<span class="func">abs</span>() &gt; <span class="num">1</span>),
+    np.<span class="func">where</span>(de.log2fc &gt; <span class="num">0</span>, <span class="str">"Up"</span>, <span class="str">"Down"</span>), <span class="str">"NS"</span>)
+
+fig = px.<span class="func">scatter</span>(de, x=<span class="str">"log2fc"</span>, y=<span class="str">"nlog10padj"</span>, color=<span class="str">"sig"</span>,
+                 hover_data=[<span class="str">"gene"</span>, <span class="str">"padj"</span>],
+                 color_discrete_map={<span class="str">"Up"</span>:<span class="str">"#f97316"</span>, <span class="str">"Down"</span>:<span class="str">"#0e7490"</span>, <span class="str">"NS"</span>:<span class="str">"#cbd5e1"</span>},
+                 title=<span class="str">"Volcano plot — hover for gene name"</span>)
+fig.<span class="func">add_vline</span>(x=-<span class="num">1</span>, line_dash=<span class="str">"dash"</span>); fig.<span class="func">add_vline</span>(x=<span class="num">1</span>, line_dash=<span class="str">"dash"</span>)
+fig.<span class="func">add_hline</span>(y=-np.<span class="func">log10</span>(<span class="num">0.05</span>), line_dash=<span class="str">"dash"</span>)
+fig.<span class="func">write_html</span>(<span class="str">"figs/volcano_interactive.html"</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">plotly-r.R</span><pre><span class="comment"># ─── plotly in R: ggplotly() one-liner + native plot_ly() ───</span>
+<span class="comment"># install.packages(c("plotly","ggplot2","htmlwidgets"))</span>
+<span class="func">library</span>(plotly); <span class="func">library</span>(ggplot2); <span class="func">library</span>(htmlwidgets)
+
+<span class="comment"># 1. Build a ggplot, then ggplotly() — keeps all aes, adds hover/zoom</span>
+p &lt;- <span class="func">ggplot</span>(iris, <span class="func">aes</span>(x = Sepal.Length, y = Petal.Length,
+                       color = Species,
+                       text = <span class="func">paste0</span>(<span class="str">"Sepal.W: "</span>, Sepal.Width,
+                                     <span class="str">"\nPetal.W: "</span>, Petal.Width))) +
+  <span class="func">geom_point</span>(alpha = <span class="num">0.7</span>, size = <span class="num">2.5</span>) +
+  <span class="func">scale_color_manual</span>(values = <span class="func">c</span>(setosa = <span class="str">"#0e7490"</span>,
+                                versicolor = <span class="str">"#f97316"</span>,
+                                virginica = <span class="str">"#7c3aed"</span>)) +
+  <span class="func">theme_minimal</span>()
+
+p_int &lt;- <span class="func">ggplotly</span>(p, tooltip = <span class="func">c</span>(<span class="str">"x"</span>, <span class="str">"y"</span>, <span class="str">"colour"</span>, <span class="str">"text"</span>))
+<span class="func">saveWidget</span>(p_int, <span class="str">"figs/iris_ggplotly.html"</span>, selfcontained = <span class="kw">TRUE</span>)
+
+<span class="comment"># 2. Native plot_ly() — finer control over hover &amp; layout</span>
+<span class="func">plot_ly</span>(iris,
+        x = ~Sepal.Length, y = ~Petal.Length,
+        color = ~Species, type = <span class="str">"scatter"</span>, mode = <span class="str">"markers"</span>,
+        marker = <span class="func">list</span>(size = <span class="num">8</span>, opacity = <span class="num">0.7</span>),
+        colors = <span class="func">c</span>(<span class="str">"#0e7490"</span>, <span class="str">"#f97316"</span>, <span class="str">"#7c3aed"</span>),
+        hovertemplate = <span class="str">"Sepal.L: %{x}&lt;br&gt;Petal.L: %{y}&lt;extra&gt;%{fullData.name}&lt;/extra&gt;"</span>) |&gt;
+  <span class="func">layout</span>(title = <span class="str">"Iris (plot_ly native)"</span>,
+         xaxis = <span class="func">list</span>(title = <span class="str">"Sepal length"</span>),
+         yaxis = <span class="func">list</span>(title = <span class="str">"Petal length"</span>))
+
+<span class="comment"># 3. Heatmap of correlations (interactive hover shows r)</span>
+corr &lt;- <span class="func">cor</span>(iris[, <span class="num">1</span>:<span class="num">4</span>])
+<span class="func">plot_ly</span>(z = corr, x = <span class="func">colnames</span>(corr), y = <span class="func">rownames</span>(corr),
+        type = <span class="str">"heatmap"</span>, colorscale = <span class="str">"Viridis"</span>,
+        zmin = -<span class="num">1</span>, zmax = <span class="num">1</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">shiny-app.R</span><pre><span class="comment"># ─── Shiny app: explore DESeq2 with sliders ───</span>
+<span class="comment"># Save as app.R then run shiny::runApp(); deploy to shinyapps.io</span>
+<span class="func">library</span>(shiny); <span class="func">library</span>(ggplot2); <span class="func">library</span>(dplyr); <span class="func">library</span>(plotly); <span class="func">library</span>(DT)
+
+de &lt;- readr::<span class="func">read_tsv</span>(<span class="str">"data/deseq2_result.tsv"</span>)
+
+ui &lt;- <span class="func">fluidPage</span>(
+  <span class="func">titlePanel</span>(<span class="str">"DE explorer"</span>),
+  <span class="func">sidebarLayout</span>(
+    <span class="func">sidebarPanel</span>(
+      <span class="func">sliderInput</span>(<span class="str">"padj"</span>,  <span class="str">"Adjusted p threshold"</span>,
+                  min = <span class="num">0.001</span>, max = <span class="num">0.2</span>, value = <span class="num">0.05</span>, step = <span class="num">0.005</span>),
+      <span class="func">sliderInput</span>(<span class="str">"lfc"</span>,   <span class="str">"|log2 fold change| threshold"</span>,
+                  min = <span class="num">0</span>, max = <span class="num">5</span>, value = <span class="num">1</span>, step = <span class="num">0.1</span>),
+      <span class="func">selectInput</span>(<span class="str">"colorby"</span>, <span class="str">"Color by"</span>,
+                  choices = <span class="func">c</span>(<span class="str">"direction"</span>, <span class="str">"chromosome"</span>)),
+      <span class="func">textOutput</span>(<span class="str">"summary"</span>)
+    ),
+    <span class="func">mainPanel</span>(
+      <span class="func">tabsetPanel</span>(
+        <span class="func">tabPanel</span>(<span class="str">"Volcano"</span>, plotly::<span class="func">plotlyOutput</span>(<span class="str">"volcano"</span>, height = <span class="str">"500px"</span>)),
+        <span class="func">tabPanel</span>(<span class="str">"Table"</span>,   DT::<span class="func">dataTableOutput</span>(<span class="str">"tbl"</span>))
+      )
+    )
+  )
+)
+
+server &lt;- <span class="kw">function</span>(input, output) {
+  <span class="comment"># reactive: re-runs only when inputs change</span>
+  filtered &lt;- <span class="func">reactive</span>({
+    de |&gt; <span class="func">mutate</span>(direction = <span class="func">case_when</span>(
+      padj &lt; input$padj &amp; log2FoldChange &gt;  input$lfc ~ <span class="str">"Up"</span>,
+      padj &lt; input$padj &amp; log2FoldChange &lt; -input$lfc ~ <span class="str">"Down"</span>,
+      <span class="kw">TRUE</span> ~ <span class="str">"NS"</span>))
+  })
+
+  output$volcano &lt;- plotly::<span class="func">renderPlotly</span>({
+    p &lt;- <span class="func">ggplot</span>(<span class="func">filtered</span>(),
+                <span class="func">aes</span>(log2FoldChange, -<span class="func">log10</span>(padj), color = direction, text = gene)) +
+      <span class="func">geom_point</span>(alpha = <span class="num">0.6</span>) +
+      <span class="func">scale_color_manual</span>(values = <span class="func">c</span>(Up=<span class="str">"#f97316"</span>, Down=<span class="str">"#0e7490"</span>, NS=<span class="str">"grey80"</span>)) +
+      <span class="func">theme_minimal</span>()
+    plotly::<span class="func">ggplotly</span>(p, tooltip = <span class="func">c</span>(<span class="str">"text"</span>, <span class="str">"x"</span>, <span class="str">"y"</span>))
+  })
+
+  output$tbl &lt;- DT::<span class="func">renderDataTable</span>({
+    <span class="func">filtered</span>() |&gt; <span class="func">filter</span>(direction != <span class="str">"NS"</span>) |&gt;
+      <span class="func">arrange</span>(padj) |&gt; DT::<span class="func">datatable</span>(options = <span class="func">list</span>(pageLength = <span class="num">15</span>))
+  })
+
+  output$summary &lt;- <span class="func">renderText</span>({
+    n_sig &lt;- <span class="func">sum</span>(<span class="func">filtered</span>()$direction != <span class="str">"NS"</span>)
+    <span class="func">paste0</span>(<span class="str">"Significant genes: "</span>, n_sig)
+  })
+}
+
+<span class="func">shinyApp</span>(ui, server)
+<span class="comment"># Deploy: rsconnect::deployApp() → URL on shinyapps.io</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">streamlit-app.py</span><pre><span class="comment"># ─── Streamlit: same DE explorer in Python ───</span>
+<span class="comment"># pip install streamlit pandas plotly</span>
+<span class="comment"># Save as app.py, run: streamlit run app.py</span>
+<span class="kw">import</span> streamlit <span class="kw">as</span> st
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> plotly.express <span class="kw">as</span> px
+
+st.<span class="func">set_page_config</span>(page_title=<span class="str">"DE Explorer"</span>, layout=<span class="str">"wide"</span>)
+st.<span class="func">title</span>(<span class="str">"DESeq2 Explorer"</span>)
+
+<span class="decorator">@st.cache_data</span>           <span class="comment"># load once, cache across reruns</span>
+<span class="kw">def</span> <span class="func">load</span>():
+    <span class="kw">return</span> pd.<span class="func">read_csv</span>(<span class="str">"data/deseq2_result.tsv"</span>, sep=<span class="str">"\t"</span>)
+
+de = <span class="func">load</span>()
+
+<span class="kw">with</span> st.<span class="func">sidebar</span>:
+    padj_thr = st.<span class="func">slider</span>(<span class="str">"padj threshold"</span>,    <span class="num">0.001</span>, <span class="num">0.2</span>, <span class="num">0.05</span>, <span class="num">0.005</span>)
+    lfc_thr  = st.<span class="func">slider</span>(<span class="str">"|log2FC| threshold"</span>, <span class="num">0.0</span>,   <span class="num">5.0</span>, <span class="num">1.0</span>, <span class="num">0.1</span>)
+    color_by = st.<span class="func">selectbox</span>(<span class="str">"Color by"</span>, [<span class="str">"direction"</span>, <span class="str">"chromosome"</span>])
+
+de = de.<span class="func">assign</span>(direction=np.<span class="func">where</span>(
+    (de.padj &lt; padj_thr) &amp; (de.log2FoldChange.<span class="func">abs</span>() &gt; lfc_thr),
+    np.<span class="func">where</span>(de.log2FoldChange &gt; <span class="num">0</span>, <span class="str">"Up"</span>, <span class="str">"Down"</span>), <span class="str">"NS"</span>))
+
+col1, col2 = st.<span class="func">columns</span>([<span class="num">3</span>, <span class="num">2</span>])
+
+<span class="kw">with</span> col1:
+    fig = px.<span class="func">scatter</span>(de, x=<span class="str">"log2FoldChange"</span>, y=-np.<span class="func">log10</span>(de.padj),
+                     color=color_by, hover_data=[<span class="str">"gene"</span>, <span class="str">"padj"</span>],
+                     color_discrete_map={<span class="str">"Up"</span>:<span class="str">"#f97316"</span>, <span class="str">"Down"</span>:<span class="str">"#0e7490"</span>, <span class="str">"NS"</span>:<span class="str">"#cbd5e1"</span>},
+                     height=<span class="num">500</span>)
+    fig.<span class="func">add_vline</span>(x= lfc_thr, line_dash=<span class="str">"dash"</span>)
+    fig.<span class="func">add_vline</span>(x=-lfc_thr, line_dash=<span class="str">"dash"</span>)
+    fig.<span class="func">add_hline</span>(y=-np.<span class="func">log10</span>(padj_thr), line_dash=<span class="str">"dash"</span>)
+    st.<span class="func">plotly_chart</span>(fig, use_container_width=<span class="kw">True</span>)
+
+<span class="kw">with</span> col2:
+    sig = de[de.direction != <span class="str">"NS"</span>].<span class="func">sort_values</span>(<span class="str">"padj"</span>)
+    st.<span class="func">metric</span>(<span class="str">"Significant genes"</span>, <span class="func">len</span>(sig))
+    st.<span class="func">dataframe</span>(sig[[<span class="str">"gene"</span>, <span class="str">"log2FoldChange"</span>, <span class="str">"padj"</span>, <span class="str">"direction"</span>]], height=<span class="num">450</span>)
+    st.<span class="func">download_button</span>(<span class="str">"Download sig genes (TSV)"</span>,
+                       sig.<span class="func">to_csv</span>(sep=<span class="str">"\t"</span>, index=<span class="kw">False</span>),
+                       file_name=<span class="str">"sig_genes.tsv"</span>)
+
+<span class="comment"># Deploy: streamlit.io Cloud or HuggingFace Spaces — both free for public apps</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 5: Domain dashboards ===== -->
+<section class="section">
+<div class="section-label" data-zh="現成 dashboard" data-en="DOMAIN DASHBOARDS">現成 dashboard</div>
+<h2 data-zh="五、生物資訊現成的 Dashboard" data-en="V. Pre-built Bioinformatics Dashboards">五、生物資訊現成的 Dashboard</h2>
+<div data-lang="zh">
+<p>不要重新發明輪子——很多 bioinfo 場景已有黃金標準的 dashboard：</p>
+</div>
+<div data-lang="en">
+<p>Don't reinvent the wheel — many bioinformatics niches have gold-standard dashboards already:</p>
+</div>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">🏥</div>
+  <h4>cBioPortal</h4>
+  <p data-lang="zh">MSKCC + Dana-Farber 開發；TCGA / TARGET / cBio cohort 一站式。Cerami 2012 Cancer Discovery、Gao 2013 Sci Sig 為基礎論文。免費註冊。</p>
+  <p data-lang="en">By MSKCC + Dana-Farber; one-stop TCGA / TARGET / cBio cohorts. Cerami 2012 Cancer Discovery, Gao 2013 Sci Sig. Free.</p></div>
+
+  <div class="card"><div class="card-icon">🧬</div>
+  <h4>UCSC Xena</h4>
+  <p data-lang="zh">UCSC 維護；客製整合 TCGA + GTEx + 自家資料。Goldman 2020 Nat Biotechnol。線上版 + 本機 client。</p>
+  <p data-lang="en">UCSC-maintained; integrate TCGA + GTEx + your own. Goldman 2020 Nat Biotechnol. Web + local client.</p></div>
+
+  <div class="card"><div class="card-icon">🔬</div>
+  <h4>iSEE</h4>
+  <p data-lang="zh">Rue 2018 F1000Research；Bioconductor 套件。互動探索 SingleCellExperiment / SummarizedExperiment 物件——Seurat 物件也能轉入。</p>
+  <p data-lang="en">Rue 2018 F1000Research; Bioconductor package. Interactive exploration of SingleCellExperiment / SummarizedExperiment — Seurat objects can be converted in.</p></div>
+
+  <div class="card"><div class="card-icon">📊</div>
+  <h4>ShinyGO</h4>
+  <p data-lang="zh">Ge 2020 Bioinformatics；輸入 gene list → 立刻看 GO / KEGG enrichment + 互動圖。SDSU 開發。</p>
+  <p data-lang="en">Ge 2020 Bioinformatics; paste a gene list → instant GO / KEGG enrichment + interactive plots. SDSU.</p></div>
+
+  <div class="card"><div class="card-icon">🌐</div>
+  <h4>GTEx Portal</h4>
+  <p data-lang="zh">NIH 維護；54 個組織的 bulk RNA-seq + eQTL。每個基因有專屬頁面。</p>
+  <p data-lang="en">NIH-maintained; bulk RNA-seq + eQTL across 54 tissues. Per-gene pages.</p></div>
+
+  <div class="card"><div class="card-icon">🧪</div>
+  <h4>DepMap Portal</h4>
+  <p data-lang="zh">Broad Institute；1,100+ 癌細胞株的 CRISPR 依賴性 + 表現量。Tsherniak 2017 Cell。</p>
+  <p data-lang="en">Broad Institute; CRISPR dependency + expression across 1,100+ cancer cell lines. Tsherniak 2017 Cell.</p></div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>新手建議：</strong>先用 cBioPortal、UCSC Xena、iSEE「玩」過，再決定要不要自己蓋 Shiny。很多時候「把我們實驗的差異基因丟到 cBioPortal 比對 TCGA」這件事 30 分鐘搞定，比花 2 週寫 Shiny 划算。寫 Shiny 是當<strong>內部團隊需要客製化（特殊資料、特殊閾值、特殊視覺）</strong>時的選項。</span>
+<span data-lang="en"><strong>For beginners:</strong> first play with cBioPortal, UCSC Xena, iSEE, then decide whether to build your own. "Drop our DE genes into cBioPortal vs TCGA" often finishes in 30 min — cheaper than two weeks of Shiny coding. Build a Shiny when <strong>your team needs customization</strong> (special data, special thresholds, special visuals).</span>
+</div></div>
+</section>
+
+<!-- ===== Section 6: Case study ===== -->
+<section class="section">
+<div class="section-label" data-zh="案例" data-en="CASE STUDY">案例</div>
+<h2 data-zh="六、案例：COVID 全球儀表板與 Our World in Data" data-en="VI. Case: COVID Dashboards & Our World in Data">六、案例：COVID 全球儀表板與 Our World in Data</h2>
+<div data-lang="zh">
+<p>2020 年 1 月 22 日，Johns Hopkins University 釋出全球第一個 COVID-19 儀表板，由 CSSE (Lauren Gardner) 與工程師團隊用 ESRI ArcGIS Dashboards 蓋。3 月後它變成全球疫情新聞引用的「事實 source of truth」——24 / 7 即時更新，記錄超過 30 億次瀏覽。它證明了三件事：</p>
+<ul>
+<li><strong>速度勝過完美：</strong>JHU dashboard 不漂亮，但每天更新——比 WHO 的官方 PDF 報告早 24-72 小時。在疫情中這就是命。</li>
+<li><strong>程式化 vs 手動：</strong>JHU pipeline 是 Python + R 自動爬全球 200+ 衛生機構網站；Excel 派的國家（含英國，見 A1 章）卡關。</li>
+<li><strong>公開資料 + 開源：</strong>JHU 把每日 CSV 推到 GitHub，讓全球記者、研究者、政府都能下載——Our World in Data (Hannah Ritchie 等 University of Oxford 團隊) 在此基礎上做出更精細的視覺化，現成為 OECD / IMF 引用標準。</li>
+</ul>
+<p>對你的意義：<strong>把你的研究結果做成 dashboard，可以把影響力放大 100 倍</strong>——HCA (Human Cell Atlas) 的 cellxgene、UK Biobank Portal、NIH All of Us Workbench 都是這個邏輯。F4 章會教你如何把 24 章學到的東西包成可分享的 Quarto / Shiny 專案。</p>
+</div>
+
+<div data-lang="en">
+<p>On 22 January 2020, Johns Hopkins University released the world's first COVID-19 dashboard, built by CSSE (Lauren Gardner) and engineers on ESRI ArcGIS Dashboards. By March it had become the global "source of truth" cited by every news outlet — 24/7 live updates, 30 B+ pageviews. It proved three points:</p>
+<ul>
+<li><strong>Speed beats perfection:</strong> the JHU dashboard wasn't beautiful, but it updated daily — 24-72 h ahead of WHO's official PDFs. In a pandemic, that's lives.</li>
+<li><strong>Code vs manual:</strong> the JHU pipeline scraped 200+ health-agency sites with Python + R automation; countries on Excel pipelines (incl. the UK — see Ch. A1) stumbled.</li>
+<li><strong>Open data + open source:</strong> JHU pushed daily CSV to GitHub for journalists, researchers, governments. Our World in Data (Hannah Ritchie et al., Univ. of Oxford) layered richer viz on top — now an OECD / IMF citation standard.</li>
+</ul>
+<p>What this means for you: <strong>shipping your results as a dashboard can 100× your impact</strong> — HCA's cellxgene, UK Biobank Portal, NIH All of Us Workbench all follow this logic. Chapter F4 will teach you to wrap your 24-chapter skills into a shareable Quarto / Shiny project.</p>
+</div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 你要把 ggplot2 圖直接轉成可 hover 的互動版，最快的方式是？" data-en="Q1: Fastest way to make a ggplot2 hover-interactive?">Q1: ggplot2 圖轉成可 hover 互動，最快方式？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 重畫一次用 plot_ly()" data-en="(A) Redraw from scratch with plot_ly()">(A) 重畫用 plot_ly()</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) plotly::ggplotly(p)，自動把 aes 帶入" data-en="(B) plotly::ggplotly(p) — auto-carries aesthetics">(B) plotly::ggplotly(p)</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 匯出 PDF 後在 Adobe Acrobat 加 hover" data-en="(C) Export PDF and add hover in Adobe Acrobat">(C) PDF + Acrobat hover</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 用 Excel 重新繪製" data-en="(D) Redraw in Excel">(D) Excel 重畫</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) 對。<code>plotly::ggplotly(p)</code> 是 Carson Sievert (plotly R 維護者) 寫的一行轉換函數——它把 ggplot2 的 aes、scale、facet 自動翻成 plotly 的 JSON spec，立刻得到可 hover、可 zoom、可 lasso select 的互動版。輸出再 <code>htmlwidgets::saveWidget()</code> 存成 standalone .html。(A) 重畫浪費時間且 aes 容易漏。(C) PDF 不是互動格式。(D) Excel 不支援。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B). <code>plotly::ggplotly(p)</code> by Carson Sievert (plotly R maintainer) translates ggplot2's aes/scales/facets to plotly's JSON spec — instant hover, zoom, lasso. Save with <code>htmlwidgets::saveWidget()</code> for a standalone .html. (A) wastes time and risks lost aes. (C) PDF isn't interactive. (D) Excel doesn't support it.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 你要做一個 dashboard 給臨床醫師（無程式背景），分析自家收的乳癌 cohort。最適合？" data-en="Q2: A dashboard for clinicians (non-coders) analyzing your own breast cancer cohort. Best choice?">Q2: 臨床醫師用的乳癌 cohort dashboard，最適合？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 寄 Jupyter notebook 連程式碼" data-en="(A) Email a Jupyter notebook with code">(A) Jupyter + 程式碼</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) PDF 報告印給他們" data-en="(B) Print a PDF report">(B) PDF 報告</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) Shiny 或 Streamlit app 部署到內部 URL，含 widget 讓他們調 cohort" data-en="(C) Shiny / Streamlit app on internal URL with widgets to slice the cohort">(C) Shiny / Streamlit + 內部 URL</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) Excel 檔" data-en="(D) Excel file">(D) Excel 檔</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(C) 對。臨床醫師要看「我的病人在這個分子分型裡 5 年存活率」、「換閾值怎麼分組」——這正是 Shiny / Streamlit 的場景：widget 讓非程式者切資料、reactive 即時重畫。內部 URL（醫院 intranet）可避免敏感資料外洩。(A) Jupyter 對非程式者是黑魔法。(B) PDF 看完就死，無法互動。(D) Excel 又踩 A1 章所有地雷 (auto-coerce, no version control, row limit)。實務上很多醫院用 R Shiny + Posit Connect 或 Python Streamlit + 自架 Kubernetes。</span>
+<span data-lang="en"><strong>Explanation:</strong> (C). Clinicians want "5-yr survival in this molecular subtype" or "regroup by a new threshold" — that's the Shiny/Streamlit sweet spot: widgets for non-coders, reactive redraws. Internal URLs (hospital intranet) keep sensitive data inside. (A) Jupyter is opaque to non-coders. (B) PDF is dead on arrival. (D) Excel triggers every A1 anti-pattern. In practice hospitals deploy R Shiny on Posit Connect or Python Streamlit on internal Kubernetes.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 你要把 Figure 2 送投 Nature。最該避免的格式？" data-en="Q3: Submitting Figure 2 to Nature. What format to avoid?">Q3: Figure 2 投 Nature，最該避免的格式？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) PDF 向量檔，300 dpi" data-en="(A) Vector PDF, 300 dpi">(A) PDF 向量檔 300 dpi</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) TIFF 600 dpi" data-en="(B) TIFF 600 dpi">(B) TIFF 600 dpi</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) plotly 互動 HTML 當主圖" data-en="(C) plotly interactive HTML as the main figure">(C) plotly 互動 HTML 當主圖</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) EPS 向量檔" data-en="(D) EPS vector">(D) EPS 向量檔</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(C) 對。Nature、Science、Cell 等期刊的 main figure 都要求<strong>靜態向量（PDF / EPS）或高 dpi 點陣（TIFF / PNG ≥ 300 dpi）</strong>——印刷、long-term archive (10-100 年) 都用靜態格式。互動 HTML 只能放 supplementary。原因：(a) 期刊印刷流程不接受 HTML；(b) plotly v3 在 10 年後可能不向下相容，supplement 變黑屏；(c) 同行審查者可能在飛機上看 PDF，沒網路就壞。實務上 R 的 <code>ggsave("fig.pdf")</code> 與 Python 的 <code>fig.savefig("fig.pdf")</code> 都會輸出向量 PDF，是首選。</span>
+<span data-lang="en"><strong>Explanation:</strong> (C). Main figures at Nature, Science, Cell require <strong>static vector (PDF / EPS) or high-dpi raster (TIFF / PNG ≥ 300 dpi)</strong> — print and 10-100 yr archive both need static. Interactive HTML belongs in supplementaries only. Reasons: (a) print workflows reject HTML; (b) plotly v3 may break backwards compatibility in 10 years and the supplement blanks out; (c) reviewers might read PDFs on a plane with no internet. R's <code>ggsave("fig.pdf")</code> and Python's <code>fig.savefig("fig.pdf")</code> both output vector PDF — preferred.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="viz-basics.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="E1 視覺化基礎" data-en="E1 Visualization Basics">E1 視覺化基礎</span></a>
+<a href="hypothesis-testing.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="E3 統計檢定入門" data-en="E3 Hypothesis Testing">E3 統計檢定入門</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script>
+</body></html>

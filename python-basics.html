@@ -1,0 +1,524 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>A3: Python 基礎語法 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html" class="active">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK A · CHAPTER 3 / 24</div>
+<h1 data-zh="Python 基礎語法：從變數到 FASTA 解析器" data-en="Python Basics: From Variables to a FASTA Parser">Python 基礎語法：從變數到 FASTA 解析器</h1>
+<p class="subtitle" data-lang="zh">用一章把 Python 的「七件武器」一次給齊：變數、控制流程、函數、容器、檔案、例外、推導式——所有範例都用 GC content、FASTQ 計數這類生物資訊題目練。</p>
+<p class="subtitle" data-lang="en">One chapter, the "seven essentials" of Python: variables, control flow, functions, containers, files, exceptions, comprehensions — every example grounded in GC content, FASTQ counting, real bioinformatics tasks.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Overview ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="Python 在生物資訊的位置" data-en="Python's Place in Bioinformatics">Python 在生物資訊的位置</h2>
+<div data-lang="zh">
+<p>Python 1991 年由 Guido van Rossum 在 CWI (荷蘭) 創造，命名取自英國喜劇團體 Monty Python。它的設計哲學是 <strong>"There should be one — and preferably only one — obvious way to do it."</strong> (PEP 20, The Zen of Python)。在生物資訊中，Python 幾乎是預設語言：</p>
+<ul>
+<li><strong>scanpy / anndata：</strong>single-cell RNA-seq 標準。</li>
+<li><strong>Biopython：</strong>序列、結構、PDB、Entrez 全面支援，1999 起。</li>
+<li><strong>PyTorch / TensorFlow：</strong>AlphaFold 3、ESMFold、scGPT 全部以 Python 釋出。</li>
+<li><strong>Snakemake：</strong>最多生物資訊 pipeline 用的 workflow 引擎，Python DSL。</li>
+<li><strong>pandas / NumPy / SciPy：</strong>資料分析三大基石。</li>
+</ul>
+<p>本章只教<strong>純 Python 語法</strong>——不用任何外部套件 (pandas / NumPy 等留到 D1)。目標是讓你三小時後能讀懂多數生物資訊腳本的核心邏輯。範例都用 Python 3.12+ 寫，並標示 3.10 起的 <code>match-case</code> 與 3.12 的型別提示新語法。</p>
+</div>
+<div data-lang="en">
+<p>Python was created in 1991 by Guido van Rossum at CWI (Netherlands), named after Monty Python. Its design philosophy: <strong>"There should be one — and preferably only one — obvious way to do it."</strong> (PEP 20, The Zen of Python). In bioinformatics Python is essentially the default language:</p>
+<ul>
+<li><strong>scanpy / anndata:</strong> the single-cell RNA-seq standard.</li>
+<li><strong>Biopython:</strong> sequences, structures, PDB, Entrez — since 1999.</li>
+<li><strong>PyTorch / TensorFlow:</strong> AlphaFold 3, ESMFold, scGPT — all Python-first.</li>
+<li><strong>Snakemake:</strong> the most-used bioinformatics workflow engine, Python DSL.</li>
+<li><strong>pandas / NumPy / SciPy:</strong> the three pillars of data analysis.</li>
+</ul>
+<p>This chapter covers <strong>pure Python syntax only</strong> — no third-party libraries (pandas/NumPy come in D1). The goal: in three hours you'll read the logical core of most bioinformatics scripts. Examples use Python 3.12+ and flag 3.10's <code>match-case</code> and 3.12's new typing syntax.</p>
+</div>
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>學習建議：</strong>邊讀邊打。打開 <code>python</code> REPL (或 Jupyter / Positron)，把每段範例敲一次。Python 是「指尖才會的」語言。</span>
+<span data-lang="en"><strong>How to study:</strong> type as you read. Open <code>python</code> REPL (or Jupyter / Positron) and key in every snippet. Python is a "fingers-only" language.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Variables & types ===== -->
+<section class="section">
+<div class="section-label" data-zh="七件武器之一" data-en="ESSENTIAL #1">七件武器之一</div>
+<h2 data-zh="一、變數、型別與 f-string" data-en="I. Variables, Types, f-strings">一、變數、型別與 f-string</h2>
+<div data-lang="zh">
+<p>Python 的變數不需宣告，直接賦值即建立。但變數本身仍然有<strong>型別 (type)</strong>，而且<strong>同名變數可隨時改值改型別</strong>——這叫「動態型別 (dynamic typing)」。</p>
+
+<h3>五大內建型別</h3>
+<ul>
+<li><code>int</code> 整數：任意精度，<code>10**100</code> 都可以。</li>
+<li><code>float</code> 浮點數：64-bit IEEE 754。注意 <code>0.1 + 0.2 == 0.3</code> 是 <strong>False</strong>。</li>
+<li><code>str</code> 字串：Unicode (UTF-8)，不可變 (immutable)。</li>
+<li><code>bool</code> 布林：<code>True</code> / <code>False</code> (其實是 <code>int</code> 的子類，<code>True+1 == 2</code>)。</li>
+<li><code>None</code> 空值：表示「沒值」的單一物件 (singleton)。</li>
+</ul>
+<p>用 <code>type(x)</code> 查型別，<code>isinstance(x, int)</code> 判斷型別。<strong>f-string</strong> (PEP 498, Python 3.6+) 是現代字串格式化的主流：<code>f"GC={gc:.2%}"</code> 一次解決占位、格式化、可讀性。</p>
+</div>
+
+<div data-lang="en">
+<p>Python variables aren't declared — assignment creates them. But variables still have <strong>types</strong>, and <strong>the same name can take a new value of a new type</strong>: this is <em>dynamic typing</em>.</p>
+
+<h3>Five built-in types</h3>
+<ul>
+<li><code>int</code>: arbitrary precision — <code>10**100</code> is fine.</li>
+<li><code>float</code>: 64-bit IEEE 754. Note <code>0.1 + 0.2 == 0.3</code> is <strong>False</strong>.</li>
+<li><code>str</code>: Unicode (UTF-8), <strong>immutable</strong>.</li>
+<li><code>bool</code>: <code>True</code>/<code>False</code> (actually subclass of <code>int</code>; <code>True+1 == 2</code>).</li>
+<li><code>None</code>: the "no value" singleton.</li>
+</ul>
+<p>Use <code>type(x)</code> for the type, <code>isinstance(x, int)</code> for type-checks. <strong>f-strings</strong> (PEP 498, Python 3.6+) are the modern formatting standard: <code>f"GC={gc:.2%}"</code> handles substitution, formatting, and readability in one line.</p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="Python 型別" data-en="Python type">Python 型別</th>
+<th data-zh="範例" data-en="Example">範例</th>
+<th data-zh="R 對應" data-en="R counterpart">R 對應</th>
+<th data-zh="生物資訊用途" data-en="Bioinfo use">生物資訊用途</th>
+</tr></thead><tbody>
+<tr><td><code>int</code></td><td><code>n_reads = 1_500_000</code></td><td><code>integer</code> / <code>L</code> suffix</td><td data-zh="read 數、樣本數" data-en="read counts, sample counts">read 數、樣本數</td></tr>
+<tr><td><code>float</code></td><td><code>p = 0.0034</code></td><td><code>numeric</code> / <code>double</code></td><td data-zh="p-value、表現量、FC" data-en="p-values, expression, FC">p-value、表現量、FC</td></tr>
+<tr><td><code>str</code></td><td><code>seq = "ATCG"</code></td><td><code>character</code></td><td data-zh="DNA / RNA 序列、樣本 ID" data-en="DNA/RNA sequences, sample IDs">DNA / RNA、樣本 ID</td></tr>
+<tr><td><code>bool</code></td><td><code>passed_qc = True</code></td><td><code>logical</code></td><td data-zh="QC pass、過濾旗標" data-en="QC pass, filter flags">QC、過濾旗標</td></tr>
+<tr><td><code>None</code></td><td><code>result = None</code></td><td><code>NULL</code> / <code>NA</code></td><td data-zh="缺失值、預設參數" data-en="missing values, default args">缺失值、預設參數</td></tr>
+<tr><td><code>bytes</code></td><td><code>b"\x1f\x8b"</code></td><td><code>raw</code></td><td data-zh="二進位 BAM、gzip 表頭" data-en="binary BAM, gzip header">二進位 BAM</td></tr>
+</tbody></table>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>常見坑：</strong>(1) <code>"3" + 4</code> 報 TypeError，要 <code>int("3") + 4</code>；(2) <code>0.1 + 0.2 != 0.3</code> 是 IEEE 754 結果，比較浮點數要用 <code>math.isclose(a, b)</code>；(3) Python 變數沒有 <code>NaN</code> 內建——float 才有 <code>float("nan")</code>。</span>
+<span data-lang="en"><strong>Gotchas:</strong> (1) <code>"3" + 4</code> raises TypeError — use <code>int("3") + 4</code>; (2) <code>0.1 + 0.2 != 0.3</code> by IEEE 754, compare floats with <code>math.isclose(a, b)</code>; (3) Python has no top-level <code>NaN</code> — only <code>float("nan")</code>.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: Control flow ===== -->
+<section class="section">
+<div class="section-label" data-zh="七件武器之二" data-en="ESSENTIAL #2">七件武器之二</div>
+<h2 data-zh="二、控制流程：if / for / while / match" data-en="II. Control Flow: if / for / while / match">二、控制流程：if / for / while / match</h2>
+<div data-lang="zh">
+<p>Python 的縮排<strong>本身就是語法</strong>——沒有 <code>{}</code>，靠 4 個空格 (PEP 8) 標示區塊。這讓程式碼一致漂亮，但混 tab+space 會即刻報錯。</p>
+<ul>
+<li><code>if / elif / else</code>：條件分支，可串接任意多個 <code>elif</code>。</li>
+<li><code>for x in iterable</code>：對所有可迭代物件 (list / dict / set / file / generator) 都通用。</li>
+<li><code>while cond</code>：條件成立才繼續；多半用在 game loop、I/O 重試。</li>
+<li><code>break</code>：跳出最內層迴圈；<code>continue</code>：跳到下一輪。</li>
+<li><code>match / case</code> (Python 3.10+, PEP 634)：「結構化模式比對」——比 C switch 強，可比對 dict / tuple / class。</li>
+</ul>
+<p>Python 沒有 <code>do-while</code>、沒有 <code>++</code>、沒有 <code>(cond) ? a : b</code>。用 <code>a if cond else b</code> 取代三元運算子。</p>
+</div>
+
+<div data-lang="en">
+<p>In Python, indentation <strong>is syntax</strong> — no <code>{}</code>, just 4 spaces (PEP 8) per block. Beautiful when consistent, instant SyntaxError when mixing tabs and spaces.</p>
+<ul>
+<li><code>if / elif / else</code>: branching, any number of <code>elif</code>.</li>
+<li><code>for x in iterable</code>: works on every iterable (list, dict, set, file, generator).</li>
+<li><code>while cond</code>: loop while true; mostly game loops or I/O retries.</li>
+<li><code>break</code>: exit the innermost loop; <code>continue</code>: skip to next iteration.</li>
+<li><code>match / case</code> (Python 3.10+, PEP 634): structural pattern matching — beyond C's switch, matches dicts/tuples/classes.</li>
+</ul>
+<p>No <code>do-while</code>, no <code>++</code>, no <code>(cond) ? a : b</code>. Use <code>a if cond else b</code> for ternary.</p>
+</div>
+</section>
+
+<!-- ===== Section 4: Functions & modules ===== -->
+<section class="section">
+<div class="section-label" data-zh="七件武器之三" data-en="ESSENTIAL #3">七件武器之三</div>
+<h2 data-zh="三、函數、模組、型別提示" data-en="III. Functions, Modules, Type Hints">三、函數、模組、型別提示</h2>
+<div data-lang="zh">
+<p>函數是 Python 程式碼的<strong>最小可重用單位</strong>。用 <code>def</code> 定義，可以有：</p>
+<ul>
+<li><strong>位置參數 (positional args)：</strong><code>def gc(seq):</code></li>
+<li><strong>預設參數 (default args)：</strong><code>def gc(seq, ignore_n=True):</code></li>
+<li><strong>關鍵字參數 (kwargs)：</strong>呼叫時 <code>gc(seq, ignore_n=False)</code>。</li>
+<li><strong>可變參數：</strong><code>*args</code> 收集成 tuple、<code>**kwargs</code> 收集成 dict。</li>
+<li><strong>型別提示 (PEP 484, 526, 604)：</strong><code>def gc(seq: str) -> float:</code>——僅供 IDE / mypy 檢查，執行期不強制。</li>
+</ul>
+<p><strong>模組系統 (import)：</strong>每個 <code>.py</code> 檔本身就是模組。<code>import math</code> 引入整個模組；<code>from math import log2, sqrt</code> 只引入需要的；<code>import numpy as np</code> 給別名。多檔案專案再進一步用 <strong>套件 (package)</strong>，含 <code>__init__.py</code> 的資料夾。</p>
+</div>
+
+<div data-lang="en">
+<p>Functions are Python's <strong>smallest reusable unit</strong>. Define with <code>def</code>:</p>
+<ul>
+<li><strong>Positional args:</strong> <code>def gc(seq):</code></li>
+<li><strong>Default args:</strong> <code>def gc(seq, ignore_n=True):</code></li>
+<li><strong>Keyword args:</strong> call with <code>gc(seq, ignore_n=False)</code>.</li>
+<li><strong>Var args:</strong> <code>*args</code> collects positional into tuple, <code>**kwargs</code> collects keyword into dict.</li>
+<li><strong>Type hints (PEP 484, 526, 604):</strong> <code>def gc(seq: str) -> float:</code> — IDE/mypy checks only, not enforced at runtime.</li>
+</ul>
+<p><strong>Modules (import):</strong> every <code>.py</code> file is itself a module. <code>import math</code> brings in the whole module; <code>from math import log2, sqrt</code> imports specific names; <code>import numpy as np</code> aliases. Multi-file projects become <strong>packages</strong>: a folder with an <code>__init__.py</code>.</p>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="list / dict / set / tuple — 該用哪個容器？" data-en="list / dict / set / tuple — which container?">list / dict / set / tuple — 該用哪個容器？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">你需要<strong>用 key 查值</strong> (例如基因 ID → 表現量)？</span><span data-lang="en">Need <strong>lookup by key</strong> (e.g. gene ID → expression)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong><code>dict</code></strong>。O(1) 查詢；Python 3.7+ 保留插入順序。</span><span data-lang="en">Use <strong><code>dict</code></strong>. O(1) lookup; insertion order preserved since 3.7.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">只關心<strong>「有沒有」</strong>而不在乎順序 (例如 unique read IDs)？</span><span data-lang="en">Care only about <strong>membership</strong>, not order (e.g. unique read IDs)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong><code>set</code></strong>。O(1) 成員查詢；天然去重。</span><span data-lang="en">Use <strong><code>set</code></strong>. O(1) membership; deduplicates automatically.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">資料<strong>固定不變</strong>（如 chromosome 位置 (chr, start, end)）？</span><span data-lang="en">Data is <strong>fixed</strong> (e.g. a (chr, start, end) coordinate)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong><code>tuple</code></strong>。不可變、可當 dict key、占記憶體少。</span><span data-lang="en">Use <strong><code>tuple</code></strong>. Immutable, hashable (dict key), low memory.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">其餘情況：要排序、需依索引取值、需 append？</span><span data-lang="en">Otherwise: ordered, indexable, appendable?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong><code>list</code></strong>——萬用容器，但成員查詢是 O(n)。</span><span data-lang="en">Use <strong><code>list</code></strong> — general purpose, but membership is O(n).</span></div>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>Python 3.10+ 與 3.12+ 新語法：</strong>(1) 3.10 起 <code>list[int]</code> 可直接當型別提示，免 <code>from typing import List</code>；(2) <code>X | None</code> 取代 <code>Optional[X]</code>；(3) 3.12 加入 <code>type Alias = int | str</code> 內建語法；(4) 3.10 引入 <code>match-case</code> 結構化模式比對；(5) 3.13 (2024-10) 加入新 REPL 與實驗性 free-threaded mode。</span>
+<span data-lang="en"><strong>Python 3.10+ &amp; 3.12+ syntax:</strong> (1) since 3.10, <code>list[int]</code> works as a type hint without <code>from typing import List</code>; (2) <code>X | None</code> replaces <code>Optional[X]</code>; (3) 3.12 adds built-in <code>type Alias = int | str</code>; (4) 3.10 introduced <code>match-case</code>; (5) 3.13 (Oct 2024) ships a new REPL and experimental free-threaded mode.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="四、四段範例：從 hello 到 GC content" data-en="IV. Four Snippets: From hello to GC Content">四、四段範例：從 hello 到 GC content</h2>
+<div data-lang="zh">
+<p>下方 4 個分頁逐步建立你能讀懂的「最小 Python 工具箱」。最後一個範例 <code>gc-content.py</code> 是真正的 mini FASTA 解析器——能跑出來，就代表你掌握了本章前三件武器。</p>
+</div>
+<div data-lang="en">
+<p>The four tabs below build your minimal Python toolkit step by step. The final example, <code>gc-content.py</code>, is a real mini-FASTA parser — get it running and you've mastered the first three essentials.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">basics.py</button>
+<button class="code-tab-btn" onclick="ct(this,1)">control-flow.py</button>
+<button class="code-tab-btn" onclick="ct(this,2)">functions.py</button>
+<button class="code-tab-btn" onclick="ct(this,3)">gc-content.py</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">basics.py</span><pre><span class="comment"># ─── Variables, types, f-strings ───</span>
+sample_id  = <span class="str">"SRR1234567"</span>            <span class="comment"># str</span>
+n_reads    = <span class="num">1_500_000</span>               <span class="comment"># int (underscore for readability)</span>
+gc_fraction = <span class="num">0.42</span>                   <span class="comment"># float</span>
+passed_qc  = <span class="kw">True</span>                     <span class="comment"># bool</span>
+notes      = <span class="kw">None</span>                     <span class="comment"># None placeholder</span>
+
+<span class="comment"># f-string: format right inside braces</span>
+<span class="func">print</span>(<span class="str">f"{sample_id}: {n_reads:,} reads, GC={gc_fraction:.1%}, QC={passed_qc}"</span>)
+<span class="comment"># → SRR1234567: 1,500,000 reads, GC=42.0%, QC=True</span>
+
+<span class="comment"># Strings are immutable — operations return NEW strings</span>
+seq = <span class="str">"atcgatcg"</span>
+<span class="func">print</span>(seq.<span class="func">upper</span>())                  <span class="comment"># 'ATCGATCG'</span>
+<span class="func">print</span>(seq.<span class="func">count</span>(<span class="str">"a"</span>))                <span class="comment"># 2</span>
+<span class="func">print</span>(seq.<span class="func">replace</span>(<span class="str">"t"</span>, <span class="str">"u"</span>))         <span class="comment"># 'aucgaucg' — DNA→RNA</span>
+<span class="func">print</span>(<span class="func">len</span>(seq))                     <span class="comment"># 8</span>
+<span class="func">print</span>(seq[<span class="num">0</span>:<span class="num">4</span>])                     <span class="comment"># 'atcg' (slicing)</span>
+<span class="func">print</span>(seq[::-<span class="num">1</span>])                    <span class="comment"># 'gctagcta' (reverse)</span>
+
+<span class="comment"># Type checks</span>
+<span class="func">print</span>(<span class="func">type</span>(n_reads).__name__)        <span class="comment"># 'int'</span>
+<span class="func">print</span>(<span class="func">isinstance</span>(gc_fraction, <span class="func">float</span>)) <span class="comment"># True</span>
+
+<span class="comment"># Containers — quick tour</span>
+samples  = [<span class="str">"S1"</span>, <span class="str">"S2"</span>, <span class="str">"S3"</span>]               <span class="comment"># list (ordered, mutable)</span>
+gene_len = {<span class="str">"BRCA1"</span>: <span class="num">81189</span>, <span class="str">"TP53"</span>: <span class="num">19149</span>} <span class="comment"># dict (key→value)</span>
+chrom_set = {<span class="str">"chr1"</span>, <span class="str">"chrX"</span>, <span class="str">"chrM"</span>}        <span class="comment"># set (unique, unordered)</span>
+locus     = (<span class="str">"chr17"</span>, <span class="num">43044295</span>, <span class="num">43125482</span>)  <span class="comment"># tuple (immutable record)</span>
+
+<span class="comment"># List comprehension — Pythonic batch transform</span>
+seqs = [<span class="str">"ATCG"</span>, <span class="str">"GGCC"</span>, <span class="str">"TTAA"</span>]
+gcs  = [(s.<span class="func">count</span>(<span class="str">"G"</span>)+s.<span class="func">count</span>(<span class="str">"C"</span>))/<span class="func">len</span>(s) <span class="kw">for</span> s <span class="kw">in</span> seqs]
+<span class="func">print</span>(gcs)                            <span class="comment"># [0.5, 1.0, 0.0]</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">control-flow.py</span><pre><span class="comment"># ─── if / elif / else ───</span>
+<span class="kw">def</span> <span class="func">classify_gc</span>(gc: <span class="cls">float</span>) -&gt; <span class="cls">str</span>:
+    <span class="kw">if</span> gc &lt; <span class="num">0.35</span>:
+        <span class="kw">return</span> <span class="str">"AT-rich"</span>
+    <span class="kw">elif</span> gc &gt; <span class="num">0.65</span>:
+        <span class="kw">return</span> <span class="str">"GC-rich"</span>
+    <span class="kw">else</span>:
+        <span class="kw">return</span> <span class="str">"balanced"</span>
+
+<span class="comment"># ─── for loop over a list ───</span>
+samples = [<span class="str">"SRR001"</span>, <span class="str">"SRR002"</span>, <span class="str">"SRR003"</span>]
+<span class="kw">for</span> s <span class="kw">in</span> samples:
+    <span class="func">print</span>(<span class="str">f"Processing {s}…"</span>)
+
+<span class="comment"># ─── for with index: enumerate() ───</span>
+<span class="kw">for</span> i, s <span class="kw">in</span> <span class="func">enumerate</span>(samples, start=<span class="num">1</span>):
+    <span class="func">print</span>(<span class="str">f"[{i}/3] {s}"</span>)
+
+<span class="comment"># ─── for over a dict (key + value) ───</span>
+gene_len = {<span class="str">"BRCA1"</span>: <span class="num">81189</span>, <span class="str">"TP53"</span>: <span class="num">19149</span>, <span class="str">"MYC"</span>: <span class="num">5413</span>}
+<span class="kw">for</span> g, L <span class="kw">in</span> gene_len.<span class="func">items</span>():
+    <span class="func">print</span>(<span class="str">f"{g}\t{L:,} bp"</span>)
+
+<span class="comment"># ─── while: keep retrying until success ───</span>
+attempts, ok = <span class="num">0</span>, <span class="kw">False</span>
+<span class="kw">while</span> <span class="kw">not</span> ok <span class="kw">and</span> attempts &lt; <span class="num">3</span>:
+    attempts += <span class="num">1</span>
+    <span class="comment"># pretend HTTP retry</span>
+    ok = (attempts == <span class="num">3</span>)
+<span class="func">print</span>(<span class="str">f"Succeeded after {attempts} tries"</span>)
+
+<span class="comment"># ─── break / continue: skip low-quality reads ───</span>
+qualities = [<span class="num">38</span>, <span class="num">22</span>, <span class="num">10</span>, <span class="num">35</span>, <span class="num">5</span>, <span class="num">40</span>]
+keep = []
+<span class="kw">for</span> q <span class="kw">in</span> qualities:
+    <span class="kw">if</span> q &lt; <span class="num">20</span>:
+        <span class="kw">continue</span>                <span class="comment"># skip low Q</span>
+    <span class="kw">if</span> q == <span class="num">99</span>:
+        <span class="kw">break</span>                   <span class="comment"># sentinel</span>
+    keep.<span class="func">append</span>(q)
+<span class="func">print</span>(keep)                       <span class="comment"># [38, 22, 35, 40]</span>
+
+<span class="comment"># ─── Python 3.10+ match-case (structural pattern matching) ───</span>
+<span class="kw">def</span> <span class="func">describe_variant</span>(v):
+    <span class="kw">match</span> v:
+        <span class="kw">case</span> (chrom, pos, <span class="str">"SNV"</span>, _alt):
+            <span class="kw">return</span> <span class="str">f"SNV at {chrom}:{pos}"</span>
+        <span class="kw">case</span> (chrom, pos, <span class="str">"INDEL"</span>, alt):
+            <span class="kw">return</span> <span class="str">f"INDEL at {chrom}:{pos} ({alt})"</span>
+        <span class="kw">case</span> _:
+            <span class="kw">return</span> <span class="str">"Unknown variant"</span>
+
+<span class="func">print</span>(<span class="func">describe_variant</span>((<span class="str">"chr17"</span>, <span class="num">7676593</span>, <span class="str">"SNV"</span>, <span class="str">"T"</span>)))</pre></div>
+
+<div class="code-tab-content"><span class="filename">functions.py</span><pre><span class="comment"># ─── Function basics + type hints ───</span>
+<span class="kw">def</span> <span class="func">gc_content</span>(seq: <span class="cls">str</span>, ignore_n: <span class="cls">bool</span> = <span class="kw">True</span>) -&gt; <span class="cls">float</span>:
+    <span class="str">"""Compute GC fraction of a DNA sequence.
+
+    Parameters
+    ----------
+    seq : str
+        DNA sequence (ACGTN, case-insensitive).
+    ignore_n : bool
+        If True, Ns are excluded from the denominator.
+
+    Returns
+    -------
+    float in [0.0, 1.0]
+    """</span>
+    s = seq.<span class="func">upper</span>()
+    <span class="kw">if</span> ignore_n:
+        s = s.<span class="func">replace</span>(<span class="str">"N"</span>, <span class="str">""</span>)
+    <span class="kw">if</span> <span class="kw">not</span> s:
+        <span class="kw">return</span> <span class="num">0.0</span>
+    <span class="kw">return</span> (s.<span class="func">count</span>(<span class="str">"G"</span>) + s.<span class="func">count</span>(<span class="str">"C"</span>)) / <span class="func">len</span>(s)
+
+<span class="comment"># ─── *args (variadic) and **kwargs ───</span>
+<span class="kw">def</span> <span class="func">summary</span>(*seqs: <span class="cls">str</span>, **flags: <span class="cls">bool</span>) -&gt; <span class="cls">dict</span>:
+    out = {<span class="str">"n_seqs"</span>: <span class="func">len</span>(seqs),
+           <span class="str">"total_bp"</span>: <span class="func">sum</span>(<span class="func">len</span>(s) <span class="kw">for</span> s <span class="kw">in</span> seqs),
+           <span class="str">"flags"</span>: flags}
+    <span class="kw">return</span> out
+
+<span class="func">print</span>(<span class="func">summary</span>(<span class="str">"ATCG"</span>, <span class="str">"GGCC"</span>, <span class="str">"TTAA"</span>, verbose=<span class="kw">True</span>, strict=<span class="kw">False</span>))
+
+<span class="comment"># ─── Reverse complement (canonical bioinfo helper) ───</span>
+<span class="kw">def</span> <span class="func">revcomp</span>(seq: <span class="cls">str</span>) -&gt; <span class="cls">str</span>:
+    comp = <span class="cls">str</span>.<span class="func">maketrans</span>(<span class="str">"ACGTNacgtn"</span>, <span class="str">"TGCANtgcan"</span>)
+    <span class="kw">return</span> seq.<span class="func">translate</span>(comp)[::-<span class="num">1</span>]
+
+<span class="func">print</span>(<span class="func">revcomp</span>(<span class="str">"ATCGN"</span>))               <span class="comment"># NCGAT</span>
+
+<span class="comment"># ─── Importing your own module ───</span>
+<span class="comment"># save the above as bio_utils.py, then in another file:</span>
+<span class="comment"># from bio_utils import gc_content, revcomp</span>
+
+<span class="comment"># ─── stdlib imports ───</span>
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+<span class="kw">from</span> collections <span class="kw">import</span> Counter
+
+reads = [<span class="str">"AAA"</span>, <span class="str">"ATC"</span>, <span class="str">"AAA"</span>, <span class="str">"GGC"</span>, <span class="str">"AAA"</span>]
+<span class="func">print</span>(<span class="func">Counter</span>(reads))           <span class="comment"># Counter({'AAA': 3, 'ATC': 1, 'GGC': 1})</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">gc-content.py</span><pre><span class="comment"># ─── Mini FASTA parser + GC content calculator ───</span>
+<span class="comment"># Run: python gc-content.py sample.fa</span>
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+<span class="kw">import</span> sys
+
+<span class="kw">def</span> <span class="func">parse_fasta</span>(path: <span class="cls">Path</span>):
+    <span class="str">"""Yield (header, sequence) tuples from a FASTA file."""</span>
+    header, seq_chunks = <span class="kw">None</span>, []
+    <span class="kw">with</span> <span class="func">open</span>(path) <span class="kw">as</span> fh:
+        <span class="kw">for</span> line <span class="kw">in</span> fh:
+            line = line.<span class="func">rstrip</span>()
+            <span class="kw">if</span> line.<span class="func">startswith</span>(<span class="str">"&gt;"</span>):
+                <span class="kw">if</span> header <span class="kw">is</span> <span class="kw">not</span> <span class="kw">None</span>:
+                    <span class="kw">yield</span> header, <span class="str">""</span>.<span class="func">join</span>(seq_chunks)
+                header, seq_chunks = line[<span class="num">1</span>:], []
+            <span class="kw">elif</span> line:
+                seq_chunks.<span class="func">append</span>(line)
+        <span class="kw">if</span> header <span class="kw">is</span> <span class="kw">not</span> <span class="kw">None</span>:
+            <span class="kw">yield</span> header, <span class="str">""</span>.<span class="func">join</span>(seq_chunks)
+
+<span class="kw">def</span> <span class="func">gc</span>(seq: <span class="cls">str</span>) -&gt; <span class="cls">float</span>:
+    s = seq.<span class="func">upper</span>().<span class="func">replace</span>(<span class="str">"N"</span>, <span class="str">""</span>)
+    <span class="kw">return</span> (s.<span class="func">count</span>(<span class="str">"G"</span>) + s.<span class="func">count</span>(<span class="str">"C"</span>)) / <span class="func">len</span>(s) <span class="kw">if</span> s <span class="kw">else</span> <span class="num">0.0</span>
+
+<span class="kw">def</span> <span class="func">main</span>():
+    <span class="kw">if</span> <span class="func">len</span>(sys.argv) != <span class="num">2</span>:
+        <span class="func">print</span>(<span class="str">"Usage: gc-content.py &lt;file.fa&gt;"</span>, file=sys.stderr)
+        sys.<span class="func">exit</span>(<span class="num">1</span>)
+
+    path = <span class="func">Path</span>(sys.argv[<span class="num">1</span>])
+    <span class="kw">try</span>:
+        <span class="func">print</span>(<span class="str">"seq_id\tlength\tGC%"</span>)
+        <span class="kw">for</span> hdr, seq <span class="kw">in</span> <span class="func">parse_fasta</span>(path):
+            <span class="func">print</span>(<span class="str">f"{hdr.split()[0]}\t{len(seq)}\t{gc(seq):.2%}"</span>)
+    <span class="kw">except</span> <span class="cls">FileNotFoundError</span>:
+        <span class="func">print</span>(<span class="str">f"ERROR: {path} not found"</span>, file=sys.stderr)
+        sys.<span class="func">exit</span>(<span class="num">2</span>)
+    <span class="kw">except</span> <span class="cls">Exception</span> <span class="kw">as</span> e:
+        <span class="func">print</span>(<span class="str">f"Unexpected: {e}"</span>, file=sys.stderr)
+        sys.<span class="func">exit</span>(<span class="num">99</span>)
+
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    <span class="func">main</span>()
+<span class="comment"># Example output:
+# seq_id  length  GC%
+# chr1    248956422  41.74%
+# chr2    242193529  40.24%</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 6: File I/O + exceptions ===== -->
+<section class="section">
+<div class="section-label" data-zh="七件武器之四 ~ 七" data-en="ESSENTIALS #4-7">七件武器之四 ~ 七</div>
+<h2 data-zh="五、檔案 I/O、例外、推導式" data-en="V. File I/O, Exceptions, Comprehensions">五、檔案 I/O、例外、推導式</h2>
+<div data-lang="zh">
+<p><strong>檔案 I/O：</strong>用 <code>with open(path) as fh:</code> 開檔——<code>with</code> 區塊離開時自動關檔，連 exception 都不會洩漏 file handle。從 Python 3.6 起，更推薦用 <code>pathlib.Path</code>：</p>
+<ul>
+<li><code>Path("data/sample.fa").read_text()</code> — 一行讀整檔。</li>
+<li><code>Path(".").glob("*.fa")</code> — 萬用字元找檔。</li>
+<li><code>p.exists() / p.is_file() / p.stem / p.suffix</code>。</li>
+</ul>
+<p><strong>例外處理：</strong>用 <code>try / except / else / finally</code>。重點是「<em>抓你打算處理的</em>，<em>別抓 <code>except:</code> 把所有錯誤吞掉</em>」。常見例外類別：<code>FileNotFoundError</code>、<code>ValueError</code>、<code>KeyError</code>、<code>IndexError</code>、<code>StopIteration</code>。</p>
+
+<p><strong>推導式 (comprehensions)：</strong>Python 最 Pythonic 的「批次轉換」語法：</p>
+<ul>
+<li><code>[gc(s) <strong>for</strong> s <strong>in</strong> seqs]</code> — list comprehension。</li>
+<li><code>{s: gc(s) <strong>for</strong> s <strong>in</strong> seqs}</code> — dict comprehension。</li>
+<li><code>{s <strong>for</strong> s <strong>in</strong> seqs <strong>if</strong> len(s) > 100}</code> — set comprehension。</li>
+<li><code>(gc(s) <strong>for</strong> s <strong>in</strong> seqs)</code> — generator expression (惰性，省記憶體)。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p><strong>File I/O:</strong> use <code>with open(path) as fh:</code> — the <code>with</code> block auto-closes even on exceptions. From Python 3.6, prefer <code>pathlib.Path</code>:</p>
+<ul>
+<li><code>Path("data/sample.fa").read_text()</code> — read whole file in one line.</li>
+<li><code>Path(".").glob("*.fa")</code> — wildcard file finder.</li>
+<li><code>p.exists() / p.is_file() / p.stem / p.suffix</code>.</li>
+</ul>
+<p><strong>Exceptions:</strong> <code>try / except / else / finally</code>. Catch <em>specific exceptions you actually handle</em>; never use bare <code>except:</code> as it swallows everything. Common: <code>FileNotFoundError</code>, <code>ValueError</code>, <code>KeyError</code>, <code>IndexError</code>, <code>StopIteration</code>.</p>
+
+<p><strong>Comprehensions:</strong> the most Pythonic "batch transform":</p>
+<ul>
+<li><code>[gc(s) <strong>for</strong> s <strong>in</strong> seqs]</code> — list comprehension.</li>
+<li><code>{s: gc(s) <strong>for</strong> s <strong>in</strong> seqs}</code> — dict comprehension.</li>
+<li><code>{s <strong>for</strong> s <strong>in</strong> seqs <strong>if</strong> len(s) &gt; 100}</code> — set comprehension.</li>
+<li><code>(gc(s) <strong>for</strong> s <strong>in</strong> seqs)</code> — generator (lazy, memory-saving).</li>
+</ul>
+</div>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">📂</div>
+  <h4 data-zh="pathlib" data-en="pathlib">pathlib</h4>
+  <p data-lang="zh">物件導向檔案路徑——比 <code>os.path</code> 直覺。<code>p = Path("data") / "raw" / "x.fa"</code>。</p>
+  <p data-lang="en">Object-oriented paths — way nicer than <code>os.path</code>. <code>p = Path("data") / "raw" / "x.fa"</code>.</p></div>
+
+  <div class="card"><div class="card-icon">🚨</div>
+  <h4 data-zh="例外" data-en="Exceptions">例外</h4>
+  <p data-lang="zh"><code>try / except / else / finally</code>。抓具體類別，避免 <code>except:</code> 吞錯。</p>
+  <p data-lang="en"><code>try / except / else / finally</code>. Catch specific classes; avoid bare <code>except:</code>.</p></div>
+
+  <div class="card"><div class="card-icon">⚡</div>
+  <h4 data-zh="推導式" data-en="Comprehensions">推導式</h4>
+  <p data-lang="zh">list / dict / set / generator 四款——一行解決 95% 的 for 迴圈。</p>
+  <p data-lang="en">list / dict / set / generator — one-liners for 95% of for-loops.</p></div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>今天的功課：</strong>(1) 把 <code>gc-content.py</code> 抄下來；(2) 從 NCBI 下載任一個小 FASTA (例如 <em>E. coli</em> K-12 約 4.6 MB)；(3) <code>python gc-content.py ecoli.fa</code>。能看到 GC% 一列就是過關。</span>
+<span data-lang="en"><strong>Homework:</strong> (1) copy <code>gc-content.py</code>; (2) download any small FASTA from NCBI (e.g. <em>E. coli</em> K-12, ~4.6 MB); (3) run <code>python gc-content.py ecoli.fa</code>. Seeing a GC% column = pass.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 下面哪一段是計算 'ATCGGGCC' 的 GC content 的最 Pythonic 寫法？" data-en="Q1: Which is the most Pythonic way to compute GC content of 'ATCGGGCC'?">Q1: 下面哪一段是計算 'ATCGGGCC' 的 GC content 的最 Pythonic 寫法？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 用 for 迴圈一個個字母比較，count += 1" data-en="(A) for-loop with manual count += 1">(A) 用 for 迴圈一個個字母比較，count += 1</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) (seq.count('G') + seq.count('C')) / len(seq)" data-en="(B) (seq.count('G') + seq.count('C')) / len(seq)">(B) (seq.count('G') + seq.count('C')) / len(seq)</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) seq.replace('A','').replace('T','') 然後算長度比" data-en="(C) seq.replace('A','').replace('T','') then length ratio">(C) seq.replace('A','').replace('T','') 然後算長度比</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) import numpy 然後寫向量化" data-en="(D) import numpy and vectorize">(D) import numpy 然後寫向量化</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) 是最直接 Pythonic 的寫法——用內建的 <code>str.count()</code>。(A) 太低階；(C) 邏輯能跑但讀者要繞兩圈才懂；(D) 對單一短序列大材小用。對 GB 級別才考慮 NumPy / Biopython 向量化。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B) is most Pythonic — built-in <code>str.count()</code>. (A) is too low-level; (C) works but readers must think twice; (D) is overkill for a short sequence. NumPy/Biopython vectorization is for GB-scale data.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 要儲存「每個基因 ID 對應的表現量」，最適合用哪種容器？" data-en="Q2: To store 'expression value per gene ID', which container fits best?">Q2: 要儲存「每個基因 ID 對應的表現量」，最適合用哪種容器？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) list — 用 index 取" data-en="(A) list — index-based">(A) list — 用 index 取</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) dict — gene_id 為 key，O(1) 查詢" data-en="(B) dict — gene_id as key, O(1) lookup">(B) dict — gene_id 為 key，O(1) 查詢</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) set — 自動去重" data-en="(C) set — auto-dedup">(C) set — 自動去重</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) tuple — 不可變" data-en="(D) tuple — immutable">(D) tuple — 不可變</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>「key → value」的對應關係正是 <code>dict</code> 的設計用途。<code>list</code> 沒有名字、不能直接用 <code>"BRCA1"</code> 取值；<code>set</code> 沒有值只有成員；<code>tuple</code> 不可變、不能新增基因。Python 3.7+ 的 dict 還保留插入順序，等同於兼具 list 的順序性。</span>
+<span data-lang="en"><strong>Explanation:</strong> "key → value" mapping is precisely <code>dict</code>'s purpose. <code>list</code> has no names; <code>set</code> stores membership only; <code>tuple</code> is immutable — can't add genes. Python 3.7+ dicts also preserve insertion order, so you get list-like ordering for free.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 下列哪個語法是 Python 3.10+ 才開始合法的？" data-en="Q3: Which syntax is only legal from Python 3.10+?">Q3: 下列哪個語法是 Python 3.10+ 才開始合法的？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) f-string: f&quot;{gc:.1%}&quot;" data-en="(A) f-string: f&quot;{gc:.1%}&quot;">(A) f-string: f"{gc:.1%}"</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) walrus: (n := len(seq))" data-en="(B) walrus: (n := len(seq))">(B) walrus: (n := len(seq))</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) match-case 結構化模式比對 + X | None 型別提示" data-en="(C) match-case structural pattern matching + X | None type hints">(C) match-case 結構化模式比對 + X | None 型別提示</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) list comprehension: [x*2 for x in xs]" data-en="(D) list comprehension: [x*2 for x in xs]">(D) list comprehension: [x*2 for x in xs]</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(A) f-string 是 3.6 起 (PEP 498)；(B) walrus 是 3.8 起 (PEP 572)；(D) list comprehension 是 Python 2.0 就有；只有 (C) 的 match-case (PEP 634) 與 <code>X | None</code> 型別提示語法 (PEP 604) 都是 3.10 (2021-10) 才加入。</span>
+<span data-lang="en"><strong>Explanation:</strong> (A) f-strings since 3.6 (PEP 498); (B) walrus since 3.8 (PEP 572); (D) list comprehensions since Python 2.0. Only (C) match-case (PEP 634) and <code>X | None</code> hint syntax (PEP 604) arrived in 3.10 (Oct 2021).</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="environment-setup.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="A2 開發環境建置" data-en="A2 Environment Setup">A2 開發環境建置</span></a>
+<a href="r-basics.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="A4 R 基礎與 tidyverse" data-en="A4 R Basics &amp; tidyverse">A4 R 基礎與 tidyverse</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

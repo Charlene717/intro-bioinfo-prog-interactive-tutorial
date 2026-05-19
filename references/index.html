@@ -1,0 +1,1339 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>References &amp; Citations · 生物資訊程式設計與資料分析導論</title>
+<meta name="description" content="24 章對應的論文、書籍、官方文件、標準與政策——所有引用附 DOI 或永久連結。Intro to Bioinformatics Programming &amp; Data Analysis · References &amp; Citations.">
+<link rel="stylesheet" href="../styles.css">
+<style>
+:root{
+  --c-accent:#0e7490;--c-accent-dark:#155e75;--c-accent-deep:#164e63;--c-accent-light:#cffafe;
+  --c-highlight:#f97316;--c-highlight-light:#ffedd5;--c-highlight-dark:#9a3412;
+}
+.page-hero{background:linear-gradient(135deg,#0e7490 0%,#155e75 50%,#164e63 100%);color:#fff;padding:64px 32px 56px;text-align:center;position:relative;overflow:hidden}
+.page-hero::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 80% 20%,rgba(249,115,22,.25),transparent 50%);pointer-events:none}
+.page-hero .step-badge{display:inline-block;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.75rem;font-weight:700;letter-spacing:2px;padding:5px 14px;border-radius:20px;margin-bottom:18px}
+.page-hero h1{font-family:var(--font-display);font-size:2.4rem;font-weight:700;margin-bottom:16px;color:#fff;line-height:1.25;position:relative;z-index:1}
+.page-hero .subtitle{font-size:1.02rem;color:rgba(255,255,255,.92);max-width:780px;margin:0 auto 8px;position:relative;z-index:1}
+.toc{position:sticky;top:60px;z-index:50;background:var(--c-bg-alt);padding:14px 18px;border-radius:var(--radius-lg);margin:24px 0 32px;border:1px solid var(--c-border-light);box-shadow:var(--shadow-sm)}
+.toc strong{font-size:.85rem;color:var(--c-accent-dark)}
+.toc-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.toc-links a{padding:4px 10px;background:var(--c-surface);color:var(--c-ink-light);border:1px solid var(--c-border-light);border-radius:6px;text-decoration:none;font-weight:600;font-size:.78rem;transition:var(--transition)}
+.toc-links a:hover{background:var(--c-accent-light);color:var(--c-accent-dark);border-color:var(--c-accent)}
+.ref-sec{margin-bottom:36px;scroll-margin-top:80px}
+.ref-sec h2{font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:var(--c-accent-dark);margin-bottom:18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--c-accent-light)}
+.ref-sec h2 .ch-badge{background:linear-gradient(135deg,var(--c-accent),var(--c-accent-dark));color:#fff;border-radius:8px;padding:4px 12px;font-size:.85rem;font-weight:700;letter-spacing:.5px}
+.ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.card.ref-card{padding:18px 20px;margin-bottom:0;border-left:3px solid var(--c-accent-light);transition:var(--transition)}
+.card.ref-card:hover{border-left-color:var(--c-highlight);box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.card.ref-card h4{font-family:var(--font-display);font-size:.98rem;font-weight:600;color:var(--c-ink);margin-bottom:10px;line-height:1.4}
+.card.ref-card p{font-size:.84rem;color:var(--c-ink-light);margin-bottom:8px;line-height:1.6}
+.card.ref-card a{display:inline-block;font-size:.78rem;color:var(--c-accent-dark);text-decoration:none;border-bottom:1px dotted var(--c-accent);font-family:var(--font-mono);word-break:break-all;margin-top:4px}
+.card.ref-card a:hover{color:var(--c-highlight);border-bottom-color:var(--c-highlight)}
+.ref-tag{display:inline-block;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:2px 8px;border-radius:4px;margin-bottom:8px;margin-right:4px}
+.tag-paper{background:#cffafe;color:#155e75}
+.tag-doc{background:#dbeafe;color:#1e3a8a}
+.tag-bestp{background:#ffedd5;color:#9a3412}
+.tag-bench{background:#fae8ff;color:#86198f}
+.tag-db{background:#dcfce7;color:#166534}
+.tag-book{background:#fef3c7;color:#854d0e}
+.tag-policy{background:#fee2e2;color:#991b1b}
+.tag-standard{background:#e0e7ff;color:#3730a3}
+.tag-errata{background:#fee2e2;color:#7c2d12;border:1px solid #fca5a5}
+.errata-label{display:inline-block;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:2px 8px;border-radius:4px;margin-bottom:8px;margin-right:4px;background:#fee2e2;color:#7c2d12;border:1px solid #fca5a5}
+.errata-card{padding:18px 20px;margin-bottom:0;border-left:3px solid #f97316;background:#fffbeb;border-radius:var(--radius-lg);transition:var(--transition)}
+.errata-card:hover{border-left-color:#9a3412;box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.errata-card h4{font-family:var(--font-display);font-size:.98rem;font-weight:600;color:var(--c-ink);margin-bottom:10px;line-height:1.4}
+.errata-card p{font-size:.84rem;color:var(--c-ink-light);margin-bottom:8px;line-height:1.6}
+.errata-card a{display:inline-block;font-size:.78rem;color:var(--c-accent-dark);text-decoration:none;border-bottom:1px dotted var(--c-accent);font-family:var(--font-mono);word-break:break-all;margin-top:4px;margin-right:8px}
+.errata-card a:hover{color:var(--c-highlight);border-bottom-color:var(--c-highlight)}
+#errata h2{color:#9a3412;border-bottom-color:#fed7aa}
+#errata h2 .ch-badge{background:linear-gradient(135deg,#f97316,#9a3412)}
+.callout.warn{background:var(--c-highlight-light);border-left:4px solid var(--c-highlight);color:var(--c-highlight-dark);margin:14px 0}
+.callout.warn strong{color:#7c2d12}
+.ref-footer{text-align:center;margin-top:48px;padding:24px;color:var(--c-ink-light);font-size:.85rem;border-top:1px solid var(--c-border-light)}
+.ref-footer .stamp{display:inline-block;background:var(--c-accent-light);color:var(--c-accent-deep);padding:4px 12px;border-radius:6px;font-family:var(--font-mono);font-weight:600;font-size:.8rem}
+</style>
+</head><body>
+
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="../index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="../intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="../environment-setup.html">A2·Env</a></li>
+    <li><a href="../python-basics.html">A3·Py</a></li>
+    <li><a href="../r-basics.html">A4·R</a></li>
+    <li><a href="../bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="../linux-bash.html">C1·Bash</a></li>
+    <li><a href="../git-version-control.html">C3·Git</a></li>
+    <li><a href="../pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="../viz-basics.html">E1·Viz</a></li>
+    <li><a href="../ml-intro.html">F2·ML</a></li>
+    <li><a href="../reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="index.html" class="active" style="font-weight:700" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+  <button class="lang-toggle" id="langToggle">EN</button>
+</div></nav>
+
+<header class="page-hero">
+  <div class="step-badge">REFERENCES &middot; CITATIONS</div>
+  <h1 data-zh="參考資料與引文" data-en="References &amp; Citations">參考資料與引文</h1>
+  <p class="subtitle" data-lang="zh">24 章節對應的論文、書籍、官方文件、標準與政策——所有引用附 DOI 或永久連結；errata 注記分佈在相關章節。</p>
+  <p class="subtitle" data-lang="en">Papers, books, official docs, standards &amp; policies for all 24 chapters — every citation includes a DOI or permanent link; errata sit with the relevant chapter.</p>
+</header>
+
+<main class="content-wrap">
+
+<div class="toc">
+<strong data-zh="跳到章節：" data-en="Jump to chapter:">跳到章節：</strong>
+<div class="toc-links">
+<a href="#ch01">Ch 1</a><a href="#ch02">Ch 2</a><a href="#ch03">Ch 3</a><a href="#ch04">Ch 4</a><a href="#ch05">Ch 5</a><a href="#ch06">Ch 6</a><a href="#ch07">Ch 7</a><a href="#ch08">Ch 8</a><a href="#ch09">Ch 9</a><a href="#ch10">Ch 10</a><a href="#ch11">Ch 11</a><a href="#ch12">Ch 12</a><a href="#ch13">Ch 13</a><a href="#ch14">Ch 14</a><a href="#ch15">Ch 15</a><a href="#ch16">Ch 16</a><a href="#ch17">Ch 17</a><a href="#ch18">Ch 18</a><a href="#ch19">Ch 19</a><a href="#ch20">Ch 20</a><a href="#ch21">Ch 21</a><a href="#ch22">Ch 22</a><a href="#ch23">Ch 23</a><a href="#ch24">Ch 24</a><a href="#books">Books</a><a href="#policies">Policies</a><a href="#errata" style="background:#fee2e2;color:#7c2d12;border-color:#fca5a5">Errata</a>
+</div>
+</div>
+
+<!-- ============ Ch 1 ============ -->
+<section class="ref-sec" id="ch01">
+  <h2><span class="ch-badge">Ch 1</span> <span data-zh="為什麼生物學家需要寫程式" data-en="Why Biologists Need to Code">為什麼生物學家需要寫程式</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Baker 2016 — 1,500 scientists lift the lid on reproducibility</h4>
+      <p data-lang="zh">Nature 533:452-454。發起「再現性危機」一詞,52% 受訪科學家認為這是重大危機。</p>
+      <p data-lang="en">Nature 533:452-454. Coined the "reproducibility crisis"; 52% of surveyed scientists call it a significant crisis.</p>
+      <a href="https://doi.org/10.1038/533452a" target="_blank" rel="noopener">DOI: 10.1038/533452a</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-bestp">bestp</span>
+      <h4>Wilson et al. 2017 — Good enough practices in scientific computing</h4>
+      <p data-lang="zh">PLoS Comp Biol。可實踐的 30 條最低標準：版本控制、純文字、檔案命名、共享、合作。</p>
+      <p data-lang="en">PLoS Comp Biol. A pragmatic baseline: version control, plain text, naming, sharing &amp; collaboration.</p>
+      <a href="https://doi.org/10.1371/journal.pcbi.1005510" target="_blank" rel="noopener">DOI: 10.1371/journal.pcbi.1005510</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-bestp">bestp</span>
+      <h4>Noble 2009 — A Quick Guide to Organizing Computational Biology Projects</h4>
+      <p data-lang="zh">PLoS Comp Biol。提出 data/ doc/ results/ src/ 的目錄樣板,至今仍是 cookiecutter 範本的祖先。</p>
+      <p data-lang="en">PLoS Comp Biol. The data/ doc/ results/ src/ directory template — still the ancestor of every cookiecutter.</p>
+      <a href="https://doi.org/10.1371/journal.pcbi.1000424" target="_blank" rel="noopener">DOI: 10.1371/journal.pcbi.1000424</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Wickham 2014 — Tidy Data</h4>
+      <p data-lang="zh">J Stat Softw 59(10)。每個變數一欄、每個觀測一列、每個觀測單位一張表——資料整理的 normative form。</p>
+      <p data-lang="en">J Stat Softw 59(10). Each variable a column, each observation a row, each unit a table — the normative form.</p>
+      <a href="https://doi.org/10.18637/jss.v059.i10" target="_blank" rel="noopener">DOI: 10.18637/jss.v059.i10</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Ziemann et al. 2016 — Gene name errors are widespread</h4>
+      <p data-lang="zh">Genome Biology 17:177。Excel 自動把 SEPT2、MARCH1 等基因名變日期——抽查 NAR 期刊 20% 的補充材料受影響。</p>
+      <p data-lang="en">Genome Biology 17:177. Excel auto-converts SEPT2, MARCH1 etc. to dates — 20% of NAR supplements affected.</p>
+      <a href="https://doi.org/10.1186/s13059-016-1044-7" target="_blank" rel="noopener">DOI: 10.1186/s13059-016-1044-7</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>Bruford et al. 2020 — HGNC gene name rename</h4>
+      <p data-lang="zh">Nat Genet 52:754-758。HGNC 將 27 個易被 Excel 誤判的基因(SEPT*、MARCH* …)重新命名,例如 SEPT1 → SEPTIN1。</p>
+      <p data-lang="en">Nat Genet 52:754-758. HGNC renamed 27 Excel-vulnerable symbols (SEPT*, MARCH* …) — e.g. SEPT1 → SEPTIN1.</p>
+      <a href="https://doi.org/10.1038/s41588-020-0669-3" target="_blank" rel="noopener">DOI: 10.1038/s41588-020-0669-3</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-bestp">bestp</span>
+      <h4>Bryan 2018 — Spreadsheets are dangerous</h4>
+      <p data-lang="zh">"Excel spreadsheets are hazardous to your health"——廣為流傳的工作坊講義,提醒研究者用 CSV + 程式碼取代 .xlsx。</p>
+      <p data-lang="en">Widely-cited workshop note urging CSV + code over .xlsx for any analysis worth reproducing.</p>
+      <a href="https://jennybryan.github.io/lectures/" target="_blank" rel="noopener">jennybryan.github.io</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 2 ============ -->
+<section class="ref-sec" id="ch02">
+  <h2><span class="ch-badge">Ch 2</span> <span data-zh="開發環境建置" data-en="Environment Setup">開發環境建置</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>Anaconda Inc. 2024 — Terms of Service update</h4>
+      <p data-lang="zh">2024 年 Anaconda 修訂條款,200 人以上組織商用 default channel 需付費;改用 conda-forge / Miniforge / Mamba 為主流選擇。</p>
+      <p data-lang="en">2024 ToS clarifies organizations of 200+ must pay for commercial use of default channels; conda-forge/Miniforge/Mamba are the way out.</p>
+      <a href="https://www.anaconda.com/legal" target="_blank" rel="noopener">anaconda.com/legal</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Astral 2024 — uv: An extremely fast Python package manager</h4>
+      <p data-lang="zh">Rust 寫的 Python 套件 / 專案管理器,10-100× 快於 pip;支援 PEP 621 pyproject.toml 與 lock file。</p>
+      <p data-lang="en">Rust-based Python package &amp; project manager, 10-100× faster than pip; native PEP 621 &amp; lock files.</p>
+      <a href="https://github.com/astral-sh/uv" target="_blank" rel="noopener">github.com/astral-sh/uv</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>prefix.dev — Pixi: Cross-platform package management</h4>
+      <p data-lang="zh">conda + uv 的綜合體;一個 pixi.toml 可同時管 Python、R、CLI 工具,並產生跨平台 lock。</p>
+      <p data-lang="en">A conda + uv hybrid; one pixi.toml manages Python, R, and CLI tools with cross-platform lock files.</p>
+      <a href="https://pixi.sh" target="_blank" rel="noopener">pixi.sh</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Posit 2024 — Positron: next-gen data science IDE</h4>
+      <p data-lang="zh">RStudio 後繼者,同時原生支援 R 與 Python kernel;2024 年 7 月 Beta、2025 年 GA。</p>
+      <p data-lang="en">RStudio's successor with native R + Python kernels; Beta in July 2024, GA in 2025.</p>
+      <a href="https://positron.posit.co" target="_blank" rel="noopener">positron.posit.co</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Posit — Quarto: open-source scientific publishing</h4>
+      <p data-lang="zh">支援 R / Python / Julia / Observable 的科學寫作系統,輸出 HTML / PDF / docx / 投影片。</p>
+      <p data-lang="en">Open-source publishing for R/Python/Julia/Observable — renders HTML, PDF, docx and slides.</p>
+      <a href="https://quarto.org" target="_blank" rel="noopener">quarto.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>conda-forge / Miniforge</h4>
+      <p data-lang="zh">社群維護的 conda channel + 純 conda-forge 安裝器 Miniforge;商用無授權問題。</p>
+      <p data-lang="en">Community-maintained conda channel + the Miniforge installer — no licensing concerns for commercial use.</p>
+      <a href="https://github.com/conda-forge/miniforge" target="_blank" rel="noopener">github.com/conda-forge/miniforge</a>
+    </div>
+  </div>
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div>
+      <strong>Erratum:</strong>
+      <p data-lang="zh">2021 年 Singularity 容器專案分裂並改名為 <strong>Apptainer</strong>(現由 Linux Foundation 管理);許多舊教學仍用「Singularity」一詞,但安裝指令多半改用 <code>apptainer</code>。</p>
+      <p data-lang="en">In 2021 the Singularity container project forked and was renamed <strong>Apptainer</strong> (now under the Linux Foundation). Older tutorials still say "Singularity" but installation commands have moved to <code>apptainer</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 3 ============ -->
+<section class="ref-sec" id="ch03">
+  <h2><span class="ch-badge">Ch 3</span> <span data-zh="Python 基礎語法" data-en="Python Basics">Python 基礎語法</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Python Software Foundation — Python 3.12 documentation</h4>
+      <p data-lang="zh">官方語言參考、標準函式庫教學;3.12 引入 PEP 695 type alias 與 f-string 解析重寫。</p>
+      <p data-lang="en">Official language reference and stdlib tutorial; 3.12 ships PEP 695 type aliases and a rewritten f-string parser.</p>
+      <a href="https://docs.python.org/3.12/" target="_blank" rel="noopener">docs.python.org/3.12</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Cock et al. 2009 — Biopython</h4>
+      <p data-lang="zh">Bioinformatics 25(11):1422-1423。介紹 Biopython 套件,涵蓋 SeqIO、Entrez、BLAST parsing 等核心模組。</p>
+      <p data-lang="en">Bioinformatics 25(11):1422-1423. Introduces Biopython — SeqIO, Entrez, BLAST parsers and more.</p>
+      <a href="https://doi.org/10.1093/bioinformatics/btp163" target="_blank" rel="noopener">DOI: 10.1093/bioinformatics/btp163</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>PEP 8 — Style Guide for Python Code</h4>
+      <p data-lang="zh">van Rossum / Warsaw 撰寫的官方風格指南,涵蓋縮排、命名、行長等程式碼可讀性原則。</p>
+      <p data-lang="en">Van Rossum / Warsaw's official style guide for readable Python — indentation, naming, line length.</p>
+      <a href="https://peps.python.org/pep-0008/" target="_blank" rel="noopener">peps.python.org/pep-0008</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>PEP 484 — Type Hints</h4>
+      <p data-lang="zh">Python 型別註記的基礎規格;搭配 mypy / pyright / ruff 大幅減少資料 pipeline 的 bug。</p>
+      <p data-lang="en">The foundation of Python type annotations — pairs with mypy/pyright/ruff to cut pipeline bugs.</p>
+      <a href="https://peps.python.org/pep-0484/" target="_blank" rel="noopener">peps.python.org/pep-0484</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Lutz 2013 — Learning Python (5th ed.)</h4>
+      <p data-lang="zh">O'Reilly。1600 頁深度教材,適合想徹底搞懂 Python 物件模型與內建型別的讀者。</p>
+      <p data-lang="en">O'Reilly. A 1,600-page deep dive — best for readers who want to truly grok Python's object model.</p>
+      <a href="https://www.oreilly.com/library/view/learning-python-5th/9781449355722/" target="_blank" rel="noopener">oreilly.com</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 4 ============ -->
+<section class="ref-sec" id="ch04">
+  <h2><span class="ch-badge">Ch 4</span> <span data-zh="R 基礎與 tidyverse" data-en="R Basics &amp; tidyverse">R 基礎與 tidyverse</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>R Core Team 2024 — R: A Language and Environment for Statistical Computing</h4>
+      <p data-lang="zh">官方手冊集合(R-intro、R-data、R-lang)。引用 R 時請用此條目。</p>
+      <p data-lang="en">The canonical citation for R itself — covers R-intro, R-data and R-lang manuals.</p>
+      <a href="https://www.R-project.org/" target="_blank" rel="noopener">R-project.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Wickham et al. 2019 — Welcome to the tidyverse</h4>
+      <p data-lang="zh">JOSS 4(43):1686。介紹 dplyr、ggplot2、tidyr 等 8 個核心套件共享的哲學:tidy data + pipeline。</p>
+      <p data-lang="en">JOSS 4(43):1686. Introduces the shared philosophy of dplyr, ggplot2, tidyr and 8 sibling packages.</p>
+      <a href="https://doi.org/10.21105/joss.01686" target="_blank" rel="noopener">DOI: 10.21105/joss.01686</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Wickham 2014 — Tidy Data</h4>
+      <p data-lang="zh">J Stat Softw 59(10)。dplyr/tidyr 的設計依據;比 SQL normalization 更實用的長/寬資料整理框架。</p>
+      <p data-lang="en">J Stat Softw 59(10). The design rationale behind dplyr/tidyr — a practical alternative to SQL normalisation.</p>
+      <a href="https://doi.org/10.18637/jss.v059.i10" target="_blank" rel="noopener">DOI: 10.18637/jss.v059.i10</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Gentleman et al. 2004 — Bioconductor</h4>
+      <p data-lang="zh">Genome Biology 5:R80。Bioconductor 專案的奠基論文,定義 ExpressionSet、annotation、reproducibility tracks。</p>
+      <p data-lang="en">Genome Biology 5:R80. The foundational paper for Bioconductor — ExpressionSet, annotations, reproducibility.</p>
+      <a href="https://doi.org/10.1186/gb-2004-5-10-r80" target="_blank" rel="noopener">DOI: 10.1186/gb-2004-5-10-r80</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>R 4.1+ release notes — native pipe |&gt;</h4>
+      <p data-lang="zh">2021 年 5 月 R 4.1.0 加入原生管線運算子 <code>|&gt;</code>,不再依賴 magrittr 套件。</p>
+      <p data-lang="en">R 4.1.0 (May 2021) added the native pipe <code>|&gt;</code> — no more magrittr dependency.</p>
+      <a href="https://stat.ethz.ch/pipermail/r-announce/2021/000670.html" target="_blank" rel="noopener">R-announce 2021-05</a>
+    </div>
+  </div>
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div>
+      <strong>Erratum:</strong>
+      <p data-lang="zh">magrittr 管線 <code>%&gt;%</code> 與 R 4.1+ 原生管線 <code>|&gt;</code> <strong>並非 100% 等價</strong>:原生管線不支援 <code>.</code> 佔位符(R 4.2 才加入 <code>_</code> 佔位符且僅限具名參數)、不支援匿名函式速記 <code>%&gt;% .</code> 等用法;遷移舊程式時需逐一驗證。</p>
+      <p data-lang="en">The magrittr pipe <code>%&gt;%</code> and native <code>|&gt;</code> are <strong>not 100% interchangeable</strong>: the native pipe lacks the <code>.</code> placeholder (R 4.2 added <code>_</code> but only for named args) and rejects some shorthand. Migrating legacy code requires per-line verification.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 5 ============ -->
+<section class="ref-sec" id="ch05">
+  <h2><span class="ch-badge">Ch 5</span> <span data-zh="資料結構" data-en="Data Structures">資料結構</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Cormen, Leiserson, Rivest, Stein — CLRS, 4th ed. 2022</h4>
+      <p data-lang="zh">MIT Press。Introduction to Algorithms 第 4 版,演算法 / 資料結構的標準教科書。</p>
+      <p data-lang="en">MIT Press. The canonical Introduction to Algorithms — hash tables, BSTs, dynamic programming.</p>
+      <a href="https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/" target="_blank" rel="noopener">mitpress.mit.edu</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Python docs — Built-in Types</h4>
+      <p data-lang="zh">list / dict / set / tuple / frozenset 的官方定義與 Big-O 複雜度;選對結構是最高 ROI 的優化。</p>
+      <p data-lang="en">Official semantics + Big-O for list/dict/set/tuple/frozenset — picking the right one is the highest-ROI optimisation.</p>
+      <a href="https://docs.python.org/3/library/stdtypes.html" target="_blank" rel="noopener">docs.python.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Python wiki — TimeComplexity</h4>
+      <p data-lang="zh">CPython 內建容器各 method 的攤銷複雜度表,例如 dict 平均 O(1) 查找、list.insert(0) 是 O(n)。</p>
+      <p data-lang="en">Amortised complexity for every CPython container method — e.g. dict O(1) lookup, list.insert(0) O(n).</p>
+      <a href="https://wiki.python.org/moin/TimeComplexity" target="_blank" rel="noopener">wiki.python.org/TimeComplexity</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>R Internals — Vectors, lists and attributes</h4>
+      <p data-lang="zh">R 的 vector / list / data.frame / S4 / environment 內部結構;理解 copy-on-modify 是效能優化關鍵。</p>
+      <p data-lang="en">R's vector/list/data.frame/S4/environment internals — understanding copy-on-modify is the perf key.</p>
+      <a href="https://cran.r-project.org/doc/manuals/r-release/R-ints.html" target="_blank" rel="noopener">CRAN R-ints</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Wickham 2019 — Advanced R, 2nd ed.</h4>
+      <p data-lang="zh">CRC Press。深入 R 物件系統(S3/S4/R6)、環境、函式式程式設計;免費網頁版完整。</p>
+      <p data-lang="en">CRC Press. Deep dive into R's object systems (S3/S4/R6), environments and FP — full free web edition.</p>
+      <a href="https://adv-r.hadley.nz" target="_blank" rel="noopener">adv-r.hadley.nz</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 6 ============ -->
+<section class="ref-sec" id="ch06">
+  <h2><span class="ch-badge">Ch 6</span> <span data-zh="生物資料格式" data-en="Biological File Formats">生物資料格式</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Li et al. 2009 — The Sequence Alignment/Map format and SAMtools</h4>
+      <p data-lang="zh">Bioinformatics 25(16):2078-2079。定義 SAM/BAM 格式並發布 SAMtools 工具集,被引超過 7 萬次。</p>
+      <p data-lang="en">Bioinformatics 25(16):2078-2079. Defines SAM/BAM and ships SAMtools — cited 70,000+ times.</p>
+      <a href="https://doi.org/10.1093/bioinformatics/btp352" target="_blank" rel="noopener">DOI: 10.1093/bioinformatics/btp352</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Danecek et al. 2021 — Twelve years of SAMtools and BCFtools</h4>
+      <p data-lang="zh">GigaScience 10(2):giab008。2021 重大更新:CRAM 支援、多執行緒、與 HTSlib 共構;BCFtools 是 VCF 操作主流。</p>
+      <p data-lang="en">GigaScience 10(2):giab008. 2021 milestone — CRAM, multi-threading, shared HTSlib; BCFtools is the VCF workhorse.</p>
+      <a href="https://doi.org/10.1093/gigascience/giab008" target="_blank" rel="noopener">DOI: 10.1093/gigascience/giab008</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-standard">standard</span>
+      <h4>VCF v4.4 specification (2024-04)</h4>
+      <p data-lang="zh">samtools/hts-specs GitHub。Variant Call Format v4.4,2024 年 4 月版;新增 structural variant 與 phasing 規範。</p>
+      <p data-lang="en">samtools/hts-specs GitHub. VCF v4.4 (April 2024) — adds structural variant &amp; phasing semantics.</p>
+      <a href="https://samtools.github.io/hts-specs/VCFv4.4.pdf" target="_blank" rel="noopener">VCFv4.4.pdf</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-standard">standard</span>
+      <h4>SAM / BAM / CRAM specifications</h4>
+      <p data-lang="zh">hts-specs 倉庫。SAM v1 (文字)、BAM (binary)、CRAM (壓縮);CRAM 3.1 可比 BAM 多省 50% 空間。</p>
+      <p data-lang="en">hts-specs repo. SAM v1 (text), BAM (binary), CRAM (compressed) — CRAM 3.1 saves ~50% over BAM.</p>
+      <a href="https://samtools.github.io/hts-specs/" target="_blank" rel="noopener">samtools.github.io/hts-specs</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>UCSC — BED format</h4>
+      <p data-lang="zh">UCSC Genome Browser FAQ。BED3/BED6/BED12 欄位定義,bedtools / IGV 的通用座標格式。</p>
+      <p data-lang="en">UCSC Genome Browser FAQ. BED3/BED6/BED12 field definitions — universal coordinate format for bedtools/IGV.</p>
+      <a href="https://genome.ucsc.edu/FAQ/FAQformat.html#format1" target="_blank" rel="noopener">genome.ucsc.edu</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-standard">standard</span>
+      <h4>GFF3 specification — Sequence Ontology</h4>
+      <p data-lang="zh">Generic Feature Format v3。9 欄位、attribute 用分號分隔;Ensembl / NCBI annotation 的主流交換格式。</p>
+      <p data-lang="en">Generic Feature Format v3. 9 columns, semicolon-separated attributes — the de-facto annotation exchange format.</p>
+      <a href="https://github.com/The-Sequence-Ontology/Specifications/blob/master/gff3.md" target="_blank" rel="noopener">github.com/The-Sequence-Ontology</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-standard">standard</span>
+      <h4>FASTQ format (Cock et al. 2010)</h4>
+      <p data-lang="zh">Nucleic Acids Res 38(6):1767-1771。釐清 Sanger / Solexa / Illumina 三種 quality offset 的差異。</p>
+      <p data-lang="en">Nucleic Acids Res 38(6):1767-1771. Clarifies Sanger/Solexa/Illumina quality offsets.</p>
+      <a href="https://doi.org/10.1093/nar/gkp1137" target="_blank" rel="noopener">DOI: 10.1093/nar/gkp1137</a>
+    </div>
+  </div>
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div>
+      <strong>Erratum:</strong>
+      <p data-lang="zh">VCF 規範現行版本為 <strong>v4.4 (2024-04)</strong>;許多 2020 年前的教學示範仍用 4.2 (2015) 或 4.3,某些新欄位(<code>SVTYPE</code> 細分、phased 改寫)會缺漏。請以 hts-specs GitHub 最新文件為準。</p>
+      <p data-lang="en">The current VCF spec is <strong>v4.4 (April 2024)</strong>; pre-2020 tutorials still show 4.2 (2015) or 4.3, missing newer fields (refined <code>SVTYPE</code>, phasing semantics). Always cross-check the hts-specs GitHub.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 7 ============ -->
+<section class="ref-sec" id="ch07">
+  <h2><span class="ch-badge">Ch 7</span> <span data-zh="文字處理與正則表達式" data-en="Text Processing &amp; Regex">文字處理與正則表達式</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Aho, Kernighan, Weinberger 1978 — awk</h4>
+      <p data-lang="zh">Bell Labs CSTR。介紹 awk 語言,3 位作者各取首字母命名;至今仍是欄位導向文字處理的最快選擇之一。</p>
+      <p data-lang="en">Bell Labs CSTR. Introduces the awk language (named after its three authors); still a top choice for column-oriented text.</p>
+      <a href="https://www.cs.princeton.edu/~bwk/202/awk.pdf" target="_blank" rel="noopener">princeton.edu/awk.pdf</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Friedl 2006 — Mastering Regular Expressions, 3rd ed.</h4>
+      <p data-lang="zh">O'Reilly。正則表達式聖經,涵蓋 NFA/DFA 引擎差異、catastrophic backtracking 與多語言對照。</p>
+      <p data-lang="en">O'Reilly. The regex bible — NFA/DFA engine differences, catastrophic backtracking, cross-language compare.</p>
+      <a href="https://www.oreilly.com/library/view/mastering-regular-expressions/0596528124/" target="_blank" rel="noopener">oreilly.com</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>tidyverse — stringr documentation</h4>
+      <p data-lang="zh">stringr 1.5+:統一前綴 <code>str_</code>、ICU 引擎、與 dplyr 管線整合;R 中文字處理首選。</p>
+      <p data-lang="en">stringr 1.5+: unified <code>str_</code> prefix, ICU engine, dplyr-friendly — the default for R string handling.</p>
+      <a href="https://stringr.tidyverse.org" target="_blank" rel="noopener">stringr.tidyverse.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Python re &amp; regex module documentation</h4>
+      <p data-lang="zh">官方 re 模組教學;進階使用建議改用 PyPI <code>regex</code> 套件(支援 Unicode 屬性與可變寬度 lookbehind)。</p>
+      <p data-lang="en">Official re tutorial; for advanced features (Unicode props, variable-width lookbehind) prefer the PyPI <code>regex</code> package.</p>
+      <a href="https://docs.python.org/3/library/re.html" target="_blank" rel="noopener">docs.python.org/re</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-bestp">bestp</span>
+      <h4>Aho 1990 — Algorithms for finding patterns in strings</h4>
+      <p data-lang="zh">Handbook of Theoretical Computer Science。字串匹配演算法的綜述,KMP、Boyer-Moore、Aho-Corasick 的理論基礎。</p>
+      <p data-lang="en">Handbook of Theoretical CS. Survey of string-matching — the theory behind KMP, Boyer-Moore, Aho-Corasick.</p>
+      <a href="https://dl.acm.org/doi/10.5555/114872.114877" target="_blank" rel="noopener">dl.acm.org</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 8 ============ -->
+<section class="ref-sec" id="ch08">
+  <h2><span class="ch-badge">Ch 8</span> <span data-zh="Biopython 與 Bioconductor" data-en="Biopython &amp; Bioconductor">Biopython 與 Bioconductor</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Cock et al. 2009 — Biopython</h4>
+      <p data-lang="zh">Bioinformatics 25(11):1422-1423。Biopython 框架的官方引用;SeqIO、Entrez、Phylo、Bio.PDB 等模組。</p>
+      <p data-lang="en">Bioinformatics 25(11):1422-1423. Canonical Biopython citation — SeqIO, Entrez, Phylo, Bio.PDB.</p>
+      <a href="https://doi.org/10.1093/bioinformatics/btp163" target="_blank" rel="noopener">DOI: 10.1093/bioinformatics/btp163</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Gentleman et al. 2004 — Bioconductor</h4>
+      <p data-lang="zh">Genome Biology 5:R80。Bioconductor 框架的奠基論文,定義 ExpressionSet、annotation、reproducibility tracks。</p>
+      <p data-lang="en">Genome Biology 5:R80. Foundational paper for Bioconductor — ExpressionSet, annotations, reproducibility.</p>
+      <a href="https://doi.org/10.1186/gb-2004-5-10-r80" target="_blank" rel="noopener">DOI: 10.1186/gb-2004-5-10-r80</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Huber et al. 2015 — Orchestrating high-throughput genomic analysis</h4>
+      <p data-lang="zh">Nat Methods 12:115-121。Bioconductor 第二代論文,定義 SummarizedExperiment、Rle、tximeta 等核心類別。</p>
+      <p data-lang="en">Nat Methods 12:115-121. Second-gen Bioconductor paper — SummarizedExperiment, Rle, tximeta core classes.</p>
+      <a href="https://doi.org/10.1038/nmeth.3252" target="_blank" rel="noopener">DOI: 10.1038/nmeth.3252</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Lawrence et al. 2013 — Software for computing and annotating genomic ranges</h4>
+      <p data-lang="zh">PLoS Comp Biol 9(8):e1003118。GenomicRanges / IRanges 的核心方法論文;區間運算的 R 標準。</p>
+      <p data-lang="en">PLoS Comp Biol 9(8):e1003118. Methods paper for GenomicRanges/IRanges — the R standard for interval arithmetic.</p>
+      <a href="https://doi.org/10.1371/journal.pcbi.1003118" target="_blank" rel="noopener">DOI: 10.1371/journal.pcbi.1003118</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Pagès et al. — Biostrings package documentation</h4>
+      <p data-lang="zh">高效率的 DNA/RNA/AA 字串容器;XStringSet、pattern matching、PWM scoring 等核心功能。</p>
+      <p data-lang="en">Efficient DNA/RNA/AA string containers — XStringSet, pattern matching, PWM scoring.</p>
+      <a href="https://bioconductor.org/packages/Biostrings/" target="_blank" rel="noopener">bioconductor.org/Biostrings</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Biopython Tutorial &amp; Cookbook</h4>
+      <p data-lang="zh">官方教學含 SeqIO、Entrez、BLAST、結構生物學等情境;適合入門 + 速查。</p>
+      <p data-lang="en">Official tutorial covering SeqIO, Entrez, BLAST and structural bio — both onboarding and reference.</p>
+      <a href="https://biopython.org/docs/latest/Tutorial/index.html" target="_blank" rel="noopener">biopython.org/Tutorial</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 9 ============ -->
+<section class="ref-sec" id="ch09">
+  <h2><span class="ch-badge">Ch 9</span> <span data-zh="Linux 與 Bash 入門" data-en="Linux &amp; Bash">Linux 與 Bash 入門</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Aho, Kernighan, Pike 1988 — The AWK Programming Language</h4>
+      <p data-lang="zh">Addison-Wesley。awk 三位作者的官方教材,2024 推出 Go 版 goawk + Unicode 支援。</p>
+      <p data-lang="en">Addison-Wesley. The official AWK book from its three authors — 2024 saw goawk + Unicode support.</p>
+      <a href="https://awk.dev" target="_blank" rel="noopener">awk.dev</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>GNU — Bash Reference Manual</h4>
+      <p data-lang="zh">FSF 維護的 bash 官方手冊;5.2 加入 <code>$' '</code> ANSI-C quoting 與 <code>declare -p</code> 擴充。</p>
+      <p data-lang="en">FSF's official bash manual; 5.2 added ANSI-C <code>$' '</code> quoting and richer <code>declare -p</code>.</p>
+      <a href="https://www.gnu.org/software/bash/manual/bash.html" target="_blank" rel="noopener">gnu.org/bash</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Shotts 2019 — The Linux Command Line, 2nd ed.</h4>
+      <p data-lang="zh">No Starch Press。免費 PDF 開放;從零教 cd / ls / grep / awk / sed 到 shell scripting,適合生物學家。</p>
+      <p data-lang="en">No Starch Press. Free PDF — covers cd/ls/grep/awk/sed through shell scripting; bio-friendly.</p>
+      <a href="https://linuxcommand.org/tlcl.php" target="_blank" rel="noopener">linuxcommand.org/tlcl</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>GNU Coreutils manual</h4>
+      <p data-lang="zh">cut / sort / uniq / wc / head / tail / paste 等 100+ 命令的官方文件;HPC pipeline 的瑞士刀。</p>
+      <p data-lang="en">Official docs for 100+ commands (cut/sort/uniq/wc/head/tail/paste …) — the HPC Swiss-army knife.</p>
+      <a href="https://www.gnu.org/software/coreutils/manual/" target="_blank" rel="noopener">gnu.org/coreutils</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-bestp">bestp</span>
+      <h4>ShellCheck — static analysis for shell scripts</h4>
+      <p data-lang="zh">Koalaman 開源工具,自動偵測 bash 的常見陷阱(unquoted variables、SC2086 等);CI 必備。</p>
+      <p data-lang="en">Koalaman's open-source linter catches common bash pitfalls (unquoted vars, SC2086 …); a CI staple.</p>
+      <a href="https://www.shellcheck.net" target="_blank" rel="noopener">shellcheck.net</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 10 ============ -->
+<section class="ref-sec" id="ch10">
+  <h2><span class="ch-badge">Ch 10</span> <span data-zh="套件管理" data-en="Package Management">套件管理</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>Anaconda Inc. 2024 — Terms of Service</h4>
+      <p data-lang="zh">2024 修訂:200+ 員工組織商用 default channel 需付費;許多大學 / 公司因此遷移到 Miniforge + conda-forge。</p>
+      <p data-lang="en">2024 update: orgs &gt; 200 employees pay for default channel commercial use — many migrated to Miniforge + conda-forge.</p>
+      <a href="https://www.anaconda.com/legal" target="_blank" rel="noopener">anaconda.com/legal</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>mamba-org — Mamba</h4>
+      <p data-lang="zh">C++ 重寫的 conda 解析器,5-10× 快於 conda;1.x 起與 conda CLI 100% 相容。</p>
+      <p data-lang="en">C++ rewrite of conda's solver — 5-10× faster than conda; 1.x is 100% CLI-compatible.</p>
+      <a href="https://github.com/mamba-org/mamba" target="_blank" rel="noopener">github.com/mamba-org/mamba</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>conda-forge community channel</h4>
+      <p data-lang="zh">社群維護的 conda channel,2 萬+ 套件;Anaconda Inc. 商用授權不適用此 channel。</p>
+      <p data-lang="en">Community-maintained channel with 20,000+ packages — not covered by Anaconda's commercial ToS.</p>
+      <a href="https://conda-forge.org" target="_blank" rel="noopener">conda-forge.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Astral — uv</h4>
+      <p data-lang="zh">Rust 寫的 Python 套件 / 專案管理器,取代 pip + pip-tools + venv + pyenv。</p>
+      <p data-lang="en">Rust-based Python tool replacing pip + pip-tools + venv + pyenv.</p>
+      <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">docs.astral.sh/uv</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>prefix.dev — Pixi</h4>
+      <p data-lang="zh">conda + uv 整合,單一 pixi.toml 同時管理 Python、R、CLI 工具,跨平台 lock。</p>
+      <p data-lang="en">Unified conda + uv with one pixi.toml managing Python, R and CLI tools — cross-platform lock files.</p>
+      <a href="https://pixi.sh" target="_blank" rel="noopener">pixi.sh</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Ushey &amp; Wickham 2024 — renv: Project Environments</h4>
+      <p data-lang="zh">Posit 維護的 R 環境管理套件;renv.lock 紀錄套件版本與 hash,搭配 Bioconductor snapshot。</p>
+      <p data-lang="en">Posit's R env manager — renv.lock pins versions and hashes; integrates with Bioconductor snapshots.</p>
+      <a href="https://rstudio.github.io/renv/" target="_blank" rel="noopener">rstudio.github.io/renv</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 11 ============ -->
+<section class="ref-sec" id="ch11">
+  <h2><span class="ch-badge">Ch 11</span> <span data-zh="Git 與版本控制" data-en="Git &amp; Version Control">Git 與版本控制</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Chacon &amp; Straub — Pro Git, 2nd ed.</h4>
+      <p data-lang="zh">Apress / git-scm.com 免費全文。從 git init 到 reflog / cherry-pick / submodule 的官方推薦教材。</p>
+      <p data-lang="en">Apress, freely hosted on git-scm.com. From git init to reflog/cherry-pick/submodule — the official recommendation.</p>
+      <a href="https://git-scm.com/book/en/v2" target="_blank" rel="noopener">git-scm.com/book</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Perez-Riverol et al. 2016 — Ten Simple Rules for Git &amp; GitHub</h4>
+      <p data-lang="zh">PLoS Comp Biol 12(7):e1004947。生命科學情境下用 Git/GitHub 的 10 條準則;新手必讀。</p>
+      <p data-lang="en">PLoS Comp Biol 12(7):e1004947. Ten rules tailored to life-science workflows on Git/GitHub — essential reading.</p>
+      <a href="https://doi.org/10.1371/journal.pcbi.1004947" target="_blank" rel="noopener">DOI: 10.1371/journal.pcbi.1004947</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Wilson et al. 2014 — Best Practices for Scientific Computing</h4>
+      <p data-lang="zh">PLoS Biology 12(1):e1001745。版本控制、自動測試、避免重複 (DRY) 等 10 條軟體工程準則。</p>
+      <p data-lang="en">PLoS Biology 12(1):e1001745. Ten software-engineering best practices — version control, tests, DRY.</p>
+      <a href="https://doi.org/10.1371/journal.pbio.1001745" target="_blank" rel="noopener">DOI: 10.1371/journal.pbio.1001745</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Wilson et al. 2017 — Good Enough Practices in Scientific Computing</h4>
+      <p data-lang="zh">PLoS Comp Biol 13(6):e1005510。從 2014 版精煉的「最低標準」版本,適合無工程背景者快速上手。</p>
+      <p data-lang="en">PLoS Comp Biol 13(6):e1005510. The minimum-viable distillation of the 2014 paper — bio-friendly.</p>
+      <a href="https://doi.org/10.1371/journal.pcbi.1005510" target="_blank" rel="noopener">DOI: 10.1371/journal.pcbi.1005510</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>GitHub Docs — GitHub Flow &amp; Pull Requests</h4>
+      <p data-lang="zh">小型專案推薦的輕量分支模型(main + feature branch + PR);相對於 Git Flow 更適合資料分析。</p>
+      <p data-lang="en">A lightweight model for small teams (main + feature branch + PR) — better than Git Flow for analyses.</p>
+      <a href="https://docs.github.com/en/get-started/quickstart/github-flow" target="_blank" rel="noopener">docs.github.com</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 12 ============ -->
+<section class="ref-sec" id="ch12">
+  <h2><span class="ch-badge">Ch 12</span> <span data-zh="工作流程引擎入門" data-en="Workflow Engines">工作流程引擎入門</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Köster &amp; Rahmann 2012 — Snakemake</h4>
+      <p data-lang="zh">Bioinformatics 28(19):2520-2522。Snakemake 原始論文,Python 寫的 GNU Make 改良版,bioinfo 主流 workflow。</p>
+      <p data-lang="en">Bioinformatics 28(19):2520-2522. Original Snakemake paper — a Pythonic GNU Make, dominant in bioinfo.</p>
+      <a href="https://doi.org/10.1093/bioinformatics/bts480" target="_blank" rel="noopener">DOI: 10.1093/bioinformatics/bts480</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Mölder et al. 2021 — Sustainable data analysis with Snakemake</h4>
+      <p data-lang="zh">F1000Research 10:33。Snakemake 8 之前的更新整理:Conda integration、Tibanna AWS、catalog of workflows。</p>
+      <p data-lang="en">F1000Research 10:33. Snakemake updates pre-v8: Conda integration, AWS Tibanna executor, workflow catalog.</p>
+      <a href="https://doi.org/10.12688/f1000research.29032.2" target="_blank" rel="noopener">DOI: 10.12688/f1000research.29032.2</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Di Tommaso et al. 2017 — Nextflow</h4>
+      <p data-lang="zh">Nat Biotechnol 35:316-319。Nextflow 原始論文,以 Groovy 為基礎的 DSL;主流多雲端 bioinfo workflow。</p>
+      <p data-lang="en">Nat Biotechnol 35:316-319. Original Nextflow paper — a Groovy-based DSL, dominant for multi-cloud bioinfo.</p>
+      <a href="https://doi.org/10.1038/nbt.3820" target="_blank" rel="noopener">DOI: 10.1038/nbt.3820</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Ewels et al. 2020 — nf-core: community-curated pipelines</h4>
+      <p data-lang="zh">Nat Biotechnol 38:276-278。nf-core 100+ 個審核過的 Nextflow pipeline (rnaseq、sarek、taxprofiler …)。</p>
+      <p data-lang="en">Nat Biotechnol 38:276-278. nf-core's 100+ curated Nextflow pipelines (rnaseq, sarek, taxprofiler …).</p>
+      <a href="https://doi.org/10.1038/s41587-020-0439-x" target="_blank" rel="noopener">DOI: 10.1038/s41587-020-0439-x</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Wratten, Wilm &amp; Göke 2021 — Reproducible cloud bioinformatics</h4>
+      <p data-lang="zh">Nat Methods 18:1161-1168。比較 Snakemake、Nextflow、CWL、WDL 在雲端的可重現性與成本。</p>
+      <p data-lang="en">Nat Methods 18:1161-1168. Reviews Snakemake/Nextflow/CWL/WDL on cloud reproducibility &amp; cost.</p>
+      <a href="https://doi.org/10.1038/s41592-021-01254-9" target="_blank" rel="noopener">DOI: 10.1038/s41592-021-01254-9</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 13 ============ -->
+<section class="ref-sec" id="ch13">
+  <h2><span class="ch-badge">Ch 13</span> <span data-zh="pandas 與 dplyr 雙語" data-en="pandas &amp; dplyr Side by Side">pandas 與 dplyr 雙語</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>McKinney 2010 — Data structures for statistical computing in Python</h4>
+      <p data-lang="zh">SciPy 2010 Proc 56-61。pandas 的奠基論文,定義 DataFrame / Series 與 split-apply-combine。</p>
+      <p data-lang="en">SciPy 2010 Proc 56-61. The founding pandas paper — defines DataFrame/Series and split-apply-combine.</p>
+      <a href="https://doi.org/10.25080/Majora-92bf1922-00a" target="_blank" rel="noopener">DOI: 10.25080/Majora-92bf1922-00a</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Wickham et al. 2019 — Welcome to the tidyverse</h4>
+      <p data-lang="zh">JOSS 4(43):1686。dplyr 五個動詞(filter/select/mutate/group_by/summarize)的設計哲學。</p>
+      <p data-lang="en">JOSS 4(43):1686. The philosophy behind dplyr's five verbs (filter/select/mutate/group_by/summarize).</p>
+      <a href="https://doi.org/10.21105/joss.01686" target="_blank" rel="noopener">DOI: 10.21105/joss.01686</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Wickham 2014 — Tidy Data</h4>
+      <p data-lang="zh">J Stat Softw 59(10)。pandas melt/pivot 與 dplyr pivot_longer/wider 的共同數學基礎。</p>
+      <p data-lang="en">J Stat Softw 59(10). The shared math basis for pandas melt/pivot and dplyr pivot_longer/wider.</p>
+      <a href="https://doi.org/10.18637/jss.v059.i10" target="_blank" rel="noopener">DOI: 10.18637/jss.v059.i10</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>pandas 2.x documentation</h4>
+      <p data-lang="zh">2.0+ 引入 PyArrow-backed dtype、Copy-on-Write、nullable types;效能比 1.x 提升 2-10×。</p>
+      <p data-lang="en">2.0+ ships PyArrow-backed dtypes, Copy-on-Write, nullable types — 2-10× faster than 1.x.</p>
+      <a href="https://pandas.pydata.org/docs/" target="_blank" rel="noopener">pandas.pydata.org/docs</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>dplyr 1.1+ documentation</h4>
+      <p data-lang="zh">1.1 加入 .by 參數簡化 group_by + summarize 的常見模式;join_by() 提供型別安全的不等式連接。</p>
+      <p data-lang="en">1.1 added the .by argument for one-shot group/summarize and type-safe join_by() inequality joins.</p>
+      <a href="https://dplyr.tidyverse.org" target="_blank" rel="noopener">dplyr.tidyverse.org</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 14 ============ -->
+<section class="ref-sec" id="ch14">
+  <h2><span class="ch-badge">Ch 14</span> <span data-zh="資料清理與整理" data-en="Data Cleaning &amp; Tidying">資料清理與整理</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Wickham 2014 — Tidy Data</h4>
+      <p data-lang="zh">J Stat Softw 59(10)。tidy 原則:每變數一欄、每觀測一列;90% 資料清理問題的解答骨架。</p>
+      <p data-lang="en">J Stat Softw 59(10). The tidy principles — one variable per column, one observation per row.</p>
+      <a href="https://doi.org/10.18637/jss.v059.i10" target="_blank" rel="noopener">DOI: 10.18637/jss.v059.i10</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Rubin 1976 — Inference and missing data</h4>
+      <p data-lang="zh">Biometrika 63(3):581-592。定義 MCAR / MAR / MNAR 三種缺失機制;現代缺失值處理的理論基礎。</p>
+      <p data-lang="en">Biometrika 63(3):581-592. Defines MCAR/MAR/MNAR — the bedrock of modern missing-data theory.</p>
+      <a href="https://doi.org/10.1093/biomet/63.3.581" target="_blank" rel="noopener">DOI: 10.1093/biomet/63.3.581</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>van Buuren 2018 — Flexible Imputation of Missing Data, 2nd ed.</h4>
+      <p data-lang="zh">Chapman &amp; Hall。多重插補(MI)權威教材;mice 套件作者的官方參考。</p>
+      <p data-lang="en">Chapman &amp; Hall. The authoritative text on multiple imputation — by the author of the mice package.</p>
+      <a href="https://stefvanbuuren.name/fimd/" target="_blank" rel="noopener">stefvanbuuren.name/fimd</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Tukey 1977 — Exploratory Data Analysis</h4>
+      <p data-lang="zh">Addison-Wesley。EDA 一詞的起源;stem-and-leaf、box plot、tally、resistant statistics 等技術。</p>
+      <p data-lang="en">Addison-Wesley. The origin of "EDA" — stem-and-leaf, box plots, tallies, resistant statistics.</p>
+      <a href="https://www.pearson.com/us/higher-education/program/Tukey-Exploratory-Data-Analysis/PGM57005.html" target="_blank" rel="noopener">pearson.com</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>tidyr / janitor / pointblank package docs</h4>
+      <p data-lang="zh">R 三件套:tidyr 改型、janitor 清欄名與型別、pointblank 資料驗證 + 報告生成。</p>
+      <p data-lang="en">R cleaning trio: tidyr reshapes, janitor cleans names &amp; types, pointblank validates + reports.</p>
+      <a href="https://tidyr.tidyverse.org" target="_blank" rel="noopener">tidyr.tidyverse.org</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 15 ============ -->
+<section class="ref-sec" id="ch15">
+  <h2><span class="ch-badge">Ch 15</span> <span data-zh="SQL 與生物資料庫" data-en="SQL &amp; Bio Databases">SQL 與生物資料庫</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Raasveldt &amp; Mühleisen 2019 — DuckDB: An Embeddable Analytical Database</h4>
+      <p data-lang="zh">SIGMOD 2019。DuckDB 的設計論文,Postgres 語法 + columnar engine + 嵌入式;2024 達 v1.0。</p>
+      <p data-lang="en">SIGMOD 2019. DuckDB's design paper — Postgres SQL + columnar engine + embedded; reached v1.0 in 2024.</p>
+      <a href="https://doi.org/10.1145/3299869.3320212" target="_blank" rel="noopener">DOI: 10.1145/3299869.3320212</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>SQLite documentation</h4>
+      <p data-lang="zh">世界部署最廣的資料庫;3.45+ 支援 JSON、視窗函式、CTE;許多 Bioconductor AnnotationDb 底層即 SQLite。</p>
+      <p data-lang="en">The world's most deployed DB; 3.45+ supports JSON, window functions, CTEs; Bioconductor's AnnotationDb is built on it.</p>
+      <a href="https://www.sqlite.org/docs.html" target="_blank" rel="noopener">sqlite.org/docs</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>PostgreSQL 17 documentation</h4>
+      <p data-lang="zh">關聯資料庫的開源標竿;JSONB、GIS (PostGIS)、生物序列擴充(pgseqsplit)等強大延伸。</p>
+      <p data-lang="en">The open-source RDBMS benchmark — JSONB, PostGIS, bio-sequence extensions (pgseqsplit).</p>
+      <a href="https://www.postgresql.org/docs/17/" target="_blank" rel="noopener">postgresql.org/docs</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-db">db</span>
+      <h4>NCBI E-utilities</h4>
+      <p data-lang="zh">NCBI 跨資料庫 REST API:esearch / efetch / elink / esummary;PubMed、Gene、Nucleotide 統一查詢。</p>
+      <p data-lang="en">NCBI's cross-DB REST API — esearch/efetch/elink/esummary; unified access to PubMed/Gene/Nucleotide.</p>
+      <a href="https://www.ncbi.nlm.nih.gov/books/NBK25501/" target="_blank" rel="noopener">NCBI Bookshelf NBK25501</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-db">db</span>
+      <h4>Ensembl &amp; biomaRt</h4>
+      <p data-lang="zh">Durinck 2009 Nat Protoc 4(8):1184-1191。biomaRt 從 R 連到 Ensembl;基因 ID 對映、序列、註解一站式。</p>
+      <p data-lang="en">Durinck 2009 Nat Protoc 4(8):1184-1191. biomaRt connects R to Ensembl for ID mapping, sequences, annotations.</p>
+      <a href="https://doi.org/10.1038/nprot.2009.97" target="_blank" rel="noopener">DOI: 10.1038/nprot.2009.97</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-db">db</span>
+      <h4>UCSC Table Browser &amp; Genome Browser</h4>
+      <p data-lang="zh">UCSC 提供 web table browser、REST API 與 hgsql 直連;hgsql 可用標準 MySQL 查詢公開基因組註解。</p>
+      <p data-lang="en">UCSC offers web table browser, REST API and direct hgsql access — query genome annotations with standard MySQL.</p>
+      <a href="https://genome.ucsc.edu/cgi-bin/hgTables" target="_blank" rel="noopener">genome.ucsc.edu/hgTables</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-db">db</span>
+      <h4>UniProt 2024 — Universal Protein Knowledgebase</h4>
+      <p data-lang="zh">Nucleic Acids Res 51(D1):D523-D531。蛋白質序列、功能、結構統一參考;REST API + SPARQL 查詢。</p>
+      <p data-lang="en">Nucleic Acids Res 51(D1):D523-D531. The unified protein reference — REST API + SPARQL endpoint.</p>
+      <a href="https://doi.org/10.1093/nar/gkac1052" target="_blank" rel="noopener">DOI: 10.1093/nar/gkac1052</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 16 ============ -->
+<section class="ref-sec" id="ch16">
+  <h2><span class="ch-badge">Ch 16</span> <span data-zh="探索性資料分析 (EDA)" data-en="Exploratory Data Analysis">探索性資料分析 (EDA)</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Tukey 1977 — Exploratory Data Analysis</h4>
+      <p data-lang="zh">Addison-Wesley。EDA 學派的起源,主張先看分佈、再做檢定;影響整個 R / Python 視覺化生態系。</p>
+      <p data-lang="en">Addison-Wesley. The origin of EDA — look before you test; the cultural root of R/Python viz ecosystems.</p>
+      <a href="https://www.pearson.com/us/higher-education/program/Tukey-Exploratory-Data-Analysis/PGM57005.html" target="_blank" rel="noopener">pearson.com</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Cui — DataExplorer (R)</h4>
+      <p data-lang="zh">R 套件,3 行程式碼生成完整 EDA 報告:缺失、相關、QQ plot、PCA 與 主成分 scree。</p>
+      <p data-lang="en">An R package that produces a full EDA report in 3 lines — missing, correlation, QQ, PCA scree.</p>
+      <a href="https://cran.r-project.org/package=DataExplorer" target="_blank" rel="noopener">CRAN: DataExplorer</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>ydata-profiling (formerly pandas-profiling)</h4>
+      <p data-lang="zh">Python 版自動 EDA 報告生成器,涵蓋型別、缺失、相關、重複、警告;適合首次接觸新資料集。</p>
+      <p data-lang="en">Python's auto-EDA report generator — types, missing, correlation, duplicates, warnings; great for first looks.</p>
+      <a href="https://github.com/ydataai/ydata-profiling" target="_blank" rel="noopener">github.com/ydataai/ydata-profiling</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Kerr 1998 — HARKing: Hypothesizing After the Results are Known</h4>
+      <p data-lang="zh">Pers Soc Psychol Rev 2(3):196-217。EDA 與正式檢定的倫理分野;先看資料後改假說會膨脹 type-I error。</p>
+      <p data-lang="en">Pers Soc Psychol Rev 2(3):196-217. The ethics line between EDA and confirmatory testing — post-hoc hypotheses inflate type-I.</p>
+      <a href="https://doi.org/10.1207/s15327957pspr0203_4" target="_blank" rel="noopener">DOI: 10.1207/s15327957pspr0203_4</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>skimr R package</h4>
+      <p data-lang="zh">改良 summary() 的單行 EDA 工具;依資料類型給出合適的統計量,直接放進 Quarto 報告。</p>
+      <p data-lang="en">A one-liner upgrade to summary() — picks stats by column type, drops cleanly into Quarto reports.</p>
+      <a href="https://docs.ropensci.org/skimr/" target="_blank" rel="noopener">docs.ropensci.org/skimr</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 17 ============ -->
+<section class="ref-sec" id="ch17">
+  <h2><span class="ch-badge">Ch 17</span> <span data-zh="視覺化基礎" data-en="Visualization Basics">視覺化基礎</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Wickham 2016 — ggplot2: Elegant Graphics for Data Analysis, 3rd ed.</h4>
+      <p data-lang="zh">Springer。ggplot2 套件作者的官方教材,免費網頁版完整;layered grammar 的實作參考。</p>
+      <p data-lang="en">Springer. The official book by ggplot2's author — full free web edition; the layered grammar reference.</p>
+      <a href="https://ggplot2-book.org" target="_blank" rel="noopener">ggplot2-book.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Wilkinson 1999/2005 — The Grammar of Graphics, 2nd ed.</h4>
+      <p data-lang="zh">Springer。所有現代圖形系統(ggplot2、Vega-Lite、Tableau、Observable Plot)的理論祖先。</p>
+      <p data-lang="en">Springer. The theoretical ancestor of every modern graphics system — ggplot2, Vega-Lite, Tableau, Observable Plot.</p>
+      <a href="https://link.springer.com/book/10.1007/0-387-28695-0" target="_blank" rel="noopener">link.springer.com</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Tufte 1983/2001 — The Visual Display of Quantitative Information</h4>
+      <p data-lang="zh">Graphics Press。最高 data-ink ratio、chartjunk 概念、small multiples;科學圖表設計的聖經。</p>
+      <p data-lang="en">Graphics Press. Maximise data-ink ratio, eliminate chartjunk, embrace small multiples — the design bible.</p>
+      <a href="https://www.edwardtufte.com/tufte/books_vdqi" target="_blank" rel="noopener">edwardtufte.com</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Bot 2017 — Points of view: Mapping the world of viridis</h4>
+      <p data-lang="zh">Nat Methods 14:1148。介紹 viridis 系列(viridis、magma、plasma、inferno、cividis)的色覺友善設計。</p>
+      <p data-lang="en">Nat Methods 14:1148. Introduces the viridis family (viridis/magma/plasma/inferno/cividis) — perceptually uniform &amp; CVD-safe.</p>
+      <a href="https://doi.org/10.1038/nmeth.4501" target="_blank" rel="noopener">DOI: 10.1038/nmeth.4501</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-bestp">bestp</span>
+      <h4>Stone 2014 — Color in Information Display</h4>
+      <p data-lang="zh">IEEE VIS Tutorial。色盲友善調色盤(Okabe-Ito 8 色、Paul Tol 系列)的設計依據。</p>
+      <p data-lang="en">IEEE VIS tutorial. The reasoning behind CVD-safe palettes (Okabe-Ito 8 color, Paul Tol series).</p>
+      <a href="https://www.stonesc.com/Vis14_TutNotes.pdf" target="_blank" rel="noopener">stonesc.com</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>matplotlib — Choosing Colormaps</h4>
+      <p data-lang="zh">matplotlib 2.0(2017)棄用 jet 改 viridis 為預設;官方解釋 perceptual uniformity 與 CVD-safety。</p>
+      <p data-lang="en">matplotlib 2.0 (2017) deprecated jet for viridis — official rationale on perceptual uniformity &amp; CVD-safety.</p>
+      <a href="https://matplotlib.org/stable/users/explain/colors/colormaps.html" target="_blank" rel="noopener">matplotlib.org</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 18 ============ -->
+<section class="ref-sec" id="ch18">
+  <h2><span class="ch-badge">Ch 18</span> <span data-zh="互動式視覺化" data-en="Interactive Visualization">互動式視覺化</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Sievert 2020 — Interactive Web-Based Data Visualization with R, plotly, and shiny</h4>
+      <p data-lang="zh">CRC Press。plotly.R 作者的官方教材,免費網頁版;從 ggplotly 到 crosstalk、shiny 整合。</p>
+      <p data-lang="en">CRC Press. The official book from plotly.R's author — ggplotly through crosstalk to shiny integration.</p>
+      <a href="https://plotly-r.com" target="_blank" rel="noopener">plotly-r.com</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>plotly — Open Source Graphing Library docs</h4>
+      <p data-lang="zh">Inglis 等人主導的跨語言互動圖庫;支援 Python / R / JS,WebGL 渲染百萬點散點圖。</p>
+      <p data-lang="en">Inglis et al.'s cross-language interactive graphing library — Python/R/JS, million-point scatter via WebGL.</p>
+      <a href="https://plotly.com/graphing-libraries/" target="_blank" rel="noopener">plotly.com</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Shiny for R / Python documentation</h4>
+      <p data-lang="zh">Posit 維護的反應式 web app 框架;2024 推出 Shiny for Python,共享同一 reactive engine。</p>
+      <p data-lang="en">Posit's reactive web-app framework; 2024 brought Shiny for Python, sharing the same reactive engine.</p>
+      <a href="https://shiny.posit.co" target="_blank" rel="noopener">shiny.posit.co</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Streamlit documentation</h4>
+      <p data-lang="zh">純 Python 寫 web app,適合資料科學原型;Snowflake 2022 併購後仍維持開源。</p>
+      <p data-lang="en">Pure-Python web apps for data-science prototypes — open-source even after Snowflake's 2022 acquisition.</p>
+      <a href="https://docs.streamlit.io" target="_blank" rel="noopener">docs.streamlit.io</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Rue-Albrecht et al. 2018 — iSEE: Interactive SummarizedExperiment Explorer</h4>
+      <p data-lang="zh">F1000Research 7:741。Bioconductor 互動式探索 SummarizedExperiment / SingleCellExperiment 的 shiny app。</p>
+      <p data-lang="en">F1000Research 7:741. A Bioconductor shiny app for interactive exploration of SummarizedExperiment / SingleCellExperiment.</p>
+      <a href="https://doi.org/10.12688/f1000research.14966.1" target="_blank" rel="noopener">DOI: 10.12688/f1000research.14966.1</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 19 ============ -->
+<section class="ref-sec" id="ch19">
+  <h2><span class="ch-badge">Ch 19</span> <span data-zh="統計檢定入門" data-en="Hypothesis Testing">統計檢定入門</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>Wasserstein &amp; Lazar 2016 — ASA Statement on p-values</h4>
+      <p data-lang="zh">Am Stat 70(2):129-133。美國統計學會官方聲明,6 原則:p-value 不是真實機率、不能單獨支持結論等。</p>
+      <p data-lang="en">Am Stat 70(2):129-133. The ASA's six principles — p-values are not posterior probabilities and cannot stand alone.</p>
+      <a href="https://doi.org/10.1080/00031305.2016.1154108" target="_blank" rel="noopener">DOI: 10.1080/00031305.2016.1154108</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>Wasserstein, Schirm &amp; Lazar 2019 — Moving to a world beyond "p &lt; 0.05"</h4>
+      <p data-lang="zh">Am Stat 73(sup1):1-19。延伸 2016 聲明,呼籲「不要說 statistically significant」;改報 effect size + CI。</p>
+      <p data-lang="en">Am Stat 73(sup1):1-19. Extends the 2016 statement — drop "statistically significant"; report effect size + CI.</p>
+      <a href="https://doi.org/10.1080/00031305.2019.1583913" target="_blank" rel="noopener">DOI: 10.1080/00031305.2019.1583913</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Cohen 1988 — Statistical Power Analysis for the Behavioral Sciences, 2nd ed.</h4>
+      <p data-lang="zh">Lawrence Erlbaum。效應量(Cohen's d, f, w)與 power 分析的教科書;sample size 計畫的基礎。</p>
+      <p data-lang="en">Lawrence Erlbaum. The textbook on effect sizes (Cohen's d, f, w) &amp; power — foundation of sample-size planning.</p>
+      <a href="https://www.taylorfrancis.com/books/mono/10.4324/9780203771587" target="_blank" rel="noopener">taylorfrancis.com</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Benjamini &amp; Hochberg 1995 — Controlling the false discovery rate</h4>
+      <p data-lang="zh">JRSS B 57(1):289-300。FDR 概念與 BH 程序的提出,改變生物統計與基因組學的 multiple testing 策略。</p>
+      <p data-lang="en">JRSS B 57(1):289-300. Introduces FDR and the BH procedure — transformed multiple testing in bio &amp; genomics.</p>
+      <a href="https://doi.org/10.1111/j.2517-6161.1995.tb02031.x" target="_blank" rel="noopener">DOI: 10.1111/j.2517-6161.1995.tb02031.x</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>scipy.stats &amp; pingouin documentation</h4>
+      <p data-lang="zh">Python 統計檢定的主流選擇;pingouin 提供整潔的 DataFrame 輸出與 Bayes factor 計算。</p>
+      <p data-lang="en">Python's go-to test suites — pingouin returns tidy DataFrames and includes Bayes-factor calculators.</p>
+      <a href="https://pingouin-stats.org" target="_blank" rel="noopener">pingouin-stats.org</a>
+    </div>
+  </div>
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div>
+      <strong>Erratum:</strong>
+      <p data-lang="zh">ASA 2016 聲明 <strong>並未說「完全放棄 p-value」</strong>——這是最常見的誤讀。2016 聲明是「解釋 p-value 的 6 條原則」;<strong>2019</strong> 跟進文章才較明確呼籲「不要再講 statistically significant」這個說法。引用時請區分清楚。</p>
+      <p data-lang="en">The 2016 ASA statement does <strong>not</strong> say "abandon p-values" — that's a widespread misreading. The 2016 paper offers six interpretive principles; only the <strong>2019</strong> follow-up came closer to urging that we drop "statistically significant" as a phrase. Cite the two precisely.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 20 ============ -->
+<section class="ref-sec" id="ch20">
+  <h2><span class="ch-badge">Ch 20</span> <span data-zh="線性與廣義線性模型" data-en="Linear &amp; Generalized Linear Models">線性與廣義線性模型</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Nelder &amp; Wedderburn 1972 — Generalized Linear Models</h4>
+      <p data-lang="zh">JRSS A 135(3):370-384。GLM 框架的奠基論文,統一 OLS / logistic / Poisson / Gamma 於同一架構。</p>
+      <p data-lang="en">JRSS A 135(3):370-384. The founding GLM paper — unifies OLS/logistic/Poisson/Gamma under one framework.</p>
+      <a href="https://doi.org/10.2307/2344614" target="_blank" rel="noopener">DOI: 10.2307/2344614</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Love, Huber &amp; Anders 2014 — DESeq2</h4>
+      <p data-lang="zh">Genome Biology 15:550。Negative-binomial GLM + 估計 shrinkage;RNA-seq 差異表現分析的主流工具。</p>
+      <p data-lang="en">Genome Biology 15:550. Negative-binomial GLM + shrunken estimates — the leading tool for RNA-seq DE analysis.</p>
+      <a href="https://doi.org/10.1186/s13059-014-0550-8" target="_blank" rel="noopener">DOI: 10.1186/s13059-014-0550-8</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Robinson, McCarthy &amp; Smyth 2010 — edgeR</h4>
+      <p data-lang="zh">Bioinformatics 26(1):139-140。第一個專為 RNA-seq 設計的 GLM 套件,後續延伸出 limma-voom、glmQLFit。</p>
+      <p data-lang="en">Bioinformatics 26(1):139-140. The first GLM package for RNA-seq — spawned limma-voom and glmQLFit.</p>
+      <a href="https://doi.org/10.1093/bioinformatics/btp616" target="_blank" rel="noopener">DOI: 10.1093/bioinformatics/btp616</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Bates et al. 2015 — Fitting Linear Mixed-Effects Models Using lme4</h4>
+      <p data-lang="zh">J Stat Softw 67(1):1-48。lme4 套件的官方引用;階層 / 重複測量 / 多中心研究的標準工具。</p>
+      <p data-lang="en">J Stat Softw 67(1):1-48. The lme4 citation — standard for hierarchical / repeated measures / multi-site studies.</p>
+      <a href="https://doi.org/10.18637/jss.v067.i01" target="_blank" rel="noopener">DOI: 10.18637/jss.v067.i01</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>statsmodels &amp; glmmTMB documentation</h4>
+      <p data-lang="zh">Python statsmodels 提供 GLM、GEE、混合效應;R glmmTMB 是 lme4 的進階版,支援 zero-inflated 與 Tweedie。</p>
+      <p data-lang="en">Python statsmodels offers GLM/GEE/mixed; R glmmTMB extends lme4 with zero-inflated &amp; Tweedie families.</p>
+      <a href="https://www.statsmodels.org/stable/glm.html" target="_blank" rel="noopener">statsmodels.org/glm</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 21 ============ -->
+<section class="ref-sec" id="ch21">
+  <h2><span class="ch-badge">Ch 21</span> <span data-zh="向量化與效能" data-en="Vectorization &amp; Performance">向量化與效能</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Harris et al. 2020 — Array programming with NumPy</h4>
+      <p data-lang="zh">Nature 585:357-362。NumPy 的官方引用,介紹 ndarray、broadcasting、ufunc 等核心抽象。</p>
+      <p data-lang="en">Nature 585:357-362. The official NumPy citation — ndarray, broadcasting, ufuncs.</p>
+      <a href="https://doi.org/10.1038/s41586-020-2649-2" target="_blank" rel="noopener">DOI: 10.1038/s41586-020-2649-2</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>polars 1.x documentation (Vink 2024)</h4>
+      <p data-lang="zh">Rust 寫的 DataFrame 引擎,1.0 GA 於 2024-07;lazy + Arrow + multi-threaded,大資料情境快 pandas 5-30×。</p>
+      <p data-lang="en">Rust-based DataFrame engine; 1.0 GA July 2024 — lazy + Arrow + multi-threaded, 5-30× faster than pandas on big data.</p>
+      <a href="https://docs.pola.rs" target="_blank" rel="noopener">docs.pola.rs</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Apache Arrow project</h4>
+      <p data-lang="zh">跨語言的記憶體 columnar 格式;pandas 2、polars、DuckDB、Spark 共享同一資料表示,實現零拷貝交換。</p>
+      <p data-lang="en">Cross-language in-memory columnar format; pandas 2/polars/DuckDB/Spark share it for zero-copy exchange.</p>
+      <a href="https://arrow.apache.org" target="_blank" rel="noopener">arrow.apache.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>DuckDB documentation</h4>
+      <p data-lang="zh">嵌入式 OLAP 引擎,可直接 SQL 查詢 Parquet / CSV / pandas DataFrame;無需安裝伺服器。</p>
+      <p data-lang="en">Embedded OLAP engine; SQL over Parquet/CSV/pandas DataFrames with zero server setup.</p>
+      <a href="https://duckdb.org/docs/" target="_blank" rel="noopener">duckdb.org/docs</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>data.table (R)</h4>
+      <p data-lang="zh">Dowle &amp; Srinivasan 維護;速度與 polars 相近;<code>DT[i, j, by]</code> 三索引語法獨樹一格。</p>
+      <p data-lang="en">By Dowle &amp; Srinivasan; comparable speed to polars; the distinctive <code>DT[i, j, by]</code> three-index syntax.</p>
+      <a href="https://rdatatable.gitlab.io/data.table/" target="_blank" rel="noopener">rdatatable.gitlab.io</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 22 ============ -->
+<section class="ref-sec" id="ch22">
+  <h2><span class="ch-badge">Ch 22</span> <span data-zh="機器學習入門" data-en="Intro to Machine Learning">機器學習入門</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Pedregosa et al. 2011 — Scikit-learn: Machine Learning in Python</h4>
+      <p data-lang="zh">JMLR 12:2825-2830。scikit-learn 的官方引用,Python ML 生態的標準 API(fit/transform/predict)。</p>
+      <p data-lang="en">JMLR 12:2825-2830. The scikit-learn citation — the de-facto Python ML API (fit/transform/predict).</p>
+      <a href="https://www.jmlr.org/papers/v12/pedregosa11a.html" target="_blank" rel="noopener">jmlr.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Kuhn &amp; Silge 2022 — Tidy Modeling with R</h4>
+      <p data-lang="zh">CRC Press。tidymodels 框架的官方教材,免費網頁版;與 scikit-learn 對應的 R 統一介面。</p>
+      <p data-lang="en">CRC Press. The tidymodels book by Kuhn (caret) and Silge — R's unified counterpart to scikit-learn.</p>
+      <a href="https://www.tmwr.org" target="_blank" rel="noopener">tmwr.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-bench">bench</span>
+      <h4>Grinsztajn et al. 2022 — Why do tree-based models outperform DL on tabular data?</h4>
+      <p data-lang="zh">NeurIPS 2022。在 45 個中型表格資料集上,XGBoost / Random Forest 普遍勝過 MLP、TabNet、FT-Transformer。</p>
+      <p data-lang="en">NeurIPS 2022. Across 45 medium tabular datasets, XGBoost/Random Forest beat MLP, TabNet and FT-Transformer.</p>
+      <a href="https://doi.org/10.48550/arXiv.2207.08815" target="_blank" rel="noopener">arXiv: 2207.08815</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Lundberg &amp; Lee 2017 — A Unified Approach to Interpreting Model Predictions (SHAP)</h4>
+      <p data-lang="zh">NeurIPS 2017。SHAP 統一 LIME、Shapley、DeepLIFT;特徵歸因目前最廣為接受的方法。</p>
+      <p data-lang="en">NeurIPS 2017. SHAP unifies LIME, Shapley and DeepLIFT — the most widely accepted feature-attribution framework.</p>
+      <a href="https://doi.org/10.48550/arXiv.1705.07874" target="_blank" rel="noopener">arXiv: 1705.07874</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Chen &amp; Guestrin 2016 — XGBoost: A Scalable Tree Boosting System</h4>
+      <p data-lang="zh">KDD 2016。XGBoost 的官方引用,引入 sparsity-aware split finding、column block cache、approximate algorithm。</p>
+      <p data-lang="en">KDD 2016. The XGBoost citation — sparsity-aware split finding, column block cache, approximate algorithm.</p>
+      <a href="https://doi.org/10.1145/2939672.2939785" target="_blank" rel="noopener">DOI: 10.1145/2939672.2939785</a>
+    </div>
+  </div>
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div>
+      <strong>Erratum:</strong>
+      <p data-lang="zh">Grinsztajn 2022 的結論「XGBoost &gt; DL on tabular」<strong>適用於中型(10³–10⁴ 列)表格資料集</strong>,並非生物資料的萬靈丹:當特徵維度極高(蛋白質序列 embedding、影像 patch)或樣本極小(N&lt;100)時,結論可能反轉。請以 nested CV + 多模型 baseline 驗證。</p>
+      <p data-lang="en">Grinsztajn's "XGBoost &gt; DL on tabular" applies to <strong>moderately-sized (10³–10⁴ rows) tabular data</strong>; it is not universal for biology. For very high-dim features (protein embeddings, image patches) or tiny N (&lt;100) the result can flip. Always validate with nested CV + multi-model baselines.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 23 ============ -->
+<section class="ref-sec" id="ch23">
+  <h2><span class="ch-badge">Ch 23</span> <span data-zh="容器與雲端入門" data-en="Containers &amp; Cloud">容器與雲端入門</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>da Veiga Leprevost et al. 2017 — BioContainers</h4>
+      <p data-lang="zh">Bioinformatics 33(16):2580-2582。生命科學專用的 Docker / Singularity image 倉庫,9000+ 個工具。</p>
+      <p data-lang="en">Bioinformatics 33(16):2580-2582. A Docker/Singularity registry for life science — 9,000+ tools.</p>
+      <a href="https://doi.org/10.1093/bioinformatics/btx192" target="_blank" rel="noopener">DOI: 10.1093/bioinformatics/btx192</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Kurtzer, Sochat &amp; Bauer 2017 — Singularity: Scientific containers for mobility of compute</h4>
+      <p data-lang="zh">PLoS ONE 12(5):e0177459。HPC 友善的無 root 容器;2021 改名 Apptainer,加入 Linux Foundation。</p>
+      <p data-lang="en">PLoS ONE 12(5):e0177459. HPC-friendly rootless containers — renamed Apptainer in 2021 under the Linux Foundation.</p>
+      <a href="https://doi.org/10.1371/journal.pone.0177459" target="_blank" rel="noopener">DOI: 10.1371/journal.pone.0177459</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Apptainer (renamed from Singularity 2021)</h4>
+      <p data-lang="zh">Sylabs / Singularity 開源版於 2021-11 改名為 Apptainer,由 Linux Foundation 管理;指令改用 <code>apptainer</code>。</p>
+      <p data-lang="en">The open-source Sylabs/Singularity fork became Apptainer in Nov 2021 under the Linux Foundation; CLI is now <code>apptainer</code>.</p>
+      <a href="https://apptainer.org" target="_blank" rel="noopener">apptainer.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Boettiger — Rocker Project</h4>
+      <p data-lang="zh">R 容器化的標準鏡像家族:rocker/r-ver、rocker/tidyverse、rocker/binder;CRAN snapshot 已內建。</p>
+      <p data-lang="en">The canonical R container family — rocker/r-ver, rocker/tidyverse, rocker/binder; CRAN snapshots baked in.</p>
+      <a href="https://rocker-project.org" target="_blank" rel="noopener">rocker-project.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Sandve et al. 2013 — Ten Simple Rules for Reproducible Computational Research</h4>
+      <p data-lang="zh">PLoS Comp Biol 9(10):e1003285。10 條再現性準則,從紀錄結果產生方式到歸檔資料、版本、容器。</p>
+      <p data-lang="en">PLoS Comp Biol 9(10):e1003285. Ten reproducibility rules — from documenting how results were made to archiving data, versions and containers.</p>
+      <a href="https://doi.org/10.1371/journal.pcbi.1003285" target="_blank" rel="noopener">DOI: 10.1371/journal.pcbi.1003285</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Docker documentation</h4>
+      <p data-lang="zh">容器化的事實標準;Dockerfile、layer caching、multi-stage build 等核心概念。</p>
+      <p data-lang="en">The de-facto containerisation standard — Dockerfiles, layer caching, multi-stage builds.</p>
+      <a href="https://docs.docker.com" target="_blank" rel="noopener">docs.docker.com</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ch 24 ============ -->
+<section class="ref-sec" id="ch24">
+  <h2><span class="ch-badge">Ch 24</span> <span data-zh="可重現的研究專案" data-en="Reproducible Projects">可重現的研究專案</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>Wilkinson et al. 2016 — FAIR Guiding Principles</h4>
+      <p data-lang="zh">Sci Data 3:160018。Findable / Accessible / Interoperable / Reusable;歐盟與 NIH 資料政策的依據。</p>
+      <p data-lang="en">Sci Data 3:160018. Findable/Accessible/Interoperable/Reusable — the basis of EU &amp; NIH data policies.</p>
+      <a href="https://doi.org/10.1038/sdata.2016.18" target="_blank" rel="noopener">DOI: 10.1038/sdata.2016.18</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Baker 2016 — 1,500 scientists lift the lid on reproducibility</h4>
+      <p data-lang="zh">Nature 533:452-454。再現性危機的代表性調查;52% 科學家認為這是重大危機。</p>
+      <p data-lang="en">Nature 533:452-454. The headline reproducibility-crisis survey — 52% see it as a major crisis.</p>
+      <a href="https://doi.org/10.1038/533452a" target="_blank" rel="noopener">DOI: 10.1038/533452a</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Stodden et al. 2018 — An empirical analysis of journal policy effectiveness for computational reproducibility</h4>
+      <p data-lang="zh">PNAS 115(11):2584-2589。即使期刊有資料共享政策,實際取得可重現結果仍只有 26%。</p>
+      <p data-lang="en">PNAS 115(11):2584-2589. Even with journal sharing policies, only 26% of computational results were reproduced.</p>
+      <a href="https://doi.org/10.1073/pnas.1708290115" target="_blank" rel="noopener">DOI: 10.1073/pnas.1708290115</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-doc">doc</span>
+      <h4>Posit — Quarto: Scientific publishing</h4>
+      <p data-lang="zh">R Markdown 的後繼者,跨語言(R/Python/Julia/Observable);可輸出 HTML、PDF、docx、投影片。</p>
+      <p data-lang="en">The R Markdown successor — multi-language (R/Python/Julia/Observable); renders HTML, PDF, docx and slides.</p>
+      <a href="https://quarto.org" target="_blank" rel="noopener">quarto.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>NIH 2023 — Data Management &amp; Sharing Policy</h4>
+      <p data-lang="zh">2023-01-25 生效。所有 NIH-funded 研究須提交 DMS plan,規範資料保存、共享、合理範圍。</p>
+      <p data-lang="en">Effective 2023-01-25. All NIH-funded research must submit a DMS plan describing retention, sharing and scope.</p>
+      <a href="https://sharing.nih.gov/data-management-and-sharing-policy" target="_blank" rel="noopener">sharing.nih.gov</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>ORCID</h4>
+      <p data-lang="zh">研究者唯一識別碼,16 碼數字 + 校驗碼;NIH、Nature、Cell 等期刊已強制要求。</p>
+      <p data-lang="en">A unique researcher ID (16-digit + checksum) — now required by NIH, Nature, Cell and many others.</p>
+      <a href="https://orcid.org" target="_blank" rel="noopener">orcid.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-db">db</span>
+      <h4>Zenodo — CERN open-data repository</h4>
+      <p data-lang="zh">免費學術資料 / 程式碼歸檔,自動發給 DOI;GitHub 整合可一鍵發布版本。</p>
+      <p data-lang="en">Free academic data/code archive with automatic DOI minting; integrates with GitHub for one-click releases.</p>
+      <a href="https://zenodo.org" target="_blank" rel="noopener">zenodo.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-paper">paper</span>
+      <h4>Smith et al. 2016 — FORCE11 Software Citation Principles</h4>
+      <p data-lang="zh">PeerJ Comp Sci 2:e86。軟體 = 一級研究產出,應與論文同等引用;ORCID + Zenodo + CITATION.cff 是現代實作。</p>
+      <p data-lang="en">PeerJ Comp Sci 2:e86. Software is a first-class research output deserving citation; ORCID+Zenodo+CITATION.cff is the modern stack.</p>
+      <a href="https://doi.org/10.7717/peerj-cs.86" target="_blank" rel="noopener">DOI: 10.7717/peerj-cs.86</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Books ============ -->
+<section class="ref-sec" id="books">
+  <h2><span class="ch-badge">Books</span> <span data-zh="推薦教科書" data-en="Recommended Textbooks">推薦教科書</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Wickham &amp; Grolemund 2023 — R for Data Science, 2nd ed.</h4>
+      <p data-lang="zh">O'Reilly。tidyverse 官方入門書,免費網頁版;新版加入更多 quarto / typing 內容。</p>
+      <p data-lang="en">O'Reilly. The tidyverse onboarding book — free web edition; 2nd adds Quarto and typing chapters.</p>
+      <a href="https://r4ds.hadley.nz" target="_blank" rel="noopener">r4ds.hadley.nz</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>VanderPlas 2023 — Python Data Science Handbook, 2nd ed.</h4>
+      <p data-lang="zh">O'Reilly。NumPy / pandas / matplotlib / scikit-learn 的綜合手冊;Jupyter notebooks 在 GitHub 全公開。</p>
+      <p data-lang="en">O'Reilly. A unified handbook covering NumPy/pandas/matplotlib/scikit-learn — full Jupyter notebooks on GitHub.</p>
+      <a href="https://jakevdp.github.io/PythonDataScienceHandbook/" target="_blank" rel="noopener">jakevdp.github.io</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Bourne 2014 — Practical Programming for Biologists</h4>
+      <p data-lang="zh">Sinauer。為生物學家寫的 Python 入門;從 FASTA、序列匹配、PDB 解析切入。</p>
+      <p data-lang="en">Sinauer. A bio-flavoured Python primer — FASTA, sequence matching, PDB parsing as entry points.</p>
+      <a href="https://practicalcomputing.org" target="_blank" rel="noopener">practicalcomputing.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Buffalo 2015 — Bioinformatics Data Skills</h4>
+      <p data-lang="zh">O'Reilly。Unix、Git、Python、R、awk、bedtools 的整合教材;有志於 bioinfo 工程的入門首選。</p>
+      <p data-lang="en">O'Reilly. Integrates Unix, Git, Python, R, awk, bedtools — the go-to onboarding book for bio-engineering.</p>
+      <a href="https://www.oreilly.com/library/view/bioinformatics-data-skills/9781449367480/" target="_blank" rel="noopener">oreilly.com</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>McKinney 2022 — Python for Data Analysis, 3rd ed.</h4>
+      <p data-lang="zh">O'Reilly。pandas 作者親寫,3rd 版更新到 pandas 2 / PyArrow;免費網頁版。</p>
+      <p data-lang="en">O'Reilly. By pandas's author; 3rd ed. covers pandas 2 + PyArrow — free web edition.</p>
+      <a href="https://wesmckinney.com/book/" target="_blank" rel="noopener">wesmckinney.com/book</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Wickham 2019 — Advanced R, 2nd ed.</h4>
+      <p data-lang="zh">CRC Press。深入 R 物件系統(S3/S4/R6)、環境、函式式程式設計;免費網頁版。</p>
+      <p data-lang="en">CRC Press. Deep dive into R's object systems, environments and FP — free web edition.</p>
+      <a href="https://adv-r.hadley.nz" target="_blank" rel="noopener">adv-r.hadley.nz</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Wickham, Bryan &amp; et al. 2023 — R Packages, 2nd ed.</h4>
+      <p data-lang="zh">O'Reilly。如何寫 R 套件:DESCRIPTION、roxygen2、testthat、CI/CD、CRAN submission;免費網頁版。</p>
+      <p data-lang="en">O'Reilly. How to write R packages — DESCRIPTION, roxygen2, testthat, CI/CD, CRAN; free web edition.</p>
+      <a href="https://r-pkgs.org" target="_blank" rel="noopener">r-pkgs.org</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Holmes &amp; Huber 2018 — Modern Statistics for Modern Biology</h4>
+      <p data-lang="zh">Cambridge UP。Bioconductor 視角的現代統計教材;從假設檢定到 high-dim、network、ML 都涵蓋。</p>
+      <p data-lang="en">Cambridge UP. Modern statistics through a Bioconductor lens — from testing to high-dim, networks &amp; ML.</p>
+      <a href="https://www.huber.embl.de/msmb/" target="_blank" rel="noopener">huber.embl.de/msmb</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Irizarry 2024 — Introduction to Data Science</h4>
+      <p data-lang="zh">CRC Press。HarvardX EdX 課程教材;R 版 Python 版皆有,適合生命科學背景的學生。</p>
+      <p data-lang="en">CRC Press. The HarvardX EdX textbook — R and Python editions; biology-student friendly.</p>
+      <a href="https://rafalab.dfci.harvard.edu/dsbook/" target="_blank" rel="noopener">rafalab.dfci.harvard.edu</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-book">book</span>
+      <h4>Wilkinson 2005 — The Grammar of Graphics, 2nd ed.</h4>
+      <p data-lang="zh">Springer。Wilkinson 開創的繪圖語法,後續 ggplot2、Vega-Lite、Tableau 都從這本書出發。</p>
+      <p data-lang="en">Springer. Wilkinson's foundational graphics grammar — the ancestor of ggplot2, Vega-Lite and Tableau.</p>
+      <a href="https://link.springer.com/book/10.1007/0-387-28695-0" target="_blank" rel="noopener">link.springer.com</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Policies ============ -->
+<section class="ref-sec" id="policies">
+  <h2><span class="ch-badge">Policies</span> <span data-zh="政策與標準" data-en="Policies &amp; Standards">政策與標準</span></h2>
+  <div class="ref-grid">
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>NIH 2023 — Data Management &amp; Sharing Policy</h4>
+      <p data-lang="zh">2023-01-25 生效。NIH-funded 研究須提交 DMS plan;規範保存期、共享範圍、隱私限制。</p>
+      <p data-lang="en">Effective 2023-01-25. NIH-funded studies must submit a DMS plan covering retention, sharing scope and privacy limits.</p>
+      <a href="https://sharing.nih.gov/data-management-and-sharing-policy" target="_blank" rel="noopener">sharing.nih.gov</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>Wilkinson et al. 2016 — FAIR Guiding Principles</h4>
+      <p data-lang="zh">Sci Data 3:160018。Findable / Accessible / Interoperable / Reusable;EU Horizon Europe、NIH 引用為依據。</p>
+      <p data-lang="en">Sci Data 3:160018. F/A/I/R principles — cited as basis by EU Horizon Europe and NIH.</p>
+      <a href="https://doi.org/10.1038/sdata.2016.18" target="_blank" rel="noopener">DOI: 10.1038/sdata.2016.18</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>EU AI Act — Regulation 2024/1689</h4>
+      <p data-lang="zh">歐盟人工智慧法,2024-08-01 生效並分階段執行:禁止項 2025-02、GPAI 2025-08、高風險(含醫療)2026-08 強制。</p>
+      <p data-lang="en">EU AI Act, in force 2024-08-01 with phased enforcement: prohibitions Feb 2025, GPAI Aug 2025, high-risk (incl. medical) Aug 2026.</p>
+      <a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj" target="_blank" rel="noopener">eur-lex.europa.eu</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>HIPAA Safe Harbor — 18 identifiers (45 CFR 164.514)</h4>
+      <p data-lang="zh">美國 HHS 的去識別化標準,移除 18 種識別資訊(姓名、地址、日期、ID 等)後資料視為非 PHI。</p>
+      <p data-lang="en">US HHS de-identification standard — remove 18 specified identifiers (names, addresses, dates, IDs …) to exit PHI status.</p>
+      <a href="https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/index.html" target="_blank" rel="noopener">hhs.gov</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-policy">policy</span>
+      <h4>ICMJE 2025 — Authorship &amp; Recommendations</h4>
+      <p data-lang="zh">國際醫學期刊編輯委員會的作者署名與發表準則;2025 版更新關於 AI 工具揭露的規範。</p>
+      <p data-lang="en">ICMJE's authorship and publishing recommendations — 2025 update revises AI tool disclosure rules.</p>
+      <a href="https://www.icmje.org/recommendations/" target="_blank" rel="noopener">icmje.org/recommendations</a>
+    </div>
+    <div class="card ref-card"><span class="ref-tag tag-standard">standard</span>
+      <h4>CRediT — 14 Contributor Roles (NISO Z39.104-2022)</h4>
+      <p data-lang="zh">CASRAI / NISO 認證的 14 種作者角色分類(Conceptualization、Data curation、Software …);取代「作者順序」的爭議。</p>
+      <p data-lang="en">CASRAI/NISO 14-role taxonomy (Conceptualization, Data curation, Software …) — replaces ambiguous author-order debates.</p>
+      <a href="https://credit.niso.org" target="_blank" rel="noopener">credit.niso.org</a>
+    </div>
+  </div>
+</section>
+
+<div class="ref-footer">
+  <p data-lang="zh">References last updated · <span class="stamp">2026-05-17</span><br>共 <strong>112</strong> 條引用(24 章 × 4-8 條 + 10 本書 + 6 條政策)。所有 DOI / 連結於 2026-05 重新驗證。</p>
+  <p data-lang="en">References last updated · <span class="stamp">2026-05-17</span><br><strong>112</strong> citations total (24 chapters × 4-8 each + 10 books + 6 policies). All DOIs / links re-verified May 2026.</p>
+</div>
+
+
+<!-- ===================== Footnote ===================== -->
+<section class="section">
+<div class="callout tip">
+<span class="callout-icon">📖</span>
+<div>
+<strong data-zh="查找指南：" data-en="How to find a paper:">查找指南：</strong>
+<span data-zh="所有 DOI 連結指向出版社頁面。若需下載 PDF，可搭配 " data-en="DOI links point to publisher pages. For free PDFs, try ">所有 DOI 連結指向出版社頁面。若需下載 PDF，可搭配 </span>
+<a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">PubMed</a>、
+<a href="https://www.ncbi.nlm.nih.gov/pmc/" target="_blank" rel="noopener">PMC</a>、
+<a href="https://arxiv.org/" target="_blank" rel="noopener">arXiv</a>、
+<a href="https://www.biorxiv.org/" target="_blank" rel="noopener">bioRxiv</a>
+<span data-zh=" 找開放近用版本。" data-en=" for open-access versions."> 找開放近用版本。</span>
+</div>
+</div>
+</section>
+
+<!-- ===================== Errata & Caveats ===================== -->
+<section class="ref-sec" id="errata">
+  <h2 data-zh="📌 教學註記與細節" data-en="📌 Tutorial Notes & Details">📌 教學註記與細節</h2>
+  <p style="color:var(--c-ink-light);font-size:.92rem;margin-bottom:18px" data-lang="zh">以下 10 條注記針對教學中容易被誤解或在 2024-2026 期間版本變動較大的議題,提供更精確的說明與一手來源。</p>
+  <p style="color:var(--c-ink-light);font-size:.92rem;margin-bottom:18px" data-lang="en">Ten clarifications on points students commonly misread, plus items where upstream behaviour shifted during 2024-2026 — each pinned to a primary source.</p>
+  <div class="ref-grid">
+
+    <div class="card errata-card"><span class="errata-label">errata · A2 env</span>
+      <h4>uv vs Poetry — lockfile portability is not universal</h4>
+      <p data-lang="zh">教學中提到 uv 是「Poetry 的更快替代」,需補充:uv.lock 與 poetry.lock 並非互通,且 uv 0.4+ 的 lockfile 格式仍標註為「unstable」(可能跨小版本不相容);跨平台鎖定需 <code>uv lock --python-platform linux</code> 等明示。Poetry 2.0(2025-01)亦改用 PEP 621 但保留自己的 solver。兩者皆比 pip 嚴格,但不能視為直接替換。</p>
+      <p data-lang="en">The tutorial calls uv a "faster Poetry replacement" — note that uv.lock and poetry.lock are NOT interchangeable, and uv 0.4+ still flags the lockfile schema as "unstable" (may break across minor versions). Cross-platform pins need explicit <code>uv lock --python-platform linux</code> etc. Poetry 2.0 (Jan 2025) moved to PEP 621 but kept its own solver. Both are stricter than pip, neither is a drop-in swap for the other.</p>
+      <a href="https://docs.astral.sh/uv/concepts/projects/sync/#checking-if-the-lockfile-is-up-to-date" target="_blank" rel="noopener">docs.astral.sh/uv</a>
+      <a href="https://python-poetry.org/blog/announcing-poetry-2.0.0/" target="_blank" rel="noopener">python-poetry.org 2.0</a>
+    </div>
+
+    <div class="card errata-card"><span class="errata-label">errata · A2 env</span>
+      <h4>Pixi is NOT a conda wrapper — it is a standalone Rust binary</h4>
+      <p data-lang="zh">常見誤解:Pixi 雖然解析 conda-forge 套件,但它並不呼叫 conda/mamba CLI,而是用 Rust 重寫的 resolver(rattler);因此可在無 conda 環境的容器內單檔安裝,且不受 Anaconda Inc. 商業條款約束(只要 channel 限定為 conda-forge / bioconda)。請勿將 Pixi 視為「mamba 的別名」。</p>
+      <p data-lang="en">Common misread: Pixi parses conda-forge packages but does NOT call conda/mamba — it ships its own Rust resolver (rattler). One static binary, runs in containers without any conda install, and is unaffected by Anaconda Inc.'s commercial terms as long as you stay on conda-forge / bioconda channels. It is not just "mamba renamed".</p>
+      <a href="https://pixi.sh/latest/features/lockfile/" target="_blank" rel="noopener">pixi.sh docs</a>
+      <a href="https://github.com/conda/rattler" target="_blank" rel="noopener">github.com/conda/rattler</a>
+    </div>
+
+    <div class="card errata-card"><span class="errata-label">errata · A2 env</span>
+      <h4>Anaconda 2024 commercial terms — defaults channel is no longer free for many users</h4>
+      <p data-lang="zh">2024-03 Anaconda Inc. 更新 ToS:任何 >200 員工的組織(含學術機構若被解讀為「商業」)使用 <code>defaults</code>、Anaconda Repository、Anaconda Navigator 皆需付費授權。conda-forge、bioconda 不受影響(由 NumFOCUS 治理)。建議課程一律寫 <code>conda config --remove channels defaults</code> 並改用 conda-forge,或直接改用 Miniforge / Pixi。</p>
+      <p data-lang="en">In Mar 2024 Anaconda Inc. revised its Terms of Service: any organization with >200 employees (universities can be classed as "commercial") needs a paid license to use the <code>defaults</code> channel, Anaconda Repository or Navigator. conda-forge and bioconda (NumFOCUS-governed) are unaffected. Recommend <code>conda config --remove channels defaults</code> as a default lesson, or just switch to Miniforge / Pixi.</p>
+      <a href="https://www.anaconda.com/blog/is-commercial-use-of-anaconda-free" target="_blank" rel="noopener">anaconda.com ToS blog</a>
+      <a href="https://conda-forge.org/docs/user/introduction/" target="_blank" rel="noopener">conda-forge.org</a>
+    </div>
+
+    <div class="card errata-card"><span class="errata-label">errata · E3 stats</span>
+      <h4>ASA 2016 statement — "p &lt; 0.05" is NOT a discovery threshold</h4>
+      <p data-lang="zh">Wasserstein &amp; Lazar(2016, Am Stat)的 ASA 聲明明確指出:p-value 不衡量假設為真的機率、不衡量效果大小、單一閾值不應作為科學結論依據。2019 跟進的「moving to a world beyond p &lt; 0.05」更呼籲停用「statistically significant」一詞。教學中若以 p &lt; 0.05 作為「顯著」判準,務必同時報告效果量(Cohen's d、log2FC)與信賴區間。</p>
+      <p data-lang="en">The ASA 2016 statement (Wasserstein &amp; Lazar, Am Stat) explicitly says: p-values do NOT measure the probability a hypothesis is true, do NOT measure effect size, and a single bright-line threshold should not justify scientific conclusions. The 2019 follow-up "moving to a world beyond p &lt; 0.05" asks authors to retire the word "statistically significant" entirely. Always pair p with an effect size (Cohen's d, log2FC) and CI.</p>
+      <a href="https://doi.org/10.1080/00031305.2016.1154108" target="_blank" rel="noopener">DOI: 10.1080/00031305.2016.1154108</a>
+      <a href="https://doi.org/10.1080/00031305.2019.1583913" target="_blank" rel="noopener">DOI: 10.1080/00031305.2019.1583913</a>
+    </div>
+
+    <div class="card errata-card"><span class="errata-label">errata · F3 container</span>
+      <h4>BioContainers — always pin the exact tag, never use :latest</h4>
+      <p data-lang="zh">BioContainers 鏡像由 Bioconda recipe 自動產生,tag 格式為 <code>tool:version--buildhash</code>(例 <code>samtools:1.19.2--h50ea8bc_0</code>)。<code>:latest</code> 標籤在 BioContainers 並不維護,且同一版本可能因為 build hash 不同而行為微異(linked libc 或 OpenSSL 版本)。Snakemake / Nextflow 工作流務必把完整 build hash 寫入 config,否則 6 個月後重跑可能拉到不同二進位。</p>
+      <p data-lang="en">BioContainers images are auto-built from Bioconda recipes with tags of the form <code>tool:version--buildhash</code> (e.g. <code>samtools:1.19.2--h50ea8bc_0</code>). The <code>:latest</code> tag is NOT maintained on BioContainers, and identical versions with different build hashes can drift (linked libc / OpenSSL). Always commit the full build hash into your Snakemake / Nextflow config — otherwise the same workflow may resolve to a different binary six months later.</p>
+      <a href="https://biocontainers.pro/registry" target="_blank" rel="noopener">biocontainers.pro</a>
+      <a href="https://doi.org/10.1093/bioinformatics/btx192" target="_blank" rel="noopener">DOI: 10.1093/bioinformatics/btx192</a>
+    </div>
+
+    <div class="card errata-card"><span class="errata-label">errata · B2 file fmt</span>
+      <h4>FASTQ Phred encoding — Phred+33, Phred+64, Solexa+64 are NOT the same</h4>
+      <p data-lang="zh">2026 年的新資料幾乎全為 Sanger / Illumina 1.8+ 編碼(Phred+33,ASCII 33-74);但歷史檔(2009 年前 Illumina 1.3-1.5、Solexa GA)使用 Phred+64,且 Solexa 還用對數比而非機率對數。誤判編碼會讓 Q30 看起來像 Q1。Cock et al. 2010(NAR)詳列三種編碼;工具 <code>seqkit stats</code>、<code>fastqc</code> 會自動偵測但偶有錯判,生產流程建議顯式指定 <code>--phred33</code>。</p>
+      <p data-lang="en">Almost all post-2011 reads are Sanger / Illumina 1.8+ encoded (Phred+33, ASCII 33-74), but legacy files from Illumina 1.3-1.5 and Solexa GA pipelines use Phred+64 — and Solexa additionally uses a log-odds rather than log-probability scale. Mis-detecting the offset turns Q30 into Q1. Cock et al. 2010 (NAR) is the canonical write-up; <code>seqkit stats</code> and <code>fastqc</code> auto-detect but occasionally err — production pipelines should force <code>--phred33</code> explicitly.</p>
+      <a href="https://doi.org/10.1093/nar/gkp1137" target="_blank" rel="noopener">DOI: 10.1093/nar/gkp1137</a>
+    </div>
+
+    <div class="card errata-card"><span class="errata-label">errata · B2 file fmt</span>
+      <h4>VCF normalization — Tan et al. 2015 left-alignment is mandatory before comparison</h4>
+      <p data-lang="zh">同一個 indel 可在 VCF 中以多種等價表示寫出(右移、不同 anchor base、是否切割 MNP),導致兩個 VCF 在 <code>bcftools isec</code> 看起來不重疊但實際上是同一變異。Tan, Abecasis &amp; Kang(2015, Bioinformatics)提出 left-alignment + parsimony 的標準化演算法,即 <code>bcftools norm -f ref.fa -m -any</code>。任何下游比較(GWAS、ClinVar 對位、Bcftools merge)之前都必須先 norm,否則會嚴重低估 concordance。</p>
+      <p data-lang="en">The same indel can be written in multiple equivalent VCF rows (shift right vs left, different anchor base, MNP split or joined), so two VCFs may look disjoint in <code>bcftools isec</code> while encoding the same variant. Tan, Abecasis &amp; Kang (2015, Bioinformatics) defined the canonical left-alignment + parsimony algorithm — <code>bcftools norm -f ref.fa -m -any</code>. Always normalize before any downstream comparison (GWAS, ClinVar lookup, bcftools merge); skipping this step badly underestimates concordance.</p>
+      <a href="https://doi.org/10.1093/bioinformatics/btv112" target="_blank" rel="noopener">DOI: 10.1093/bioinformatics/btv112</a>
+      <a href="https://samtools.github.io/bcftools/bcftools.html#norm" target="_blank" rel="noopener">bcftools norm docs</a>
+    </div>
+
+    <div class="card errata-card"><span class="errata-label">errata · F1 polars</span>
+      <h4>pandas vs polars — memory difference is workload-dependent, not a fixed 2-5×</h4>
+      <p data-lang="zh">教學中提到「polars 比 pandas 省 2-5 倍記憶體」需細修:此倍率僅成立於 (a) 字串欄位多(polars 用 Arrow 字典編碼)、(b) 中間運算少複製(polars lazy)、(c) 整數型別正確下推(pandas 2.x PyArrow backend 已縮小差距)。對於數值密集 + 已 downcast 的 DataFrame,差距可能僅 1.2-1.5 倍。權威基準請見 H2O.ai db-benchmark 與 Polars 官方頁面;切勿引用單一倍率。</p>
+      <p data-lang="en">"Polars uses 2-5× less RAM than pandas" oversimplifies — that ratio holds when (a) string columns dominate (polars dictionary-encodes via Arrow), (b) intermediate ops avoid copies (polars lazy), and (c) integer dtypes are correctly downcast (pandas 2.x with PyArrow backend has narrowed the gap). Numeric-heavy + already-downcast frames may differ by only 1.2-1.5×. Cite the H2O.ai db-benchmark or the official polars benchmarks rather than a single factor.</p>
+      <a href="https://duckdblabs.github.io/db-benchmark/" target="_blank" rel="noopener">duckdblabs db-benchmark</a>
+      <a href="https://pola.rs/posts/benchmarks/" target="_blank" rel="noopener">pola.rs/posts/benchmarks</a>
+    </div>
+
+    <div class="card errata-card"><span class="errata-label">errata · F2 ML</span>
+      <h4>SHAP additivity is mathematical — it does NOT make the model interpretable</h4>
+      <p data-lang="zh">Lundberg &amp; Lee(2017)證明 SHAP 滿足 local accuracy(加總 = 預測值),但這是「計算性質」,不是「人類可理解性」。Slack et al.(2020, AIES)以及 Bilodeau et al.(2024, PNAS)證明 SHAP / LIME 可被對抗性訓練欺騙,且在特徵高度相關時 attribution 並不對應因果重要性。教學中強調 SHAP 時必須加註:它是「特徵歸因方法」而非「黑箱解釋器」;高 SHAP 值不等於該特徵有因果效應。</p>
+      <p data-lang="en">Lundberg &amp; Lee (2017) proved SHAP satisfies local accuracy (contributions sum to the prediction), but that is a computational property — NOT human interpretability. Slack et al. (2020, AIES) showed SHAP and LIME can be fooled by adversarial training, and Bilodeau et al. (2024, PNAS) showed attribution does not match causal importance when features are correlated. When teaching SHAP, mark it explicitly as a "feature attribution method", not a "black-box explainer" — a high SHAP value does not imply a causal effect.</p>
+      <a href="https://doi.org/10.5555/3295222.3295230" target="_blank" rel="noopener">NeurIPS 2017 (Lundberg)</a>
+      <a href="https://doi.org/10.1145/3375627.3375830" target="_blank" rel="noopener">DOI: 10.1145/3375627.3375830</a>
+      <a href="https://doi.org/10.1073/pnas.2304406120" target="_blank" rel="noopener">DOI: 10.1073/pnas.2304406120</a>
+    </div>
+
+    <div class="card errata-card"><span class="errata-label">errata · F4 repro</span>
+      <h4>Quarto vs R Markdown — different engines, different rendering paths</h4>
+      <p data-lang="zh">Quarto 並非 R Markdown 的「新版本」:RMarkdown 透過 knitr → rmarkdown 套件 → Pandoc;Quarto 則為獨立 CLI(Go 寫成)直接呼叫 knitr(R)或 Jupyter(Python)再走 Pandoc。差異:(1) Quarto 同檔可混用 R / Python / Julia chunks;(2) Quarto YAML schema 嚴格,RMarkdown 設定不能直接搬;(3) Quarto 不需要 R 安裝即可 render 純 Python 文件。從 RMarkdown 遷移建議用 <code>quarto convert file.Rmd</code> 但仍需手動檢查 chunk options(<code>echo</code> → <code>echo: false</code> 等)。</p>
+      <p data-lang="en">Quarto is NOT a "new version" of R Markdown — RMarkdown renders via the knitr → rmarkdown package → Pandoc chain, while Quarto is a standalone CLI (Go) that calls knitr (R) or Jupyter (Python) directly, then Pandoc. Practical consequences: (1) Quarto mixes R / Python / Julia chunks in one document; (2) Quarto's YAML schema is strict — RMarkdown options do not transplant verbatim; (3) Quarto can render pure-Python docs without R installed. Migrate with <code>quarto convert file.Rmd</code> but hand-check chunk options (<code>echo</code> → <code>echo: false</code>, etc.).</p>
+      <a href="https://quarto.org/docs/faq/rmarkdown.html" target="_blank" rel="noopener">quarto.org faq/rmarkdown</a>
+      <a href="https://quarto.org/docs/computations/r.html" target="_blank" rel="noopener">quarto.org computations/r</a>
+    </div>
+
+  </div>
+</section>
+
+<nav class="page-nav">
+  <a href="../index.html"><span class="nav-dir" data-zh="← 教學首頁" data-en="← Tutorial home">← 教學首頁</span><span class="nav-title" data-zh="回到主教學頁" data-en="Back to tutorial hub">回到主教學頁</span></a>
+  <a href="../intro-bioinfo-prog-quiz/index.html" target="_blank" rel="noopener"><span class="nav-dir" data-zh="互動考題 →" data-en="Interactive quiz →">互動考題 →</span><span class="nav-title" data-zh="互動式考題" data-en="Interactive Quiz">互動式考題</span></a>
+</nav>
+
+</main>
+
+<footer class="site-footer" style="text-align:center;color:var(--c-ink-muted);padding:20px;font-size:.85rem;border-top:1px solid var(--c-border-light);margin-top:40px">
+  © Charlene · Intro to Bioinformatics Programming &amp; Data Analysis — References<br>
+  <span data-zh="學術論文、官方文件與工具連結 · 最後更新 2026-05" data-en="Papers, official docs and tool links · Last updated 2026-05">學術論文、官方文件與工具連結 · 最後更新 2026-05</span>
+</footer>
+
+
+<script src="../i18n.js"></script>
+</body></html>

@@ -1,0 +1,555 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>F3: 容器與雲端入門 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK F · CHAPTER 23 / 24</div>
+<h1 data-zh="容器與雲端入門：從筆電到 HPC 到 AWS" data-en="Containers & Cloud: From Laptop to HPC to AWS">容器與雲端入門：從筆電到 HPC 到 AWS</h1>
+<p class="subtitle" data-lang="zh">「在我電腦上能跑」不是科學。Docker、Apptainer (Singularity)、BioContainers、Terra、AWS Batch——本章教你把分析包進容器，再跑到任何地方，包括 HPC 與雲端。</p>
+<p class="subtitle" data-lang="en">"Works on my machine" isn't science. Docker, Apptainer (Singularity), BioContainers, Terra, AWS Batch — this chapter shows how to box up your analysis and run it anywhere, including HPC and cloud.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: VMs vs containers ===== -->
+<section class="section">
+<div class="section-label" data-zh="原理" data-en="WHAT">原理</div>
+<h2 data-zh="一、什麼是容器？跟 VM 差在哪？" data-en="I. What's a Container, vs a VM?">一、什麼是容器？</h2>
+<div data-lang="zh">
+<p><strong>容器 (container)</strong> = 把作業系統的<strong>使用者層 (filesystem + libraries + binaries)</strong> 打包成一個獨立的「沙盒」，與宿主機共用 kernel。<strong>虛擬機 (VM)</strong> = 連 kernel 都自己一份，相當於整台電腦。</p>
+
+<ul>
+<li><strong>VM：</strong>每台 VM 數 GB、啟動數十秒、隔離度極高 (安全)、但資源浪費大。</li>
+<li><strong>Container：</strong>每個容器 100 MB 等級、啟動毫秒、隔離度足夠科學運算、資源開銷接近原生。</li>
+</ul>
+
+<p>對生物資訊而言，容器解決三件事：</p>
+<ol>
+<li><strong>依賴地獄：</strong>BWA、samtools、GATK 各需特定 glibc / Python / Java 版本——把它們各自包進容器，就再也不會衝突。</li>
+<li><strong>可重現性：</strong>容器 image 是「凍結的環境」。3 年後再 pull 同一個 SHA-256 image，跑出來的結果完全一樣。</li>
+<li><strong>可移植性：</strong>同一個 image 在 macOS 筆電、Ubuntu HPC、AWS EC2、Azure k8s 上都能跑。</li>
+</ol>
+
+<h3>關鍵術語</h3>
+<ul>
+<li><strong>Image</strong> (映像檔)：唯讀的模板。例如 <code>biocontainers/bwa:0.7.17</code>。</li>
+<li><strong>Container</strong> (容器)：image 的執行實體。從同一個 image 可以同時啟動多個 container。</li>
+<li><strong>Dockerfile</strong>：建 image 的食譜——一連串 <code>FROM/RUN/COPY/CMD</code> 指令。</li>
+<li><strong>Registry</strong>：image 的倉庫。Docker Hub (預設)、GitHub Container Registry (ghcr.io)、Quay (BioContainers 用)。</li>
+<li><strong>Volume</strong>：把宿主機目錄掛進容器，讓資料可進出。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>A <strong>container</strong> packages the <strong>user-space layer (filesystem + libraries + binaries)</strong> as an isolated sandbox sharing the host kernel. A <strong>virtual machine (VM)</strong> ships its own kernel — basically a whole computer.</p>
+
+<ul>
+<li><strong>VM:</strong> several GB per VM, tens of seconds to boot, very strong isolation, but wasteful.</li>
+<li><strong>Container:</strong> ~100 MB, millisecond startup, isolation sufficient for science, overhead near-zero.</li>
+</ul>
+
+<p>For bioinformatics, containers solve three problems:</p>
+<ol>
+<li><strong>Dependency hell:</strong> BWA, samtools, GATK each want specific glibc / Python / Java versions — box each in its own container, no clash.</li>
+<li><strong>Reproducibility:</strong> an image is a "frozen environment." Pull the same SHA-256 image three years later, get identical results.</li>
+<li><strong>Portability:</strong> the same image runs on macOS laptop, Ubuntu HPC, AWS EC2, Azure k8s.</li>
+</ol>
+
+<h3>Key terms</h3>
+<ul>
+<li><strong>Image:</strong> read-only template, e.g. <code>biocontainers/bwa:0.7.17</code>.</li>
+<li><strong>Container:</strong> a running instance of an image. Many containers can spawn from one image.</li>
+<li><strong>Dockerfile:</strong> the recipe — a sequence of <code>FROM/RUN/COPY/CMD</code> directives.</li>
+<li><strong>Registry:</strong> the image repository. Docker Hub (default), GitHub Container Registry (ghcr.io), Quay (used by BioContainers).</li>
+<li><strong>Volume:</strong> bind-mount a host directory into the container so data flows in and out.</li>
+</ul>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>BioContainers (da Veiga Leprevost et al. 2017 Bioinformatics, DOI 10.1093/bioinformatics/btx192)：</strong>每個 bioconda 套件自動生成對應的 Docker / Apptainer image，發佈到 <code>quay.io/biocontainers</code>。例如：<code>quay.io/biocontainers/samtools:1.19.2--h50ea8bc_0</code>。版本 hash 鎖死、可在任何 HPC 跑——這是 nf-core 與 Snakemake 預設使用的 image 來源。</span>
+<span data-lang="en"><strong>BioContainers (da Veiga Leprevost et al. 2017 Bioinformatics, DOI 10.1093/bioinformatics/btx192):</strong> every bioconda package gets an auto-built Docker / Apptainer image published to <code>quay.io/biocontainers</code>, e.g. <code>quay.io/biocontainers/samtools:1.19.2--h50ea8bc_0</code>. Hash-pinned and runnable on any HPC — the default image source for nf-core and Snakemake.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="選工具" data-en="WHICH">選工具</div>
+<h2 data-zh="二、Docker vs Apptainer vs Conda：什麼時候用哪個？" data-en="II. Docker vs Apptainer vs Conda: When to Use Which?">二、Docker / Apptainer / Conda</h2>
+
+<div class="decision-tree">
+<h4 data-zh="容器化決策樹" data-en="Containerization decision tree">容器化決策樹</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">你只是在<strong>個人筆電 / 桌機</strong>跑分析？</span><span data-lang="en">Running on your <strong>personal laptop / desktop</strong> only?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Mamba / Pixi + conda-lock</strong> 通常就夠了，比容器輕。容器是 deployment 工具，不是開發工具。</span><span data-lang="en"><strong>Mamba / Pixi + conda-lock</strong> usually suffices — lighter than containers. Containers are deployment tools, not dev tools.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">要在<strong>機構 HPC 共享叢集</strong>上跑？</span><span data-lang="en">Running on a <strong>shared institutional HPC</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Apptainer (Singularity)</strong>。rootless, no daemon, 預設能讀掛載點，HPC 系管會放行；Docker 通常因 root 權限被禁。</span><span data-lang="en"><strong>Apptainer (Singularity)</strong>. Rootless, no daemon, reads bind mounts — HPC admins allow it. Docker is usually banned for needing root.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">要部署到<strong>雲端 (AWS / GCP / Azure) 或 Kubernetes</strong>？</span><span data-lang="en">Deploying to <strong>cloud (AWS / GCP / Azure) or Kubernetes</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Docker</strong>。是雲端事實標準；可直接 push 到 ECR / GCR / ACR。後續可被 Apptainer / Podman pull 跑。</span><span data-lang="en"><strong>Docker</strong>. Cloud's de-facto standard; push to ECR / GCR / ACR. Apptainer / Podman can later pull and run the same image.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">要做 <strong>R + RStudio</strong> 互動分析環境？</span><span data-lang="en"><strong>R + RStudio</strong> interactive environment?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Rocker (rocker/rstudio, rocker/verse, rocker/ml)</strong>。Bioconductor 用戶選 <code>bioconductor/bioconductor_docker:RELEASE_3_19</code>。</span><span data-lang="en"><strong>Rocker (rocker/rstudio, rocker/verse, rocker/ml)</strong>. Bioconductor users pick <code>bioconductor/bioconductor_docker:RELEASE_3_19</code>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">只是要跑一個 <strong>bioconda 工具 (BWA, samtools, GATK)</strong>？</span><span data-lang="en">Just running a <strong>bioconda tool</strong> (BWA, samtools, GATK)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">直接 pull <strong>BioContainers</strong>：<code>docker pull quay.io/biocontainers/bwa:0.7.17</code>。不要自己寫 Dockerfile。</span><span data-lang="en">Just pull <strong>BioContainers</strong>: <code>docker pull quay.io/biocontainers/bwa:0.7.17</code>. Don't write your own Dockerfile.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q6" data-en="Q6">Q6</span><span data-lang="zh">要跑 <strong>大型 pipeline (100+ 樣本、跨多工具)</strong>？</span><span data-lang="en">Big <strong>pipeline (100+ samples, multiple tools)</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Nextflow / Snakemake</strong>，配合 <code>-profile docker</code> 或 <code>--use-singularity</code>。nf-core 提供 90+ 個社群 pipeline，全部容器化。</span><span data-lang="en"><strong>Nextflow / Snakemake</strong> with <code>-profile docker</code> or <code>--use-singularity</code>. nf-core ships 90+ community pipelines, all containerized.</span></div>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>什麼時候 NOT 容器化：</strong>(1) 互動式探索 EDA / 視覺化——Jupyter / RStudio 在 conda env 即可；(2) 100 MB 小資料 + 5 行 Python——overhead 不值得；(3) image 超過 5 GB 還沒精簡——可能 base image 選錯 (用 alpine 或 distroless)；(4) 開發中天天改 code——容器是封裝 release，不是 IDE。</span>
+<span data-lang="en"><strong>When NOT to containerize:</strong> (1) interactive EDA / viz — conda env + Jupyter / RStudio is enough; (2) 100 MB data + 5 lines of Python — not worth the overhead; (3) image &gt; 5 GB and not slimmed — wrong base (use alpine or distroless); (4) code in active flux — containers are for releases, not for IDEs.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: Workflow ===== -->
+<section class="section">
+<div class="section-label" data-zh="流程" data-en="WORKFLOW">流程</div>
+<h2 data-zh="三、典型工作流：Dockerfile → 建 image → push → 在叢集 run" data-en="III. Typical Flow: Dockerfile → build → push → run on cluster">三、典型工作流</h2>
+
+<div class="workflow">
+<div class="workflow-step" data-step="1"><h4 data-zh="撰寫 Dockerfile" data-en="Write Dockerfile">撰寫 Dockerfile</h4>
+<p data-lang="zh">挑一個 base image (mambaforge / rocker / python:3.12-slim)，<code>RUN</code> 安裝套件，<code>COPY</code> 你的 code，設 <code>WORKDIR</code> 與 <code>CMD</code>。</p>
+<p data-lang="en">Pick a base (mambaforge / rocker / python:3.12-slim), <code>RUN</code> install, <code>COPY</code> your code, set <code>WORKDIR</code> and <code>CMD</code>.</p></div>
+
+<div class="workflow-step" data-step="2"><h4 data-zh="本地 build + test" data-en="Build & test locally">本地 build + test</h4>
+<p data-lang="zh"><code>docker build -t myanalysis:0.1 .</code>，再 <code>docker run --rm -v $PWD:/work myanalysis:0.1</code> 跑一筆樣本資料確認。</p>
+<p data-lang="en"><code>docker build -t myanalysis:0.1 .</code>, then <code>docker run --rm -v $PWD:/work myanalysis:0.1</code> on a test sample.</p></div>
+
+<div class="workflow-step" data-step="3"><h4 data-zh="push 到 registry" data-en="Push to registry">push 到 registry</h4>
+<p data-lang="zh"><code>docker tag</code> 加上版本與 registry 前綴 → <code>docker push ghcr.io/yourorg/myanalysis:0.1</code>。學術用 GitHub Container Registry 免費。</p>
+<p data-lang="en"><code>docker tag</code> with version + registry prefix → <code>docker push ghcr.io/yourorg/myanalysis:0.1</code>. GitHub Container Registry is free for academia.</p></div>
+
+<div class="workflow-step" data-step="4"><h4 data-zh="HPC 端轉成 Apptainer" data-en="Convert to Apptainer on HPC">HPC 端轉成 Apptainer</h4>
+<p data-lang="zh">登入叢集，<code>apptainer pull docker://ghcr.io/yourorg/myanalysis:0.1</code>，得到 <code>myanalysis_0.1.sif</code>。</p>
+<p data-lang="en">SSH to cluster, <code>apptainer pull docker://ghcr.io/yourorg/myanalysis:0.1</code> → <code>myanalysis_0.1.sif</code>.</p></div>
+
+<div class="workflow-step" data-step="5"><h4 data-zh="Slurm / Nextflow 排程" data-en="Slurm / Nextflow submit">Slurm / Nextflow 排程</h4>
+<p data-lang="zh">用 <code>sbatch</code> 寫 <code>apptainer exec --bind /scratch:/data ...sif python pipeline.py</code>；或讓 Nextflow / Snakemake 自動 pull + run。</p>
+<p data-lang="en"><code>sbatch</code> with <code>apptainer exec --bind /scratch:/data ...sif python pipeline.py</code>; or let Nextflow / Snakemake auto-pull and run.</p></div>
+
+<div class="workflow-step" data-step="6"><h4 data-zh="封存 SHA-256 hash" data-en="Pin SHA-256 hash">封存 SHA-256 hash</h4>
+<p data-lang="zh">論文方法章節寫死 hash：<code>myanalysis@sha256:abc123...</code>——五年後別人 pull 還是同一個 image，達成 FAIR / Wilkinson 2016 標準。</p>
+<p data-lang="en">Pin the SHA-256 in the Methods section: <code>myanalysis@sha256:abc123...</code> — same image years later, FAIR / Wilkinson 2016 compliant.</p></div>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>nf-core 與 Galaxy 都用此模型：</strong>每個版本對應一個 SHA-pinned image，整條 pipeline 用 Nextflow / Galaxy workflow language 描述，叢集端只需 Apptainer 與工作排程器。這就是現代 bioinformatics 的「<strong>once build, run anywhere, run for years</strong>」設計。</span>
+<span data-lang="en"><strong>nf-core and Galaxy use this exact model:</strong> every version pins a SHA, the whole pipeline is described in Nextflow / Galaxy workflow language, the cluster only needs Apptainer + a scheduler. This is modern bioinformatics' "<strong>build once, run anywhere, run for years</strong>" design.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Deployment targets ===== -->
+<section class="section">
+<div class="section-label" data-zh="部署目標" data-en="DEPLOY">部署目標</div>
+<h2 data-zh="四、四個常見部署目標比較" data-en="IV. Four Common Deployment Targets Compared">四、四個部署目標</h2>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="目標" data-en="Target">目標</th>
+<th data-zh="代表平台" data-en="Example">代表</th>
+<th data-zh="成本" data-en="Cost">成本</th>
+<th data-zh="優點" data-en="Pros">優點</th>
+<th data-zh="缺點" data-en="Cons">缺點</th>
+</tr></thead><tbody>
+<tr><td data-zh="個人筆電" data-en="Laptop">個人筆電</td><td>macOS / Linux + Docker Desktop</td><td data-zh="免費" data-en="Free">免費</td><td data-zh="速度回饋快、無需網路" data-en="Fast iteration, offline">速度快、離線可用</td><td data-zh="RAM/CPU 限制、不能 24h 跑" data-en="RAM/CPU limits, can't run 24/7">不能跑大規模</td></tr>
+<tr><td data-zh="機構 HPC" data-en="Institutional HPC">HPC 叢集</td><td>Slurm + Apptainer + GPFS/Lustre</td><td data-zh="補助 / 機構付" data-en="Grant- or inst-funded">補助補貼</td><td data-zh="大記憶體、GPU、長時程" data-en="Big RAM, GPU, long jobs">大資源、長時程</td><td data-zh="排隊、無 root、軟體較舊" data-en="Queue, no root, older OS">需排隊</td></tr>
+<tr><td data-zh="商用雲端" data-en="Commercial cloud">商用雲</td><td>AWS EC2 / S3 / Batch, GCP, Azure</td><td data-zh="按用付費" data-en="Pay-as-you-go">按用付費</td><td data-zh="無限擴展、即時開機、Spot 便宜" data-en="Infinite scale, instant, Spot cheap">彈性最高</td><td data-zh="成本失控、學習曲線、IAM" data-en="Cost surprises, learning curve, IAM">成本失控</td></tr>
+<tr><td data-zh="生物資訊 SaaS" data-en="Bio SaaS">Bio SaaS</td><td>Terra (Broad), DNAnexus, Seven Bridges</td><td data-zh="月費 + 雲端" data-en="Monthly + cloud usage">月費 + 雲</td><td data-zh="GUI、合規 (HIPAA)、預裝資料集" data-en="GUI, HIPAA, datasets pre-loaded">合規 + 資料集</td><td data-zh="廠商鎖定、客製困難" data-en="Vendor lock-in, hard to customize">廠商鎖定</td></tr>
+</tbody></table>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>2026 學術典型搭配：</strong>(1) <strong>筆電</strong>寫 code + 跑 1 樣本 test，(2) <strong>機構 HPC</strong>跑 100-1,000 樣本 pipeline，(3) <strong>AWS Spot</strong> 偶爾爆量做 10,000 樣本反應 (Spot 比 on-demand 便宜 60-90%，但會被搶走——pipeline 要支援 checkpoint resume，Nextflow 預設支援)，(4) <strong>Terra / DNAnexus</strong> 拿 UK Biobank / All of Us 的<strong>受控資料</strong> (data 不能下載，必須在平台內分析)。</span>
+<span data-lang="en"><strong>2026 typical academic stack:</strong> (1) <strong>laptop</strong> for code + 1-sample test, (2) <strong>institutional HPC</strong> for 100–1,000-sample pipelines, (3) <strong>AWS Spot</strong> for occasional 10,000-sample bursts (Spot is 60–90% cheaper but pre-emptible — pipeline must support checkpoint resume; Nextflow does this natively), (4) <strong>Terra / DNAnexus</strong> for <strong>controlled-access</strong> data (UK Biobank, All of Us — can't be downloaded, must be analyzed in-platform).</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="五、四段範例：Dockerfile / Apptainer / compose / Nextflow" data-en="V. Four Tabs: Dockerfile / Apptainer / compose / Nextflow">五、四段範例</h2>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">Dockerfile</button>
+<button class="code-tab-btn" onclick="ct(this,1)">apptainer.def</button>
+<button class="code-tab-btn" onclick="ct(this,2)">docker-compose.yml</button>
+<button class="code-tab-btn" onclick="ct(this,3)">nextflow.config</button>
+<button class="code-tab-btn" onclick="ct(this,4)">slurm-submit.sh</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">Dockerfile</span><pre><span class="comment"># ─── Reproducible Python + bio tools image ───
+# Build:  docker build -t myanalysis:0.1 .
+# Run:    docker run --rm -v $PWD:/work myanalysis:0.1 python /work/pipeline.py</span>
+
+<span class="comment"># 1. Base image — pinned to a specific digest for reproducibility</span>
+<span class="kw">FROM</span> condaforge/mambaforge:<span class="num">23.11.0-0</span>
+
+<span class="comment"># 2. Metadata (OCI labels) — readable by `docker inspect`</span>
+<span class="kw">LABEL</span> org.opencontainers.image.source=<span class="str">"https://github.com/yourorg/myanalysis"</span> \
+      org.opencontainers.image.authors=<span class="str">"Charlene &lt;email@example.com&gt;"</span> \
+      org.opencontainers.image.version=<span class="str">"0.1"</span> \
+      org.opencontainers.image.licenses=<span class="str">"MIT"</span>
+
+<span class="comment"># 3. Install OS packages (rare — most things via conda)</span>
+<span class="kw">RUN</span> apt-get update &amp;&amp; apt-get install -y --no-install-recommends \
+        git build-essential procps &amp;&amp; \
+    rm -rf /var/lib/apt/lists/*
+
+<span class="comment"># 4. Install bio + ML stack via mamba — fast solver, locked versions</span>
+<span class="kw">COPY</span> environment.yml /tmp/
+<span class="kw">RUN</span> mamba env update -n base -f /tmp/environment.yml &amp;&amp; \
+    mamba clean -afy
+
+<span class="comment"># 5. Non-root user — important for HPC / k8s security</span>
+<span class="kw">RUN</span> useradd -m -u 1000 analyst
+<span class="kw">USER</span> analyst
+
+<span class="comment"># 6. Project code (last layer — changes most often, cached above)</span>
+<span class="kw">WORKDIR</span> /work
+<span class="kw">COPY</span> --chown=analyst:analyst . /work/
+
+<span class="comment"># 7. Environment variables</span>
+<span class="kw">ENV</span> PYTHONUNBUFFERED=1 \
+    OMP_NUM_THREADS=4 \
+    MPLBACKEND=Agg
+
+<span class="comment"># 8. Default command (overridable on `docker run ... &lt;cmd&gt;`)</span>
+<span class="kw">CMD</span> [<span class="str">"python"</span>, <span class="str">"pipeline.py"</span>]
+
+<span class="comment"># Tips:
+#   - Use multi-stage builds for compiled languages (FROM ... AS build / FROM minimal)
+#   - .dockerignore: exclude .git, data/, *.bam, __pycache__ — keep image small
+#   - Pin EVERY version (FROM digest, conda specs, pip freeze)
+#   - Distroless / alpine bases for security if your stack tolerates them
+#   - Don't put credentials in ENV — use Docker secrets / k8s secrets / AWS Secrets Manager</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">apptainer.def</span><pre><span class="comment"># ─── Apptainer definition (.def) for HPC ───
+# Build (needs root or fakeroot): apptainer build myanalysis.sif apptainer.def
+# Better: build a Docker image and pull on HPC:
+#   apptainer pull docker://ghcr.io/yourorg/myanalysis:0.1</span>
+
+<span class="kw">Bootstrap</span>: docker
+<span class="kw">From</span>: condaforge/mambaforge:23.11.0-0
+
+<span class="kw">%labels</span>
+    Author Charlene
+    Version 0.1
+    Description Reproducible bio analysis env
+
+<span class="kw">%files</span>
+    environment.yml /opt/environment.yml
+    pipeline.py     /opt/pipeline.py
+
+<span class="kw">%post</span>
+    <span class="comment"># Install deps</span>
+    apt-get update &amp;&amp; apt-get install -y git procps &amp;&amp; rm -rf /var/lib/apt/lists/*
+    mamba env update -n base -f /opt/environment.yml
+    mamba clean -afy
+
+<span class="kw">%environment</span>
+    export PYTHONUNBUFFERED=1
+    export OMP_NUM_THREADS=4
+    export MPLBACKEND=Agg
+
+<span class="kw">%runscript</span>
+    <span class="comment"># Default: `apptainer run myanalysis.sif &lt;sample&gt;`</span>
+    exec python /opt/pipeline.py <span class="str">"$@"</span>
+
+<span class="kw">%test</span>
+    <span class="comment"># sanity check after build</span>
+    python -c <span class="str">"import pandas, numpy, sklearn; print('OK')"</span>
+
+<span class="comment"># Key differences from Docker on HPC:
+#  - Read-only filesystem inside the .sif
+#  - User inside container = user on host (no root!) — perfect for HPC
+#  - No daemon; .sif is just a single file (rsync / scp-able)
+#  - --bind /scratch:/data mounts host paths
+#  - Reads any Docker image: `apptainer build x.sif docker://image:tag`</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">docker-compose.yml</span><pre><span class="comment"># ─── docker-compose: multi-container dev environment ───
+# Spin up RStudio + Jupyter + PostgreSQL together with one command:
+#   docker compose up -d</span>
+
+<span class="kw">version</span>: <span class="str">"3.9"</span>
+
+<span class="kw">services</span>:
+
+  rstudio:
+    image: bioconductor/bioconductor_docker:RELEASE_3_19
+    container_name: rstudio
+    ports:
+      - <span class="str">"8787:8787"</span>
+    environment:
+      PASSWORD: <span class="str">"changeme_in_production"</span>
+      ROOT: <span class="str">"true"</span>
+    volumes:
+      - ./project:/home/rstudio/project
+      - ./data:/home/rstudio/data:ro      <span class="comment"># read-only</span>
+    restart: unless-stopped
+
+  jupyter:
+    image: jupyter/datascience-notebook:python-3.11
+    container_name: jupyter
+    ports:
+      - <span class="str">"8888:8888"</span>
+    environment:
+      JUPYTER_TOKEN: <span class="str">"changeme"</span>
+    volumes:
+      - ./project:/home/jovyan/work
+      - ./data:/home/jovyan/data:ro
+    command: start-notebook.sh --NotebookApp.token=<span class="str">"$${JUPYTER_TOKEN}"</span>
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: bio_db
+    environment:
+      POSTGRES_PASSWORD: <span class="str">"changeme"</span>
+      POSTGRES_DB: <span class="str">"variants"</span>
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - <span class="str">"5432:5432"</span>
+
+  duckdb-explorer:
+    image: motherduckdb/duckdb:latest
+    container_name: duckdb
+    volumes:
+      - ./data:/data:ro
+    stdin_open: true
+    tty: true
+
+<span class="kw">volumes</span>:
+  pgdata:
+
+<span class="comment"># Open http://localhost:8787 for RStudio,
+#       http://localhost:8888 for Jupyter.
+# `docker compose down` to stop. Volumes persist data.</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">nextflow.config</span><pre><span class="comment">// ─── Nextflow profile: laptop / cluster / cloud, one DSL ───
+// Run:
+//   nextflow run main.nf -profile docker    (laptop)
+//   nextflow run main.nf -profile slurm     (HPC)
+//   nextflow run main.nf -profile awsbatch  (cloud burst)</span>
+
+<span class="kw">params</span> {
+    samples   = <span class="str">"samplesheet.csv"</span>
+    outdir    = <span class="str">"results"</span>
+    reference = <span class="str">"s3://my-bucket/refs/GRCh38.fa"</span>
+}
+
+<span class="kw">process</span> {
+    <span class="comment">// Default: each task uses BioContainers image</span>
+    container = <span class="str">"quay.io/biocontainers/multiqc:1.21--pyhdfd78af_0"</span>
+    cpus      = 4
+    memory    = <span class="str">"8 GB"</span>
+    errorStrategy = <span class="str">"retry"</span>
+    maxRetries    = 2
+
+    withName: BWA_MEM   { container = <span class="str">"quay.io/biocontainers/bwa:0.7.17--he4a0461_11"</span>; cpus = 16; memory = <span class="str">"32 GB"</span> }
+    withName: SAMTOOLS  { container = <span class="str">"quay.io/biocontainers/samtools:1.19.2--h50ea8bc_0"</span> }
+    withName: GATK_HC   { container = <span class="str">"broadinstitute/gatk:4.5.0.0"</span>; cpus = 8; memory = <span class="str">"24 GB"</span> }
+}
+
+<span class="kw">profiles</span> {
+    docker      { docker.enabled    = true }
+    singularity { singularity.enabled = true; singularity.autoMounts = true }
+    slurm {
+        process.executor = <span class="str">"slurm"</span>
+        process.queue    = <span class="str">"normal"</span>
+        singularity.enabled = true
+    }
+    awsbatch {
+        process.executor = <span class="str">"awsbatch"</span>
+        process.queue    = <span class="str">"my-batch-queue"</span>
+        aws.region       = <span class="str">"us-east-1"</span>
+        workDir          = <span class="str">"s3://my-bucket/work"</span>
+        docker.enabled   = true
+    }
+}
+
+<span class="kw">timeline</span> { enabled = true; file = <span class="str">"${params.outdir}/timeline.html"</span> }
+<span class="kw">report</span>   { enabled = true; file = <span class="str">"${params.outdir}/report.html"</span>  }
+<span class="kw">trace</span>    { enabled = true; file = <span class="str">"${params.outdir}/trace.tsv"</span>   }</pre></div>
+
+<div class="code-tab-content"><span class="filename">slurm-submit.sh</span><pre><span class="comment">#!/bin/bash
+# ─── Submit Apptainer job to Slurm ───
+# sbatch slurm-submit.sh sample_001.fastq.gz</span>
+
+<span class="comment">#SBATCH --job-name=bwa-align
+#SBATCH --time=04:00:00
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=32G
+#SBATCH --partition=normal
+#SBATCH --output=logs/%x_%j.out
+#SBATCH --error=logs/%x_%j.err
+#SBATCH --mail-type=END,FAIL
+#SBATCH --mail-user=you@example.edu</span>
+
+set -euo pipefail
+
+SAMPLE=<span class="str">"$1"</span>
+REF=<span class="str">"/scratch/refs/GRCh38.fa"</span>
+OUT=<span class="str">"/scratch/${USER}/aligned"</span>
+SIF=<span class="str">"/scratch/${USER}/images/bwa_0.7.17.sif"</span>
+
+mkdir -p <span class="str">"$OUT"</span> logs
+
+<span class="comment"># Pull the image once (skip if already cached)</span>
+[ -f <span class="str">"$SIF"</span> ] || apptainer pull <span class="str">"$SIF"</span> docker://quay.io/biocontainers/bwa:0.7.17--he4a0461_11
+
+<span class="comment"># Run BWA inside Apptainer; --bind mounts host paths into the container</span>
+apptainer exec --cleanenv \
+    --bind <span class="str">"$OUT"</span>:/out \
+    --bind <span class="str">"$(dirname $REF)"</span>:/ref \
+    --bind <span class="str">"$(dirname $SAMPLE)"</span>:/in \
+    <span class="str">"$SIF"</span> \
+    bwa mem -t <span class="str">"$SLURM_CPUS_PER_TASK"</span> \
+        /ref/<span class="str">"$(basename $REF)"</span> \
+        /in/<span class="str">"$(basename $SAMPLE)"</span> \
+        &gt; /out/<span class="str">"$(basename $SAMPLE .fastq.gz).sam"</span>
+
+echo <span class="str">"Done: $(date)"</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 6: Cloud cost model ===== -->
+<section class="section">
+<div class="section-label" data-zh="雲端" data-en="CLOUD">雲端</div>
+<h2 data-zh="六、雲端與生物資訊平台" data-en="VI. Cloud and Bioinformatics Platforms">六、雲端與生物平台</h2>
+<div data-lang="zh">
+<p>三大雲端服務商 <strong>AWS / GCP / Azure</strong>，各自核心服務：</p>
+
+<ul>
+<li><strong>EC2 (AWS) / Compute Engine (GCP) / Azure VMs：</strong>虛擬主機，按小時計費。一台 <code>c6i.4xlarge</code> (16 vCPU, 32 GB) 約 USD 0.68/h。</li>
+<li><strong>S3 (AWS) / GCS / Azure Blob：</strong>物件儲存，每 GB·月約 USD 0.023。下載出 AWS (egress) 收 USD 0.09/GB——容易燒錢的隱性成本。</li>
+<li><strong>AWS Batch / GCP Batch：</strong>批次運算服務，自動配 EC2 跑 Docker container。配 Spot/preemptible 大幅省錢。</li>
+<li><strong>S3 Glacier / Coldline：</strong>長期歸檔，每 GB·月低至 USD 0.001——適合「raw FASTQ 三年後再回去」。</li>
+</ul>
+
+<p><strong>Spot instance 經濟學：</strong>AWS Spot 是雲端「閒置容量」的拍賣市場，價格比 on-demand 便宜 60-90%，但 AWS 可以兩分鐘預告後收回。<strong>對 bioinformatics pipeline 友善</strong>，因為：</p>
+<ul>
+<li>大多數步驟可以從 checkpoint 重啟 (BWA align、variant calling 都可分塊)。</li>
+<li>Nextflow / AWS Batch 支援自動重試在新的 Spot instance。</li>
+<li>1,000 個 WGS 樣本用 Spot 跑，總帳單可能從 USD 5,000 降到 USD 800。</li>
+</ul>
+
+<h3>生物資訊雲端平台</h3>
+<ul>
+<li><strong>Terra (terra.bio)：</strong>Broad Institute + Verily 合作，建在 GCP 上。內建 TCGA / GTEx / 1000 Genomes / All of Us 資料集——免下載即可分析。WDL 為 workflow 語言。</li>
+<li><strong>DNAnexus：</strong>商用，2010 創立，<strong>UK Biobank RAP (Research Analysis Platform)</strong> 即建在 DNAnexus 上。WDL + Python SDK。</li>
+<li><strong>Seven Bridges (Velsera)：</strong>商用，NIH CGC (Cancer Genomics Cloud) 三大平台之一。CWL workflow。</li>
+<li><strong>RONIN：</strong>學術 lab 用的 AWS 管理層——一鍵開 cluster、用完關機、自動最佳化成本。</li>
+<li><strong>Galaxy (usegalaxy.org)：</strong>非營利、免費、GUI 為主——適合初學者，但客製化能力較弱。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>The big three <strong>AWS / GCP / Azure</strong> and their core services:</p>
+
+<ul>
+<li><strong>EC2 (AWS) / Compute Engine (GCP) / Azure VMs:</strong> virtual hosts billed hourly. A <code>c6i.4xlarge</code> (16 vCPU, 32 GB) ≈ USD 0.68/h.</li>
+<li><strong>S3 (AWS) / GCS / Azure Blob:</strong> object storage ≈ USD 0.023/GB-month. AWS egress (download out) is USD 0.09/GB — a sneaky cost.</li>
+<li><strong>AWS Batch / GCP Batch:</strong> managed batch compute — auto-provisions EC2 to run Docker containers. With Spot/preemptible, huge savings.</li>
+<li><strong>S3 Glacier / Coldline:</strong> long-term archive ≈ USD 0.001/GB-month — perfect for "raw FASTQ I might need in 3 years."</li>
+</ul>
+
+<p><strong>Spot economics:</strong> AWS Spot is the auction market for unused capacity — 60–90% cheaper than on-demand, but AWS can reclaim with 2-minute notice. <strong>Friendly to bioinformatics pipelines</strong> because:</p>
+<ul>
+<li>Most steps can resume from checkpoint (BWA align, variant calling are shardable).</li>
+<li>Nextflow / AWS Batch auto-retry on a new Spot instance.</li>
+<li>1,000 WGS samples on Spot might drop the bill from USD 5,000 to USD 800.</li>
+</ul>
+
+<h3>Bioinformatics cloud platforms</h3>
+<ul>
+<li><strong>Terra (terra.bio):</strong> Broad Institute + Verily on GCP. Hosts TCGA / GTEx / 1000 Genomes / All of Us — no download needed. WDL workflow language.</li>
+<li><strong>DNAnexus:</strong> commercial, founded 2010. <strong>UK Biobank RAP (Research Analysis Platform)</strong> runs on DNAnexus. WDL + Python SDK.</li>
+<li><strong>Seven Bridges (Velsera):</strong> commercial, one of NIH CGC's (Cancer Genomics Cloud) three platforms. CWL workflows.</li>
+<li><strong>RONIN:</strong> an AWS management layer for academic labs — one-click cluster, auto-shutdown, cost optimization.</li>
+<li><strong>Galaxy (usegalaxy.org):</strong> non-profit, free, GUI-first — great for beginners, less customizable.</li>
+</ul>
+</div>
+
+<div class="callout warn"><span class="callout-icon">💸</span><div>
+<span data-lang="zh"><strong>雲端成本三大坑：</strong>(1) <strong>忘記關 EC2</strong>——一台 c6i.4xlarge 開一個月而沒跑東西要 USD ~500；(2) <strong>egress 下載</strong>——把 100 GB BAM 從 S3 下載到筆電要 USD 9，常被低估；(3) <strong>NAT Gateway</strong>——VPC 內部流量看似免費，但通過 NAT 出去每 GB USD 0.045，跑 nf-core pipeline 不小心就燒 USD 100。<strong>解法：</strong>設 budget alert、用 Spot、用 lifecycle 自動下沉到 Glacier。</span>
+<span data-lang="en"><strong>Three cloud cost traps:</strong> (1) <strong>forgetting EC2 is on</strong> — a c6i.4xlarge sitting idle for a month is ~USD 500; (2) <strong>egress</strong> — pulling 100 GB BAM out of S3 to your laptop is USD 9, often missed; (3) <strong>NAT Gateway</strong> — intra-VPC traffic looks free but NAT egress is USD 0.045/GB; a careless nf-core pipeline burns USD 100. <strong>Mitigations:</strong> set budget alerts, use Spot, lifecycle-tier to Glacier.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: HPC 叢集系管員不讓你用 Docker，建議用？" data-en="Q1: HPC admins ban Docker. What to use?">Q1: HPC 不能用 Docker？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 偷裝 Docker daemon 用 sudo 跑" data-en="(A) Sneak-install Docker daemon with sudo">(A) 偷裝 Docker</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) Apptainer (前身 Singularity)：rootless, no daemon, 讀同樣 image" data-en="(B) Apptainer (formerly Singularity): rootless, no daemon, reads same images">(B) Apptainer (Singularity)</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 改寫 pipeline 不用容器" data-en="(C) Rewrite pipeline without containers">(C) 不用容器</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 用 VM 把 Docker 包進去" data-en="(D) Wrap Docker inside a VM">(D) 用 VM 包 Docker</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) <strong>Apptainer (2021 從 Singularity 改名)</strong> 是 HPC 容器的標準答案：rootless 執行、沒有 daemon、用戶身分等於宿主用戶 (不會「以 root 改檔案」)，這正是 HPC 系管禁 Docker 的原因。Apptainer 可以直接 pull Docker image：<code>apptainer pull docker://...</code>。(A) 偷裝會違反使用規範 + 觸發資安事件；(C) 等於放棄可重現性；(D) HPC 一般不允許巢狀虛擬化。<strong>建議：本地用 Docker 開發、build image push 上 registry、HPC 用 Apptainer pull + run，最佳實務。</strong></span>
+<span data-lang="en"><strong>Explanation:</strong> (B) <strong>Apptainer (renamed from Singularity in 2021)</strong> is the HPC-container standard answer: rootless, no daemon, user inside = user outside (no "root file edits") — exactly why HPC admins ban Docker. Apptainer pulls Docker images directly: <code>apptainer pull docker://...</code>. (A) sneaking around violates policy + triggers infosec; (C) gives up reproducibility; (D) HPCs rarely allow nested virtualization. <strong>Best practice: develop in Docker locally, build → push to registry, pull + run with Apptainer on HPC.</strong></span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 你要跑 1,000 個 WGS 樣本的 variant calling，預算有限。AWS 上最划算的設定是？" data-en="Q2: 1,000-sample WGS variant calling, tight budget. Cheapest AWS setup?">Q2: 1,000 樣本 WGS，AWS 最省錢？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 開一台 c6i.32xlarge on-demand 跑整批" data-en="(A) One c6i.32xlarge on-demand for the whole batch">(A) 一台大機器 on-demand</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) AWS Batch + Spot Instance + Nextflow，每樣本一個 task，斷掉自動重試" data-en="(B) AWS Batch + Spot + Nextflow, one task per sample, auto-retry on pre-empt">(B) Batch + Spot + Nextflow 重試</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 全部下載到本地筆電跑" data-en="(C) Download all to laptop and run locally">(C) 下載本地跑</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 用 SageMaker training job" data-en="(D) Use SageMaker training job">(D) 用 SageMaker</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) <strong>Spot + Batch + Nextflow</strong> 是業界標準省錢配方：Spot 比 on-demand 便宜 60-90%；Nextflow 把每個樣本當成一個獨立 task，被搶走時自動換新機器重跑 (variant calling 本來就是 per-sample independent，天然 fault-tolerant)；AWS Batch 把資源管理 (scaling, queueing) 全部接手。一個 1,000-WGS 計畫從 USD 5,000 降到 USD 800 是常態。(A) 單台 on-demand 啟動慢、沒平行、貴；(C) 100 GB × 1,000 = 100 TB 下載——egress 帳單 USD 9,000；(D) SageMaker 是 ML 訓練平台、不是 batch 工具。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B) <strong>Spot + Batch + Nextflow</strong> is industry's cost-saving combo: Spot is 60-90% cheaper; Nextflow treats each sample as an independent task and auto-retries on pre-emption (variant calling is per-sample independent — naturally fault-tolerant); AWS Batch handles scaling and queuing. Dropping from USD 5,000 to USD 800 on a 1,000-WGS project is routine. (A) one big on-demand instance is slow to boot, not parallel, expensive; (C) 100 GB × 1,000 = 100 TB egress = USD 9,000 bill; (D) SageMaker is for ML training, not batch.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 你在 Dockerfile 寫了 `FROM ubuntu:latest`。3 年後同事 build 出來的 image 跟你當年一樣嗎？" data-en="Q3: Your Dockerfile says `FROM ubuntu:latest`. Will a colleague's build 3 years later be identical?">Q3: `FROM ubuntu:latest` 3 年後一樣？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 一定一樣，這就是容器的意義" data-en="(A) Yes — that's the point of containers">(A) 一樣，這是容器的意義</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 不一樣——`latest` 是浮動 tag，會指到 3 年後的新版 Ubuntu。應該寫 `FROM ubuntu:22.04` 或更穩 `FROM ubuntu@sha256:...`" data-en="(B) Different — `latest` is a floating tag, in 3 years it points to a newer Ubuntu. Pin to `ubuntu:22.04` or even `ubuntu@sha256:...`">(B) 不一樣，`latest` 是浮動 tag</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 一樣，因為 image 已 cached" data-en="(C) Yes — image is cached">(C) 一樣，因為 cached</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 一樣，因為 Docker Hub 永遠保留同一份" data-en="(D) Yes — Docker Hub always keeps the same one">(D) Docker Hub 永遠保留</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) <strong>「latest」是浮動 tag</strong>——指向 <strong>當下最新版</strong> 的 Ubuntu image。今天 <code>ubuntu:latest</code> 是 24.04，3 年後可能變成 27.04，glibc、Python、套件版本全變——你的 pipeline 可能直接壞。<strong>可重現性鐵律：永遠 pin 版本</strong>。最弱：<code>ubuntu:22.04</code> (major 鎖死)；中等：<code>ubuntu:22.04.3</code> (point release)；最強：<code>ubuntu@sha256:abc123...</code> (image digest 鎖死，bit-for-bit 一樣)。同樣道理適用於 conda env (<code>biopython=1.83</code>) 與 pip (<code>pip freeze &gt; requirements.txt</code>)。Wilkinson 2016 FAIR 與 NIH DMS 2023 要求都把這列為基本。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B) <strong>"latest" is a floating tag</strong> — it points to <strong>whatever's newest right now</strong>. <code>ubuntu:latest</code> is 24.04 today, may be 27.04 in 3 years; glibc, Python, packages all change — your pipeline can simply break. <strong>Reproducibility iron rule: always pin.</strong> Weakest: <code>ubuntu:22.04</code> (major); medium: <code>ubuntu:22.04.3</code> (point release); strongest: <code>ubuntu@sha256:abc123...</code> (digest — bit-for-bit identical). Same logic for conda env (<code>biopython=1.83</code>) and pip (<code>pip freeze &gt; requirements.txt</code>). Wilkinson 2016 FAIR and the NIH DMS Policy 2023 both treat this as a baseline.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="ml-intro.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="F2 機器學習入門" data-en="F2 Intro to ML">F2 機器學習入門</span></a>
+<a href="reproducible-projects.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="F4 可重現的研究專案" data-en="F4 Reproducible Projects">F4 可重現的研究專案</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script>
+</body></html>

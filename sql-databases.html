@@ -1,0 +1,575 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>D3: SQL 與生物資料庫 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK D · CHAPTER 15 / 24</div>
+<h1 data-zh="SQL 與生物資料庫：從本機 SQLite 到 TCGA" data-en="SQL &amp; Bio Databases: From SQLite to TCGA">SQL 與生物資料庫：從本機 SQLite 到 TCGA</h1>
+<p class="subtitle" data-lang="zh">SQL 是 50 年來最穩定的資料語言。本章帶你從 SELECT/JOIN/GROUP BY 走到 CTE 與 window function，並比較 SQLite / DuckDB / PostgreSQL，最後接到 NCBI、Ensembl、TCGA、UK Biobank 等公開生物資料庫。</p>
+<p class="subtitle" data-lang="en">SQL has been the most stable data language for 50 years. From SELECT/JOIN/GROUP BY to CTEs and window functions, we compare SQLite / DuckDB / PostgreSQL, then connect to NCBI, Ensembl, TCGA, and UK Biobank.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: SQL basics ===== -->
+<section class="section">
+<div class="section-label" data-zh="基礎語法" data-en="BASICS">基礎語法</div>
+<h2 data-zh="一、SQL 的七個關鍵字：SELECT / FROM / WHERE / GROUP BY / HAVING / ORDER BY / LIMIT" data-en="I. SQL's Seven Clauses: SELECT / FROM / WHERE / GROUP BY / HAVING / ORDER BY / LIMIT">一、SQL 的七個關鍵字</h2>
+<div data-lang="zh">
+<p>SQL (Structured Query Language) 由 IBM Donald Chamberlin & Raymond Boyce 1970 年代設計，1986 ANSI 標準化。<strong>50 年來語法基本沒變</strong>——任何你今天學的 SQL，在 1995 年、在 2050 年都還能讀懂。這是它最大的價值：穩定性。</p>
+
+<h3>七個關鍵字的執行順序</h3>
+<p>SQL 是聲明式語言——你寫的是「我要什麼」，DB 引擎決定怎麼算。但理解<strong>邏輯執行順序</strong>能讓你寫正確的 query：</p>
+<ol>
+<li><code>FROM</code> + <code>JOIN</code>：從哪些表取資料、怎麼合併。</li>
+<li><code>WHERE</code>：過濾「列」(在分組前)。</li>
+<li><code>GROUP BY</code>：分組。</li>
+<li><code>HAVING</code>：過濾「組」(在分組後)。</li>
+<li><code>SELECT</code>：挑出 / 計算欄位。</li>
+<li><code>ORDER BY</code>：排序。</li>
+<li><code>LIMIT</code>：取前 N 列。</li>
+</ol>
+
+<p><strong>為什麼 SELECT 在第 5 而不是第 1？</strong>因為 <code>WHERE</code> 必須在計算欄位之前過濾，否則無法在百萬列上有效率。這也解釋了「為什麼 SELECT 裡的 alias 不能在 WHERE 用」——WHERE 還沒看到 SELECT。</p>
+</div>
+
+<div data-lang="en">
+<p>SQL (Structured Query Language) was designed by IBM's Donald Chamberlin and Raymond Boyce in the 1970s and standardized by ANSI in 1986. <strong>The syntax has barely changed in 50 years</strong> — any SQL you learn today is readable in 1995 and in 2050. That's its main value: stability.</p>
+
+<h3>The seven clauses and their logical order</h3>
+<p>SQL is declarative — you state <em>what</em> you want, the DB engine plans <em>how</em>. But knowing the <strong>logical execution order</strong> helps you write correct queries:</p>
+<ol>
+<li><code>FROM</code> + <code>JOIN</code>: tables and how they combine.</li>
+<li><code>WHERE</code>: filter <strong>rows</strong> (before grouping).</li>
+<li><code>GROUP BY</code>: group rows.</li>
+<li><code>HAVING</code>: filter <strong>groups</strong> (after grouping).</li>
+<li><code>SELECT</code>: pick / compute output columns.</li>
+<li><code>ORDER BY</code>: sort.</li>
+<li><code>LIMIT</code>: top-N rows.</li>
+</ol>
+
+<p><strong>Why isn't SELECT first?</strong> Because <code>WHERE</code> must filter before computing columns — otherwise it can't scale to millions of rows. This also explains "why aliases in SELECT can't appear in WHERE": at WHERE time, SELECT hasn't run.</p>
+</div>
+
+<h3 data-zh="範例：TCGA-BRCA 高表現基因" data-en="Example: high-expression genes in TCGA-BRCA">範例：TCGA-BRCA 高表現基因</h3>
+<pre style="background:#f0f6f5;padding:14px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">SELECT gene_symbol,
+       COUNT(DISTINCT patient_id)        AS n_patients,
+       AVG(expression)                   AS mean_expr,
+       PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY expression) AS med_expr
+FROM   tcga_brca_expression e
+JOIN   gene_annotation g  ON e.gene_id = g.gene_id
+WHERE  g.gene_type = 'protein_coding'
+  AND  e.expression IS NOT NULL
+GROUP BY gene_symbol
+HAVING AVG(expression) &gt; 100             -- group-level filter
+ORDER BY mean_expr DESC
+LIMIT 50;</pre>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>學一次受用 50 年：</strong>SQL 是少數投資報酬率隨時間遞增的技能。你 2010 年寫的 SQL 今天還在跑，2030 年大概也還會跑。Python / R 的 API 三年一變，SQL 不變。</span>
+<span data-lang="en"><strong>Learn once, useful for 50 years:</strong> SQL is one of the rare skills whose ROI rises with time. SQL you wrote in 2010 still runs; it will likely still run in 2030. Python / R APIs churn every few years; SQL does not.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: CTE + Window ===== -->
+<section class="section">
+<div class="section-label" data-zh="進階" data-en="ADVANCED">進階</div>
+<h2 data-zh="二、CTE 與 window function：SQL 的兩件神兵" data-en="II. CTEs and Window Functions: SQL's Two Power Tools">二、CTE 與 window function：SQL 的兩件神兵</h2>
+<div data-lang="zh">
+<h3>CTE (Common Table Expression, WITH ... AS)</h3>
+<p>2003 年 SQL:2003 標準引入 CTE。它讓你把 query 拆成可讀的步驟，幾乎所有現代 DB (PostgreSQL、SQLite 3.8.3+、DuckDB、SQL Server、BigQuery) 都支援。</p>
+<pre style="background:#f0f6f5;padding:12px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">WITH high_expr AS (
+  SELECT gene_id, AVG(expression) AS m
+  FROM   counts
+  GROUP BY gene_id
+  HAVING m &gt; 100
+)
+SELECT g.gene_symbol, h.m
+FROM   high_expr h
+JOIN   gene_annotation g ON h.gene_id = g.gene_id
+ORDER BY h.m DESC;</pre>
+<p>CTE 取代以前必須用「巢狀子查詢」的寫法——比起 <code>SELECT * FROM (SELECT ... FROM (SELECT ...)))</code>，CTE 由上往下讀像 R 的 |&gt;。</p>
+
+<h3>Window functions (OVER PARTITION BY)</h3>
+<p>2003 年同時引入。Window 函數讓你做「對每列計算，但能看到其他列」的操作——例如「每個基因在自己樣本中的表現排名」、「移動平均」、「累積總和」。<strong>沒有 window function 就要先做 GROUP BY 再 JOIN 回原表，又慢又醜</strong>。</p>
+<pre style="background:#f0f6f5;padding:12px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">SELECT gene_id, sample, expression,
+       RANK()         OVER (PARTITION BY sample ORDER BY expression DESC) AS rank_in_sample,
+       AVG(expression) OVER (PARTITION BY gene_id)                         AS gene_mean,
+       expression - AVG(expression) OVER (PARTITION BY gene_id)            AS centered
+FROM   counts;</pre>
+<p>常用 window 函數：<code>ROW_NUMBER()</code>、<code>RANK()</code>、<code>DENSE_RANK()</code>、<code>LAG() / LEAD()</code> (看前一列 / 後一列)、<code>SUM() OVER (... ROWS BETWEEN n PRECEDING AND CURRENT ROW)</code> (移動視窗)。</p>
+</div>
+
+<div data-lang="en">
+<h3>CTE (Common Table Expression, WITH ... AS)</h3>
+<p>Standardized in SQL:2003. CTEs let you decompose queries into readable steps; nearly every modern engine supports them (PostgreSQL, SQLite 3.8.3+, DuckDB, SQL Server, BigQuery).</p>
+<pre style="background:#f0f6f5;padding:12px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">WITH high_expr AS (
+  SELECT gene_id, AVG(expression) AS m
+  FROM   counts
+  GROUP BY gene_id
+  HAVING m &gt; 100
+)
+SELECT g.gene_symbol, h.m
+FROM   high_expr h
+JOIN   gene_annotation g ON h.gene_id = g.gene_id
+ORDER BY h.m DESC;</pre>
+<p>CTEs replace nested subqueries. Instead of <code>SELECT * FROM (SELECT ... FROM (SELECT ...))</code>, CTEs read top-to-bottom like R's <code>|&gt;</code>.</p>
+
+<h3>Window functions (OVER PARTITION BY)</h3>
+<p>Also from SQL:2003. Windows let you compute per-row while seeing other rows — "rank of each gene within its sample", "rolling mean", "cumulative sum". <strong>Without windows you'd GROUP BY then re-JOIN — slow and ugly.</strong></p>
+<pre style="background:#f0f6f5;padding:12px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">SELECT gene_id, sample, expression,
+       RANK()         OVER (PARTITION BY sample ORDER BY expression DESC) AS rank_in_sample,
+       AVG(expression) OVER (PARTITION BY gene_id)                         AS gene_mean,
+       expression - AVG(expression) OVER (PARTITION BY gene_id)            AS centered
+FROM   counts;</pre>
+<p>Common window functions: <code>ROW_NUMBER()</code>, <code>RANK()</code>, <code>DENSE_RANK()</code>, <code>LAG() / LEAD()</code> (previous / next row), <code>SUM() OVER (... ROWS BETWEEN n PRECEDING AND CURRENT ROW)</code> (rolling).</p>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>學習順序建議：</strong>(1) SELECT/WHERE/JOIN 先學熟 (1 週)；(2) GROUP BY + HAVING (3 天)；(3) CTE (1 天，本質是命名子查詢)；(4) Window function (3 天，最值得投資的進階主題)。學完這 4 階段，你能寫的 query 已涵蓋 95% 的真實分析。</span>
+<span data-lang="en"><strong>Suggested learning order:</strong> (1) SELECT/WHERE/JOIN first (1 week); (2) GROUP BY + HAVING (3 days); (3) CTE (1 day — named subqueries); (4) Window functions (3 days — the highest-ROI advanced topic). These four stages cover 95% of real-world queries.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: Three engines ===== -->
+<section class="section">
+<div class="section-label" data-zh="引擎比較" data-en="ENGINES">引擎比較</div>
+<h2 data-zh="三、SQLite / DuckDB / PostgreSQL：三個引擎，三種使用情境" data-en="III. SQLite / DuckDB / PostgreSQL: Three Engines, Three Use Cases">三、SQLite / DuckDB / PostgreSQL：三個引擎</h2>
+<div data-lang="zh">
+<p>「SQL」只是語言，背後執行的「資料庫引擎」有很多種。生物資訊圈最該認識的三個：</p>
+</div>
+<div data-lang="en">
+<p>"SQL" is just the language; many engines execute it. The three that bioinformaticians most need to know:</p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="維度" data-en="Dimension">維度</th>
+<th>SQLite</th>
+<th>DuckDB</th>
+<th>PostgreSQL</th>
+</tr></thead><tbody>
+<tr><td data-zh="首次釋出" data-en="First release">首次釋出</td><td>2000 (D. Richard Hipp)</td><td>2019 (CWI Amsterdam)</td><td>1996 (UC Berkeley → 全球)</td></tr>
+<tr><td data-zh="最新里程碑" data-en="Latest milestone">最新里程碑</td><td>3.46 (2024)</td><td><strong>1.0「Snow Duck」2024-06</strong></td><td>17 (2024-09)</td></tr>
+<tr><td data-zh="架構" data-en="Architecture">架構</td><td data-zh="嵌入式、單檔" data-en="Embedded, single file">嵌入式、單檔</td><td data-zh="嵌入式、columnar OLAP" data-en="Embedded, columnar OLAP">嵌入式 columnar</td><td data-zh="伺服器/客戶端" data-en="Server/client">伺服器</td></tr>
+<tr><td data-zh="典型使用" data-en="Typical use">典型使用</td><td data-zh="行動 app、單機分析、firefox bookmarks" data-en="Mobile apps, single-machine analysis, Firefox bookmarks">手機 app、本機分析</td><td data-zh="本機 OLAP、Parquet 查詢、ML feature store" data-en="Local OLAP, Parquet querying, ML feature store">本機 OLAP / Parquet</td><td data-zh="生產級網站、UK Biobank RAP" data-en="Production web, UK Biobank RAP">生產級系統</td></tr>
+<tr><td data-zh="儲存模型" data-en="Storage">儲存</td><td data-zh="Row-based (B-tree)" data-en="Row-based (B-tree)">列導向</td><td data-zh="Column-based (vectorized)" data-en="Column-based (vectorized)">欄導向 (向量化)</td><td data-zh="Row-based" data-en="Row-based">列導向</td></tr>
+<tr><td data-zh="併發 (寫)" data-en="Concurrency (write)">寫入併發</td><td data-zh="一次一個寫" data-en="One writer at a time">單寫</td><td data-zh="多讀單寫" data-en="Multi-read, single write">多讀單寫</td><td data-zh="多讀多寫" data-en="Multi-read, multi-write">多寫</td></tr>
+<tr><td data-zh="直接讀 Parquet" data-en="Direct Parquet">讀 Parquet</td><td>❌</td><td data-zh="✅ SELECT FROM 'x.parquet'" data-en="✅ SELECT FROM 'x.parquet'">✅</td><td data-zh="需 foreign_data_wrapper" data-en="Needs foreign-data-wrapper">⚠️</td></tr>
+<tr><td data-zh="Python 客戶端" data-en="Python client">Python 客戶端</td><td><code>sqlite3</code> (stdlib)</td><td><code>duckdb</code></td><td><code>psycopg / SQLAlchemy</code></td></tr>
+<tr><td data-zh="R 客戶端" data-en="R client">R 客戶端</td><td><code>RSQLite</code></td><td><code>duckdb</code></td><td><code>RPostgres</code></td></tr>
+<tr><td data-zh="安裝難度" data-en="Setup effort">安裝</td><td data-zh="極簡：內建" data-en="Trivial: built-in">內建</td><td data-zh="極簡：pip / install.packages" data-en="Trivial: pip / install.packages">一行</td><td data-zh="需 server 設定" data-en="Requires server config">中</td></tr>
+</tbody></table>
+
+<div class="decision-tree">
+<h4 data-zh="該選哪個引擎？" data-en="Which engine?">該選哪個引擎？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">資料 <strong>&lt; 50 GB</strong>，分析任務、單人使用、想要零設定？</span><span data-lang="en">Data <strong>&lt; 50 GB</strong>, analysis-only, solo user, zero setup?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>DuckDB</strong>。本機分析最高 CP 值，能直接 SELECT 從 Parquet/CSV/Arrow——「分析師的 SQLite」。</span><span data-lang="en"><strong>DuckDB</strong>. Best perf-per-effort for local analytics; queries Parquet/CSV/Arrow directly — "SQLite for analysts".</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">需要 <strong>事務性 (transactional)</strong>、要寫入、多人併發？</span><span data-lang="en">Need <strong>transactional</strong> writes with concurrent users?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>PostgreSQL</strong>。25 年生產驗證、ACID、PostGIS 空間擴展、UK Biobank RAP 即用 Postgres。</span><span data-lang="en"><strong>PostgreSQL</strong>. 25 years of production hardening, ACID, PostGIS extension; UK Biobank RAP runs on Postgres.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">要把資料嵌入桌面 app 或行動 app、單檔可攜？</span><span data-lang="en">Embed in a desktop / mobile app, single portable file?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>SQLite</strong>。世界部署量最大的 DB (每支 iPhone / Android 都帶它)。</span><span data-lang="en"><strong>SQLite</strong>. The world's most deployed DB (every iPhone / Android ships with it).</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">資料 <strong>PB 級</strong>、要橫向擴展？</span><span data-lang="en">PB-scale, needs horizontal scaling?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">考慮 <strong>BigQuery / Snowflake / Databricks</strong>，或自架 ClickHouse / Trino。基因組學界 UK Biobank、All of Us 都已上雲。</span><span data-lang="en">Consider <strong>BigQuery / Snowflake / Databricks</strong>, or self-host ClickHouse / Trino. UK Biobank and All of Us already run on cloud platforms.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 4: Public bio DBs ===== -->
+<section class="section">
+<div class="section-label" data-zh="公開資料庫" data-en="PUBLIC DATABASES">公開資料庫</div>
+<h2 data-zh="四、生物學家應該認識的公開資料庫" data-en="IV. Public Databases Every Biologist Should Know">四、公開生物資料庫</h2>
+<div data-lang="zh">
+<p>SQL 學完，下一步就是「能 query 全世界的生物資料」。下列是 2026 年仍是黃金標準的入口：</p>
+<ul>
+<li><strong>NCBI Entrez (E-utilities REST)：</strong>PubMed、GenBank、Gene、Protein、SRA、ClinVar——37 個子資料庫的統一 REST API。Python 用 <code>biopython.Entrez</code>，R 用 <code>rentrez</code>。</li>
+<li><strong>Ensembl REST + BioMart：</strong>歐洲基因組註釋的事實標準。<code>biomaRt</code> (R) 可以一行抓「人類所有 protein_coding 基因的座標 + GO term + 同源基因」。</li>
+<li><strong>UCSC Genome Browser + Table Browser：</strong>視覺化最強的基因組瀏覽器；Table Browser 可以匯出任意 BED / TSV；MySQL 公開端點 <code>genome-mysql.soe.ucsc.edu</code> 可直接 SQL 查詢。</li>
+<li><strong>UniProt REST：</strong>世界蛋白質序列與功能註釋資料庫，2024 年起整合 AlphaFold 結構連結。</li>
+<li><strong>ClinVar：</strong>NIH 維護的臨床變異意義資料庫——找「這個 SNP 致病嗎」就靠它。</li>
+<li><strong>GTEx (Genotype-Tissue Expression)：</strong>54 個人體組織的 RNA-seq + WGS——表現量基準資料。</li>
+<li><strong>TCGA via GDC API：</strong>33 種癌症、11,000 名病人的臨床 + 基因組資料。GDC (Genomic Data Commons) 提供 REST + SQL-like filters。</li>
+<li><strong>UK Biobank UKB RAP (DNAnexus)：</strong>50 萬人 WGS + 表型 + 影像，2025 年起全部資料須在雲端 RAP 內分析，本機下載權收緊。SQL 透過 Spark dxdata。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>Once SQL clicks, the next step is "query the world's biology". Gold-standard entry points in 2026:</p>
+<ul>
+<li><strong>NCBI Entrez (E-utilities REST):</strong> PubMed, GenBank, Gene, Protein, SRA, ClinVar — one REST API across 37 sub-DBs. Python: <code>biopython.Entrez</code>; R: <code>rentrez</code>.</li>
+<li><strong>Ensembl REST + BioMart:</strong> the European annotation standard. <code>biomaRt</code> (R) fetches "all human protein_coding genes + coordinates + GO terms + orthologues" in a single call.</li>
+<li><strong>UCSC Genome Browser + Table Browser:</strong> the visual-king browser; Table Browser exports arbitrary BED/TSV; public MySQL endpoint <code>genome-mysql.soe.ucsc.edu</code> accepts raw SQL.</li>
+<li><strong>UniProt REST:</strong> the world's protein-sequence/function database; since 2024 it links every entry to its AlphaFold structure.</li>
+<li><strong>ClinVar:</strong> NIH's clinical-variant interpretation DB — "is this SNP pathogenic?" lives here.</li>
+<li><strong>GTEx (Genotype-Tissue Expression):</strong> RNA-seq + WGS across 54 human tissues — the expression reference.</li>
+<li><strong>TCGA via GDC API:</strong> 33 cancers, 11,000 patients with clinical + genomic data. GDC (Genomic Data Commons) offers REST + SQL-like filters.</li>
+<li><strong>UK Biobank UKB RAP (DNAnexus):</strong> 500K WGS + phenotypes + imaging; from 2025 analyses must run inside the cloud RAP (local downloads tightened). SQL via Spark dxdata.</li>
+</ul>
+</div>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">🧬</div>
+  <h4>Ensembl + biomaRt</h4>
+  <p data-zh="zh">EBI 維護。R 的 <code>biomaRt</code> 一行抓 protein_coding 基因座標 + 同源基因 + GO。</p>
+  <p data-lang="en">Maintained by EBI. R's <code>biomaRt</code> fetches protein-coding gene coordinates + orthologues + GO in one call.</p></div>
+
+  <div class="card"><div class="card-icon">🔬</div>
+  <h4>NCBI Entrez</h4>
+  <p data-zh="zh">37 子資料庫、E-utilities REST。Python <code>Bio.Entrez</code>、R <code>rentrez</code>。</p>
+  <p data-lang="en">37 sub-databases via E-utilities REST. Python: <code>Bio.Entrez</code>; R: <code>rentrez</code>.</p></div>
+
+  <div class="card"><div class="card-icon">🎗️</div>
+  <h4>TCGA / GDC</h4>
+  <p data-zh="zh">33 種癌症、11,000 病人。GDC API 提供 REST + filter query；可下載 manifest 後本機分析。</p>
+  <p data-lang="en">33 cancers, 11,000 patients. GDC API offers REST + filter queries; download a manifest for local analysis.</p></div>
+</div>
+</section>
+
+<!-- ===== Section 5: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="五、五段範例：從 SQL basics 到 BioMart" data-en="V. Five Tabs: From SQL Basics to BioMart">五、五段範例：從 SQL basics 到 BioMart</h2>
+<div data-lang="zh">
+<p>底下五個分頁從 SQL 基礎、DuckDB Python、dbplyr (R 把 dplyr 編譯成 SQL)、biomaRt (Ensembl)、再到 NCBI Entrez。建議先把 DuckDB 跑起來、再試 BioMart。</p>
+</div>
+<div data-lang="en">
+<p>Five tabs: SQL basics, DuckDB in Python, dbplyr (R compiles dplyr to SQL), biomaRt (Ensembl), then NCBI Entrez. Suggested order: get DuckDB running first, then try BioMart.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">sql-basics.sql</button>
+<button class="code-tab-btn" onclick="ct(this,1)">duckdb-py.py</button>
+<button class="code-tab-btn" onclick="ct(this,2)">dbplyr.R</button>
+<button class="code-tab-btn" onclick="ct(this,3)">ensembl-biomart.R</button>
+<button class="code-tab-btn" onclick="ct(this,4)">entrez.py</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">sql-basics.sql</span><pre><span class="comment">-- ─── The 7-clause query template ───</span>
+<span class="kw">SELECT</span>   gene_symbol,
+         <span class="func">COUNT</span>(<span class="kw">DISTINCT</span> patient_id) <span class="kw">AS</span> n_patients,
+         <span class="func">AVG</span>(expression)             <span class="kw">AS</span> mean_expr
+<span class="kw">FROM</span>     counts c
+<span class="kw">JOIN</span>     gene_annotation g <span class="kw">ON</span> c.gene_id = g.gene_id
+<span class="kw">WHERE</span>    g.gene_type = <span class="str">'protein_coding'</span>
+  <span class="kw">AND</span>    c.expression <span class="kw">IS NOT NULL</span>
+<span class="kw">GROUP BY</span> gene_symbol
+<span class="kw">HAVING</span>   <span class="func">AVG</span>(expression) &gt; <span class="num">100</span>
+<span class="kw">ORDER BY</span> mean_expr <span class="kw">DESC</span>
+<span class="kw">LIMIT</span>    <span class="num">50</span>;
+
+<span class="comment">-- ─── CTE: decompose into named steps ───</span>
+<span class="kw">WITH</span> high_expr <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> gene_id, <span class="func">AVG</span>(expression) <span class="kw">AS</span> m
+  <span class="kw">FROM</span>   counts
+  <span class="kw">GROUP BY</span> gene_id
+  <span class="kw">HAVING</span> m &gt; <span class="num">100</span>
+), annotated <span class="kw">AS</span> (
+  <span class="kw">SELECT</span> h.*, g.gene_symbol, g.chromosome
+  <span class="kw">FROM</span>   high_expr h
+  <span class="kw">JOIN</span>   gene_annotation g <span class="kw">USING</span> (gene_id)
+)
+<span class="kw">SELECT</span> chromosome, <span class="func">COUNT</span>(*) <span class="kw">AS</span> n_high
+<span class="kw">FROM</span>   annotated
+<span class="kw">GROUP BY</span> chromosome
+<span class="kw">ORDER BY</span> n_high <span class="kw">DESC</span>;
+
+<span class="comment">-- ─── Window function: rank within group ───</span>
+<span class="kw">SELECT</span> gene_id, sample, expression,
+       <span class="func">RANK</span>()           <span class="kw">OVER</span> (<span class="kw">PARTITION BY</span> sample <span class="kw">ORDER BY</span> expression <span class="kw">DESC</span>) <span class="kw">AS</span> rk,
+       <span class="func">AVG</span>(expression) <span class="kw">OVER</span> (<span class="kw">PARTITION BY</span> gene_id)                         <span class="kw">AS</span> gene_mean,
+       expression - <span class="func">LAG</span>(expression) <span class="kw">OVER</span> (<span class="kw">PARTITION BY</span> gene_id <span class="kw">ORDER BY</span> sample)
+                                                                              <span class="kw">AS</span> delta
+<span class="kw">FROM</span>   counts;
+
+<span class="comment">-- ─── Useful CREATE TABLE patterns ───</span>
+<span class="kw">CREATE TABLE</span> sample_meta (
+  sample      <span class="kw">TEXT PRIMARY KEY</span>,
+  patient_id  <span class="kw">TEXT NOT NULL</span>,
+  condition   <span class="kw">TEXT CHECK</span> (condition <span class="kw">IN</span> (<span class="str">'ctrl'</span>, <span class="str">'trt'</span>)),
+  batch       <span class="kw">TEXT</span>,
+  collected_on <span class="kw">DATE</span>
+);
+<span class="kw">CREATE INDEX</span> idx_counts_gene <span class="kw">ON</span> counts(gene_id);
+<span class="kw">CREATE INDEX</span> idx_counts_sample <span class="kw">ON</span> counts(sample);</pre></div>
+
+<div class="code-tab-content"><span class="filename">duckdb-py.py</span><pre><span class="comment"># ─── DuckDB: SQL from Python, zero config ───</span>
+<span class="kw">import</span> duckdb
+
+con = duckdb.<span class="func">connect</span>(<span class="str">"bio.duckdb"</span>)        <span class="comment"># or ":memory:" for ephemeral</span>
+
+<span class="comment"># 1. Query a Parquet file directly — no import needed!</span>
+df = con.<span class="func">sql</span>(<span class="str">"""
+    SELECT chromosome, COUNT(*) AS n
+    FROM 'data/gene_annotation.parquet'
+    WHERE gene_type = 'protein_coding'
+    GROUP BY chromosome
+    ORDER BY n DESC
+"""</span>).<span class="func">df</span>()                              <span class="comment"># returns pandas DataFrame</span>
+<span class="func">print</span>(df.<span class="func">head</span>())
+
+<span class="comment"># 2. Query a CSV (or .csv.gz) the same way</span>
+con.<span class="func">sql</span>(<span class="str">"""
+    SELECT gene_id, AVG(expression) AS m
+    FROM 'data/counts.tsv.gz'
+    GROUP BY gene_id
+    HAVING m &gt; 100
+    ORDER BY m DESC
+    LIMIT 20
+"""</span>).<span class="func">df</span>()
+
+<span class="comment"># 3. Mix Parquet with pandas DataFrames — DuckDB sees them automatically</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+meta = pd.<span class="func">DataFrame</span>({<span class="str">"sample"</span>:[<span class="str">"S01"</span>,<span class="str">"S02"</span>], <span class="str">"condition"</span>:[<span class="str">"ctrl"</span>,<span class="str">"trt"</span>]})
+
+con.<span class="func">sql</span>(<span class="str">"""
+    SELECT m.condition, AVG(c.expression) AS mean_expr
+    FROM 'data/counts.tsv.gz' c
+    JOIN meta m USING (sample)
+    GROUP BY m.condition
+"""</span>).<span class="func">df</span>()
+
+<span class="comment"># 4. Persistent table (lives in bio.duckdb)</span>
+con.<span class="func">sql</span>(<span class="str">"CREATE OR REPLACE TABLE counts AS SELECT * FROM 'data/counts.tsv.gz'"</span>)
+con.<span class="func">sql</span>(<span class="str">"CREATE INDEX IF NOT EXISTS idx_g ON counts(gene_id)"</span>)
+
+<span class="comment"># 5. Window function — same SQL works</span>
+con.<span class="func">sql</span>(<span class="str">"""
+    SELECT gene_id, sample, expression,
+           RANK() OVER (PARTITION BY sample ORDER BY expression DESC) AS rk
+    FROM counts
+"""</span>).<span class="func">df</span>().<span class="func">head</span>(<span class="num">20</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">dbplyr.R</span><pre><span class="comment"># ─── dbplyr: write dplyr, get SQL ───</span>
+<span class="func">library</span>(DBI); <span class="func">library</span>(duckdb); <span class="func">library</span>(dplyr); <span class="func">library</span>(dbplyr)
+
+con &lt;- <span class="func">dbConnect</span>(<span class="func">duckdb</span>(), <span class="str">"bio.duckdb"</span>)
+
+<span class="comment"># Point at a Parquet file as if it were a table</span>
+counts &lt;- <span class="func">tbl</span>(con, <span class="func">sql</span>(<span class="str">"SELECT * FROM 'data/counts.tsv.gz'"</span>))
+
+<span class="comment"># dplyr code — dbplyr translates it to SQL and runs it in DuckDB</span>
+result &lt;- counts |&gt;
+  <span class="func">filter</span>(expression &gt; <span class="num">100</span>) |&gt;
+  <span class="func">group_by</span>(gene_id) |&gt;
+  <span class="func">summarise</span>(n_obs = <span class="func">n</span>(), m = <span class="func">mean</span>(expression), .groups = <span class="str">"drop"</span>) |&gt;
+  <span class="func">arrange</span>(<span class="func">desc</span>(m)) |&gt;
+  <span class="func">head</span>(<span class="num">20</span>)
+
+<span class="comment"># Inspect the generated SQL before pulling data</span>
+result |&gt; <span class="func">show_query</span>()
+<span class="comment"># &lt;SQL&gt;
+# SELECT gene_id, COUNT(*) AS n_obs, AVG(expression) AS m
+# FROM (SELECT * FROM 'data/counts.tsv.gz') WHERE expression &gt; 100.0
+# GROUP BY gene_id ORDER BY m DESC LIMIT 20</span>
+
+<span class="comment"># Pull the actual data into R memory</span>
+final &lt;- result |&gt; <span class="func">collect</span>()
+
+<span class="comment"># Window functions also translate</span>
+counts |&gt;
+  <span class="func">group_by</span>(sample) |&gt;
+  <span class="func">mutate</span>(rk = <span class="func">min_rank</span>(<span class="func">desc</span>(expression))) |&gt;
+  <span class="func">filter</span>(rk &lt;= <span class="num">10</span>) |&gt;
+  <span class="func">show_query</span>()       <span class="comment"># dbplyr writes a PARTITION BY query</span>
+
+<span class="func">dbDisconnect</span>(con, shutdown = <span class="kw">TRUE</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">ensembl-biomart.R</span><pre><span class="comment"># ─── Ensembl via biomaRt (Bioconductor) ───</span>
+<span class="comment"># BiocManager::install("biomaRt")</span>
+<span class="func">library</span>(biomaRt); <span class="func">library</span>(dplyr)
+
+<span class="comment"># Pick the human mart (Ensembl 112, May 2024 release as of this writing)</span>
+mart &lt;- <span class="func">useEnsembl</span>(biomart = <span class="str">"genes"</span>, dataset = <span class="str">"hsapiens_gene_ensembl"</span>)
+
+<span class="comment"># See what we can pull</span>
+<span class="func">head</span>(<span class="func">listAttributes</span>(mart)$name, <span class="num">40</span>)
+
+<span class="comment"># Fetch all protein-coding genes + coords + descriptions</span>
+genes &lt;- <span class="func">getBM</span>(
+  attributes = <span class="func">c</span>(<span class="str">"ensembl_gene_id"</span>, <span class="str">"hgnc_symbol"</span>,
+                 <span class="str">"chromosome_name"</span>, <span class="str">"start_position"</span>, <span class="str">"end_position"</span>,
+                 <span class="str">"gene_biotype"</span>, <span class="str">"description"</span>),
+  filters    = <span class="str">"biotype"</span>,
+  values     = <span class="str">"protein_coding"</span>,
+  mart       = mart
+) |&gt;
+  <span class="func">as_tibble</span>() |&gt;
+  <span class="func">filter</span>(chromosome_name %<span class="kw">in</span>% <span class="func">c</span>(<span class="num">1</span>:<span class="num">22</span>, <span class="str">"X"</span>, <span class="str">"Y"</span>, <span class="str">"MT"</span>))
+
+<span class="comment"># Fetch GO terms for a single gene</span>
+brca1_go &lt;- <span class="func">getBM</span>(
+  attributes = <span class="func">c</span>(<span class="str">"hgnc_symbol"</span>, <span class="str">"go_id"</span>, <span class="str">"name_1006"</span>, <span class="str">"namespace_1003"</span>),
+  filters    = <span class="str">"hgnc_symbol"</span>,
+  values     = <span class="str">"BRCA1"</span>,
+  mart       = mart
+)
+
+<span class="comment"># Cross-species orthologues (mouse for BRCA1)</span>
+ortho &lt;- <span class="func">getBM</span>(
+  attributes = <span class="func">c</span>(<span class="str">"hgnc_symbol"</span>, <span class="str">"mmusculus_homolog_associated_gene_name"</span>,
+                 <span class="str">"mmusculus_homolog_orthology_type"</span>),
+  filters    = <span class="str">"hgnc_symbol"</span>,
+  values     = <span class="func">c</span>(<span class="str">"BRCA1"</span>, <span class="str">"TP53"</span>, <span class="str">"MYC"</span>),
+  mart       = mart
+)</pre></div>
+
+<div class="code-tab-content"><span class="filename">entrez.py</span><pre><span class="comment"># ─── NCBI Entrez via Biopython ───</span>
+<span class="kw">from</span> Bio <span class="kw">import</span> Entrez, SeqIO
+<span class="kw">import</span> time
+
+Entrez.email = <span class="str">"you@example.com"</span>       <span class="comment"># NCBI requires this</span>
+<span class="comment"># Entrez.api_key = "your_api_key"  # bump rate limit to 10/sec</span>
+
+<span class="comment"># 1. Search PubMed</span>
+handle = Entrez.<span class="func">esearch</span>(db=<span class="str">"pubmed"</span>,
+                        term=<span class="str">"CRISPR sickle cell Casgevy"</span>,
+                        retmax=<span class="num">20</span>)
+ids = Entrez.<span class="func">read</span>(handle)[<span class="str">"IdList"</span>]
+handle.<span class="func">close</span>()
+
+<span class="comment"># 2. Fetch abstracts</span>
+handle = Entrez.<span class="func">efetch</span>(db=<span class="str">"pubmed"</span>, id=ids, rettype=<span class="str">"abstract"</span>, retmode=<span class="str">"text"</span>)
+<span class="func">print</span>(handle.<span class="func">read</span>()[:<span class="num">500</span>])
+handle.<span class="func">close</span>()
+time.<span class="func">sleep</span>(<span class="num">0.4</span>)                       <span class="comment"># respect rate limit</span>
+
+<span class="comment"># 3. Fetch a gene record by symbol</span>
+handle = Entrez.<span class="func">esearch</span>(db=<span class="str">"gene"</span>, term=<span class="str">"BRCA1[Gene Name] AND human[ORGN]"</span>)
+gene_id = Entrez.<span class="func">read</span>(handle)[<span class="str">"IdList"</span>][<span class="num">0</span>]   <span class="comment"># "672" for BRCA1</span>
+handle.<span class="func">close</span>()
+
+handle = Entrez.<span class="func">esummary</span>(db=<span class="str">"gene"</span>, id=gene_id)
+rec    = Entrez.<span class="func">read</span>(handle)
+handle.<span class="func">close</span>()
+<span class="func">print</span>(rec[<span class="str">"DocumentSummarySet"</span>][<span class="str">"DocumentSummary"</span>][<span class="num">0</span>][<span class="str">"Summary"</span>][:<span class="num">200</span>])
+
+<span class="comment"># 4. Download a FASTA from GenBank</span>
+handle = Entrez.<span class="func">efetch</span>(db=<span class="str">"nucleotide"</span>, id=<span class="str">"NM_007294"</span>,    <span class="comment"># BRCA1 mRNA</span>
+                       rettype=<span class="str">"fasta"</span>, retmode=<span class="str">"text"</span>)
+rec = SeqIO.<span class="func">read</span>(handle, <span class="str">"fasta"</span>)
+handle.<span class="func">close</span>()
+<span class="func">print</span>(<span class="func">len</span>(rec.seq), <span class="str">"bp"</span>, rec.description)
+
+<span class="comment"># 5. ClinVar — pathogenic BRCA1 variants</span>
+handle = Entrez.<span class="func">esearch</span>(db=<span class="str">"clinvar"</span>,
+                        term=<span class="str">"BRCA1[gene] AND pathogenic[Clinical Significance]"</span>,
+                        retmax=<span class="num">100</span>)
+clin_ids = Entrez.<span class="func">read</span>(handle)[<span class="str">"IdList"</span>]
+handle.<span class="func">close</span>()
+<span class="func">print</span>(<span class="func">len</span>(clin_ids), <span class="str">"pathogenic BRCA1 variants in ClinVar"</span>)</pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 6: SQL hygiene ===== -->
+<section class="section">
+<div class="section-label" data-zh="實務守則" data-en="HYGIENE">實務守則</div>
+<h2 data-zh="六、SQL 寫得好的七個習慣" data-en="VI. Seven Habits of Good SQL Writers">六、SQL 寫得好的七個習慣</h2>
+<div data-lang="zh">
+<ol>
+<li><strong>關鍵字大寫、欄位小寫：</strong>SELECT / FROM / WHERE 大寫；<code>gene_id</code> 小寫。讀起來像段落。</li>
+<li><strong>用 alias，但有意義：</strong><code>FROM counts c JOIN gene g</code> 比 <code>FROM counts c1 JOIN gene g1</code> 更易讀。</li>
+<li><strong>每個 JOIN 都寫 ON：</strong>絕不寫 <code>SELECT * FROM A, B</code> (隱式 cross join)——必出 cartesian product。</li>
+<li><strong>用 CTE 拆步驟：</strong>超過 30 行的 query，無 CTE 就難維護。</li>
+<li><strong>明確 LIMIT 在探索期：</strong>第一次跑新 query 一定加 <code>LIMIT 100</code>，免得不小心拉 PB 級資料。</li>
+<li><strong>用參數綁定，不要字串串接：</strong>Python <code>cur.execute("SELECT ... WHERE g = ?", (gene,))</code>，不是 f-string——防 SQL injection。</li>
+<li><strong>建索引在會被當條件的欄位：</strong><code>CREATE INDEX</code> 對 100M 列的 query 能從 30 秒降到 0.1 秒。先看 <code>EXPLAIN</code> 確認沒走 full scan。</li>
+</ol>
+</div>
+
+<div data-lang="en">
+<ol>
+<li><strong>Keywords uppercase, identifiers lowercase:</strong> SELECT / FROM / WHERE in caps; <code>gene_id</code> lowercase. Reads like prose.</li>
+<li><strong>Aliases yes, but meaningful:</strong> <code>FROM counts c JOIN gene g</code> beats <code>FROM counts c1 JOIN gene g1</code>.</li>
+<li><strong>Every JOIN gets an ON:</strong> never write <code>SELECT * FROM A, B</code> (implicit cross join) — guaranteed cartesian explosion.</li>
+<li><strong>Use CTEs to decompose:</strong> any query past 30 lines without CTEs is unmaintainable.</li>
+<li><strong>Always LIMIT while exploring:</strong> a first-run query gets <code>LIMIT 100</code> by reflex; saves you from pulling PB-scale data.</li>
+<li><strong>Bind parameters, never f-string SQL:</strong> Python <code>cur.execute("SELECT ... WHERE g = ?", (gene,))</code>, not f-string — defends against SQL injection.</li>
+<li><strong>Index the columns you filter on:</strong> a <code>CREATE INDEX</code> can drop a 30 s query on 100M rows to 0.1 s. Run <code>EXPLAIN</code> to confirm no full scan.</li>
+</ol>
+</div>
+
+<div class="callout danger"><span class="callout-icon">🚨</span><div>
+<span data-lang="zh"><strong>絕對禁忌：</strong>不要在 production query 用 <code>SELECT *</code>。新加一個欄位整個 pipeline 可能爆掉，而且傳輸資料量隱形上漲。Bioinfo pipeline 改用 <code>SELECT gene_id, sample, expression</code> 明確列出——也是 schema 變更的天然守衛。</span>
+<span data-lang="en"><strong>Hard rule:</strong> no <code>SELECT *</code> in production. Adding one upstream column can break the whole pipeline and silently bloat transferred bytes. Bioinformatic pipelines explicitly list <code>SELECT gene_id, sample, expression</code> — also a natural guard against upstream schema drift.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 下列哪個 SQL 子句用於「過濾分組後的結果」？" data-en="Q1: Which SQL clause filters AFTER grouping?">Q1: 哪個 SQL 子句用於「過濾分組後的結果」？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) WHERE" data-en="(A) WHERE">(A) WHERE</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) HAVING" data-en="(B) HAVING">(B) HAVING</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) ORDER BY" data-en="(C) ORDER BY">(C) ORDER BY</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) GROUP BY" data-en="(D) GROUP BY">(D) GROUP BY</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>邏輯執行順序 FROM → WHERE → GROUP BY → <strong>HAVING</strong> → SELECT → ORDER BY → LIMIT。<code>WHERE</code> 在分組前過濾「列」，<code>HAVING</code> 在分組後過濾「組」(可以用聚合函數如 AVG / COUNT)。所以「至少有 10 個樣本且平均表現 > 100 的基因」要寫 <code>HAVING COUNT(*) &gt;= 10 AND AVG(expression) &gt; 100</code>，而不是 WHERE。</span>
+<span data-lang="en"><strong>Explanation:</strong> Logical order is FROM → WHERE → GROUP BY → <strong>HAVING</strong> → SELECT → ORDER BY → LIMIT. <code>WHERE</code> filters rows before grouping; <code>HAVING</code> filters groups after grouping (and can use aggregates like AVG/COUNT). "Genes with ≥10 samples and mean expression &gt; 100" needs <code>HAVING COUNT(*) &gt;= 10 AND AVG(expression) &gt; 100</code>, not WHERE.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 你有一個 30 GB 的 Parquet 檔，想用 SQL 互動式查詢但不想架伺服器。最簡單的選擇？" data-en="Q2: You have a 30 GB Parquet file and want interactive SQL without setting up a server. Easiest choice?">Q2: 30 GB Parquet 想用 SQL 查詢、又不想架伺服器，最簡單的選擇？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) PostgreSQL — 先 import 進去" data-en="(A) PostgreSQL — import everything first">(A) PostgreSQL — 先 import 進去</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) SQLite — 把 Parquet 轉成 .db" data-en="(B) SQLite — convert Parquet to .db">(B) SQLite — 把 Parquet 轉成 .db</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) DuckDB — 直接 SELECT FROM 'x.parquet'" data-en="(C) DuckDB — directly SELECT FROM 'x.parquet'">(C) DuckDB — 直接 SELECT FROM 'x.parquet'</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 用 pandas 全部讀進記憶體" data-en="(D) Load fully into pandas">(D) 用 pandas 全部讀進記憶體</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>DuckDB 1.0 (2024-06) 的殺手特性就是這個：<strong>不用 import、直接對 Parquet 跑 SQL</strong>。<code>SELECT * FROM 'data/big.parquet' WHERE ...</code> 會利用 Parquet 的 columnar + row-group statistics 做 predicate pushdown，只掃需要的列群、只讀需要的欄。30 GB 在 16 GB RAM 筆電上完全 OK。(A) 要先 ETL 整個檔；(B) SQLite 不支援直接讀 Parquet；(D) 會 OOM。</span>
+<span data-lang="en"><strong>Explanation:</strong> DuckDB 1.0 (Jun 2024)'s killer feature is exactly this — <strong>SQL over Parquet without import</strong>. <code>SELECT * FROM 'data/big.parquet' WHERE ...</code> uses Parquet's columnar + row-group statistics for predicate pushdown, scanning only the row groups and columns it needs. 30 GB on a 16 GB laptop runs fine. (A) requires full ETL; (B) SQLite can't read Parquet directly; (D) OOM.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 要抓「人類所有 protein_coding 基因的座標 + GO term」最 idiomatic 的工具？" data-en="Q3: Most idiomatic way to fetch 'all human protein_coding genes + GO terms'?">Q3: 抓「人類所有 protein_coding 基因座標 + GO」最 idiomatic 的工具？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) UCSC Table Browser 手動匯出" data-en="(A) Manually export from UCSC Table Browser">(A) UCSC Table Browser 手動匯出</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) biomaRt::getBM() 一行抓 Ensembl" data-en="(B) biomaRt::getBM() — one call to Ensembl">(B) biomaRt::getBM() 一行抓 Ensembl</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 從 NCBI FTP 下整個 GFF + GO 自己 parse" data-en="(C) Download GFF + GO from NCBI FTP and parse yourself">(C) 從 NCBI FTP 下整個 GFF + GO 自己 parse</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 在 ChatGPT 問「給我所有人類基因」" data-en="(D) Ask ChatGPT for all human genes">(D) 在 ChatGPT 問「給我所有人類基因」</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) biomaRt 直接對 Ensembl 的 BioMart REST 端點呼叫，<strong>一個 <code>getBM()</code> 就能同時拿到座標、biotype、GO term、同源基因、disease association</strong>——這正是它存在的理由。(A) 手動點擊不可重現；(C) 完全可行但要寫 50 行 parser；(D) LLM 不該用來查正式生物資料 (會幻覺基因名與座標)。biomaRt 是 Bioconductor 的招牌套件之一。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B) biomaRt calls Ensembl's BioMart REST endpoint — <strong>a single <code>getBM()</code> retrieves coordinates, biotype, GO terms, orthologues, disease associations</strong>. That's why it exists. (A) manual clicking isn't reproducible; (C) doable but 50 lines of parser; (D) LLMs hallucinate gene names and coordinates and should never be used as a primary biological source. biomaRt is a flagship Bioconductor package.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="data-cleaning.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="D2 資料清理與整理" data-en="D2 Data Cleaning">D2 資料清理與整理</span></a>
+<a href="eda.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="D4 探索性資料分析" data-en="D4 Exploratory Data Analysis">D4 探索性資料分析</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script></body></html>

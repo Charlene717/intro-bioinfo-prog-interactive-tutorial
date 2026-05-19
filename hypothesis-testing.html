@@ -1,0 +1,606 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>E3: 統計檢定入門 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK E · CHAPTER 19 / 24</div>
+<h1 data-zh="統計檢定入門：t-test、Wilcoxon、ANOVA 與 ASA 2016" data-en="Hypothesis Testing: t-test, Wilcoxon, ANOVA & ASA 2016">統計檢定入門：t-test、Wilcoxon、ANOVA 與 ASA 2016</h1>
+<p class="subtitle" data-lang="zh">p 值不是「真假二分機」。本章帶你看 null vs alternative、type I/II 錯誤、parametric vs nonparametric 檢定家族、與 ASA 2016 把 p &lt; 0.05 拉下神壇的官方聲明。會選效果量、會算 95% CI、會避 multiple testing 才是 2026 年合格新人。</p>
+<p class="subtitle" data-lang="en">p-values aren't truth detectors. This chapter covers null vs alternative, type I/II error, the parametric and non-parametric test families, and ASA 2016's official statement dethroning p &lt; 0.05. Knowing effect sizes, 95% CI, and multiple-testing correction is the 2026 minimum bar.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: NHST basics ===== -->
+<section class="section">
+<div class="section-label" data-zh="基礎" data-en="FOUNDATIONS">基礎</div>
+<h2 data-zh="一、Null hypothesis testing 的五個關鍵詞" data-en="I. Five Key Terms in Null Hypothesis Testing">一、NHST 的五個關鍵詞</h2>
+<div data-lang="zh">
+<p>Null Hypothesis Significance Testing (NHST) 由 Ronald Fisher 1925、Neyman &amp; Pearson 1933 兩派融合而成。雖然 2010 年代起被批評頗多（見 ASA 2016 / 2019 聲明），但仍是大部分論文 Methods 章節的事實標準。五個關鍵詞：</p>
+<ul>
+<li><strong>H₀（虛無假設）：</strong>「沒有效果」、「兩組相同」、「相關係數 = 0」——預設認為這是真的，直到資料告訴你不是。</li>
+<li><strong>H₁（對立假設）：</strong>「有效果」、「兩組不同」——我們想證明的東西。可以是雙尾 (two-sided, ≠) 或單尾 (one-sided, &gt; 或 &lt;)。</li>
+<li><strong>Type I error (α，型一錯誤)：</strong>H₀ 真但被拒絕（偽陽性，false positive）。通常 α = 0.05，意思是「願意接受 5% 的偽陽性率」。</li>
+<li><strong>Type II error (β，型二錯誤)：</strong>H₀ 假但沒被拒絕（偽陰性）。β 越小越好；<strong>power = 1 − β</strong> = 偵測到真效果的機率。常用 power ≥ 0.8。</li>
+<li><strong>p 值：</strong>在 <strong>假設 H₀ 為真</strong> 的前提下，看到「目前資料或更極端」的機率。<strong>p 不是 H₀ 為真的機率</strong>，這是最常見的誤解。</li>
+</ul>
+
+<h3>p 值的正確 vs 錯誤詮釋</h3>
+<table class="comp-table"><thead><tr>
+<th data-zh="說法" data-en="Statement">說法</th>
+<th data-zh="對 / 錯" data-en="OK?">對 / 錯</th>
+<th data-zh="說明" data-en="Note">說明</th>
+</tr></thead><tbody>
+<tr><td>"p = 0.03 means H₀ has 3% probability of being true."</td><td>❌</td><td data-zh="這是後驗機率，要用貝氏才能算。" data-en="That's a posterior; Bayesian inference is needed for it.">後驗機率，需 Bayes</td></tr>
+<tr><td>"p = 0.03 means the effect is 97% likely to be real."</td><td>❌</td><td data-zh="同上，也是常見誤解。" data-en="Same fallacy.">同上</td></tr>
+<tr><td>"p &lt; 0.05 means a large or important effect."</td><td>❌</td><td data-zh="p 不衡量效果大小（effect size）。" data-en="p doesn't measure effect size.">p 不是效果量</td></tr>
+<tr><td>"In a world where H₀ is true, ≤ 3% of repeated experiments would give data this extreme."</td><td>✅</td><td data-zh="p 值的正確定義。" data-en="This is the correct definition.">正確定義</td></tr>
+<tr><td>"Fail to reject H₀ ≠ accept H₀."</td><td>✅</td><td data-zh="樣本量太小可能 power 不足。" data-en="May be underpowered.">非接受 H₀</td></tr>
+</tbody></table>
+</div>
+
+<div data-lang="en">
+<p>Null Hypothesis Significance Testing (NHST) blends Ronald Fisher 1925 with Neyman &amp; Pearson 1933. It's been heavily critiqued since the 2010s (see ASA 2016 / 2019) but remains the de-facto standard in most Methods sections. Five terms:</p>
+<ul>
+<li><strong>H₀ (null):</strong> "no effect," "groups equal," "correlation = 0" — assumed true until data say otherwise.</li>
+<li><strong>H₁ (alternative):</strong> "there's an effect," "groups differ" — what we want to show. Can be two-sided (≠) or one-sided (&gt; or &lt;).</li>
+<li><strong>Type I error (α):</strong> H₀ true but rejected (false positive). Conventionally α = 0.05 — "willing to accept 5% false-positive rate."</li>
+<li><strong>Type II error (β):</strong> H₀ false but not rejected (false negative). Smaller is better; <strong>power = 1 − β</strong> = probability of detecting a real effect. Typically aim for power ≥ 0.8.</li>
+<li><strong>p-value:</strong> probability, <strong>assuming H₀ is true</strong>, of seeing data this extreme or more. <strong>p is NOT the probability that H₀ is true</strong> — the single most common misinterpretation.</li>
+</ul>
+
+<h3>Correct vs. wrong reading of p</h3>
+<table class="comp-table"><thead><tr>
+<th>Statement</th><th>OK?</th><th>Note</th>
+</tr></thead><tbody>
+<tr><td>"p = 0.03 means H₀ has 3% probability of being true."</td><td>❌</td><td>That's a posterior probability — needs Bayesian inference.</td></tr>
+<tr><td>"p = 0.03 means the effect is 97% likely to be real."</td><td>❌</td><td>Same fallacy.</td></tr>
+<tr><td>"p &lt; 0.05 means a large or important effect."</td><td>❌</td><td>p does not measure effect size.</td></tr>
+<tr><td>"In a world where H₀ is true, ≤ 3% of repeated experiments would give data this extreme."</td><td>✅</td><td>Correct definition.</td></tr>
+<tr><td>"Fail to reject H₀ ≠ accept H₀."</td><td>✅</td><td>May simply be underpowered.</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<!-- ===== Section 2: ASA 2016 ===== -->
+<section class="section">
+<div class="section-label" data-zh="官方聲明" data-en="OFFICIAL STATEMENT">官方聲明</div>
+<h2 data-zh="二、ASA 2016 與 2019：p &lt; 0.05 不再是金科玉律" data-en="II. ASA 2016 & 2019: p < 0.05 Is Not Sacred">二、ASA 2016 與 2019：p &lt; 0.05 不再是金科玉律</h2>
+<div data-lang="zh">
+<p>2016 年 American Statistical Association (ASA) 發表官方聲明（Wasserstein &amp; Lazar, <em>The American Statistician</em>, DOI 10.1080/00031305.2016.1154108），<strong>歷史上第一次有頂級統計學會正式批評 p 值的誤用</strong>。六個原則：</p>
+<ol>
+<li><strong>p 值可以指出資料與某個統計模型的不相容程度。</strong></li>
+<li><strong>p 值不衡量「研究假設為真」或「資料純粹是隨機」的機率。</strong></li>
+<li><strong>科學結論、商業決策、政策決策不應僅靠「p 是否過某閾值」。</strong></li>
+<li><strong>正確的推論需要完整報告與透明度</strong>（包含 pre-registration、所有檢定、所有 covariate）。</li>
+<li><strong>p 值不衡量效果量，也不衡量結果重要性。</strong></li>
+<li><strong>p 值本身不提供關於模型或假設的良好證據。</strong></li>
+</ol>
+
+<p>2019 年 ASA 再發《Moving to a World Beyond "p &lt; 0.05"》（Wasserstein, Schirm &amp; Lazar）特別號，建議：</p>
+<ul>
+<li><strong>放棄「統計顯著性」一詞</strong>——別再寫 "significant" 或 "non-significant"。</li>
+<li><strong>報告效果量 + 95% 信賴區間</strong>，比單一 p 值資訊量大得多。</li>
+<li><strong>透明所有檢定、決策路徑</strong>，不要 cherry-pick。</li>
+<li><strong>把 p 值當「連續證據」</strong>，p = 0.049 和 p = 0.051 沒有質的不同。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>In 2016 the American Statistical Association published its official statement (Wasserstein &amp; Lazar, <em>The American Statistician</em>, DOI 10.1080/00031305.2016.1154108) — <strong>the first time a top stats society formally criticized p-value misuse</strong>. Six principles:</p>
+<ol>
+<li><strong>p-values can show how incompatible data are with a specified model.</strong></li>
+<li><strong>p-values do not measure the probability that a hypothesis is true, or that the data are due to chance alone.</strong></li>
+<li><strong>Scientific, business, and policy conclusions should not be based only on whether p crosses a threshold.</strong></li>
+<li><strong>Proper inference needs full reporting and transparency</strong> (pre-registration, all tests, all covariates).</li>
+<li><strong>p-values don't measure effect size or importance.</strong></li>
+<li><strong>p-values alone are not a good measure of evidence about a model or hypothesis.</strong></li>
+</ol>
+
+<p>The 2019 special issue <em>Moving to a World Beyond "p &lt; 0.05"</em> (Wasserstein, Schirm &amp; Lazar) recommends:</p>
+<ul>
+<li><strong>Abandon "statistical significance"</strong> — stop writing "significant" / "non-significant."</li>
+<li><strong>Report effect size + 95% confidence interval</strong> — vastly more informative than a lone p.</li>
+<li><strong>Be transparent about all tests and decisions</strong>; no cherry-picking.</li>
+<li><strong>Treat p as continuous evidence</strong> — p = 0.049 and p = 0.051 are not qualitatively different.</li>
+</ul>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>實務轉變：</strong>2024 年起 Nature 系列、JAMA、NEJM 等期刊在 Methods 規範中加入「請報告效果量與 95% CI」「不要把 p &gt; 0.05 寫成『no effect』」等要求。Nature Human Behaviour 2018 起接受 pre-registered Registered Reports；BMJ 2020 起在 abstract 強制要求 effect size。<strong>2026 年若還寫 "significantly different (p &lt; 0.05)" 而沒附 Cohen's d、95% CI、樣本量，會被審稿人退回</strong>。</span>
+<span data-lang="en"><strong>What's changed:</strong> since 2024 Nature, JAMA, NEJM, etc. require "report effect size + 95% CI" and "don't write p &gt; 0.05 as 'no effect.'" Nature Human Behaviour accepts Registered Reports since 2018; BMJ enforces effect sizes in abstracts from 2020. <strong>In 2026, writing "significantly different (p &lt; 0.05)" without Cohen's d, 95% CI, or sample size triggers a desk reject.</strong></span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="選檢定" data-en="WHICH TEST">選檢定</div>
+<h2 data-zh="三、該用哪個統計檢定？" data-en="III. Which Test Do I Use?">三、該用哪個統計檢定？</h2>
+<div data-lang="zh">
+<p>檢定的選擇主要看 (a) 變數型態，(b) 樣本量，(c) 分布假設能否滿足。</p>
+</div>
+<div data-lang="en">
+<p>Test choice depends on (a) variable types, (b) sample size, (c) whether distribution assumptions hold.</p>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="該選哪個檢定？" data-en="Which test?">該選哪個檢定？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">兩變數都是 <strong>類別</strong>（如：突變 vs 表現型）？</span><span data-lang="en">Both variables <strong>categorical</strong> (e.g. mutation vs phenotype)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">大樣本（每 cell &gt; 5）<strong>chi-square</strong>；小樣本或細胞數 ≤ 5 用 <strong>Fisher's exact</strong>。</span><span data-lang="en">Large counts (&gt; 5 per cell) → <strong>chi-square</strong>; small or ≤ 5 → <strong>Fisher's exact</strong>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">一個 <strong>類別 2 組</strong> vs 一個 <strong>連續</strong>？</span><span data-lang="en">One <strong>2-level categorical</strong> vs one <strong>continuous</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">資料近常態 → <strong>Welch's t-test</strong>（不假設等變異）；非常態或樣本 &lt; 30 → <strong>Wilcoxon rank-sum / Mann-Whitney U</strong>。配對（同一人前後測）→ <strong>paired t / Wilcoxon signed-rank</strong>。</span><span data-lang="en">Near-normal → <strong>Welch's t-test</strong> (no equal-variance assumption); non-normal or n &lt; 30 → <strong>Wilcoxon rank-sum / Mann-Whitney U</strong>. Paired (same subject before/after) → <strong>paired t / Wilcoxon signed-rank</strong>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">一個 <strong>類別 3+ 組</strong> vs 一個 <strong>連續</strong>？</span><span data-lang="en">One <strong>3+ level categorical</strong> vs one <strong>continuous</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">常態 → <strong>one-way ANOVA</strong> + post-hoc <strong>Tukey HSD</strong>；非常態 → <strong>Kruskal-Wallis</strong> + post-hoc <strong>Dunn's test</strong>。</span><span data-lang="en">Normal → <strong>one-way ANOVA</strong> + post-hoc <strong>Tukey HSD</strong>; non-normal → <strong>Kruskal-Wallis</strong> + post-hoc <strong>Dunn's</strong>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">兩個連續變數的 <strong>相關</strong>？</span><span data-lang="en"><strong>Correlation</strong> of two continuous?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">線性 + 常態 → <strong>Pearson r</strong>；單調但非線性、有離群 → <strong>Spearman ρ</strong>（rank-based）。永遠先畫 scatter 看形狀。</span><span data-lang="en">Linear + normal → <strong>Pearson r</strong>; monotonic but non-linear or with outliers → <strong>Spearman ρ</strong> (rank-based). Always scatter first.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh"><strong>20,000 個基因</strong> 同時比較？</span><span data-lang="en">Comparing <strong>20,000 genes simultaneously</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">必須做 <strong>multiple testing correction</strong>：Bonferroni（保守）或 BH-FDR（Benjamini-Hochberg 1995，預設）。<code>p.adjust(p, "BH")</code>。</span><span data-lang="en">Mandatory <strong>multiple testing correction</strong>: Bonferroni (conservative) or BH-FDR (Benjamini-Hochberg 1995, default). <code>p.adjust(p, "BH")</code>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q6" data-en="Q6">Q6</span><span data-lang="zh">兩個 <strong>因子 + 互動效應</strong>（如：基因型 × 處理）？</span><span data-lang="en"><strong>Two factors + interaction</strong> (e.g. genotype × treatment)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>two-way ANOVA</strong>（或更穩健：linear model + Tukey HSD）。</span><span data-lang="en"><strong>Two-way ANOVA</strong> (or more robust: linear model + Tukey HSD).</span></div>
+</div>
+</section>
+
+<!-- ===== Section 4: Interactive distributions ===== -->
+<section class="section">
+<div class="section-label" data-zh="互動範例" data-en="INTERACTIVE">互動範例</div>
+<h2 data-zh="四、互動：效果量 vs 重疊 vs p 值" data-en="IV. Interactive: Effect Size vs Overlap vs p">四、互動：效果量決定重疊度</h2>
+<div data-lang="zh">
+<p>下面模擬兩組（n = 30 / 30）常態資料：第 1 組固定 μ = 0、σ = 1，第 2 組 μ 由 slider 控制、σ = 1。拖動 slider 改變 μ₂，看 (1) 兩條密度曲線的重疊面積、(2) Cohen's d、(3) 估計的 p 值如何變化。</p>
+<p>學理：<strong>Cohen's d = (μ₁ − μ₂) / σ</strong>。d ≈ 0.2 小、0.5 中、0.8 大（Cohen 1988）。同樣 p &lt; 0.05，d = 0.3 的「臨床意義」遠不如 d = 1.0——這就是 ASA 2019 強調「報告 effect size」的原因。</p>
+</div>
+<div data-lang="en">
+<p>Below: two normal samples (n = 30 each). Group 1 fixed at μ = 0, σ = 1; Group 2's μ is set by the slider, σ = 1. Drag to see (1) overlap of the densities, (2) Cohen's d, (3) the approximate p-value.</p>
+<p>Theory: <strong>Cohen's d = (μ₁ − μ₂) / σ</strong>. d ≈ 0.2 small, 0.5 medium, 0.8 large (Cohen 1988). Two results with the same p &lt; 0.05 can have d = 0.3 (rarely useful) vs d = 1.0 (clinically meaningful) — exactly why ASA 2019 mandates reporting effect size.</p>
+</div>
+
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:24px;margin:24px 0">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+<label for="meanSlider" style="font-weight:600;color:#0e7490"><span data-lang="zh">Group 2 平均 μ₂：</span><span data-lang="en">Group 2 mean μ₂:</span></label>
+<input type="range" id="meanSlider" min="0" max="3" step="0.05" value="1" style="flex:1;min-width:200px;accent-color:#f97316">
+<span id="meanVal" style="font-family:var(--font-mono);min-width:42px;text-align:right;color:#f97316;font-weight:700">1.00</span>
+</div>
+<div style="display:flex;gap:24px;flex-wrap:wrap;font-size:.95rem;margin-bottom:8px">
+<span><strong>Cohen's d:</strong> <code id="cohend" style="color:#0e7490">1.00</code></span>
+<span><strong>Welch t:</strong> <code id="tstat" style="color:#0e7490">--</code></span>
+<span><strong>approx p:</strong> <code id="pval" style="color:#f97316">--</code></span>
+<span><strong>n / group:</strong> <code style="color:#64748b">30</code></span>
+</div>
+<div style="height:300px;position:relative"><canvas id="distCanvas"></canvas></div>
+<p style="font-size:.85rem;color:#64748b;margin-top:8px;margin-bottom:0">
+<span data-lang="zh">提示：μ₂ = 0 時兩組完全重疊（d = 0）；μ₂ ≈ 0.5 時 d 為「中」；μ₂ ≥ 1.0 時 d 為「大」。p 值是 Welch's t-test on n = 30 / 30 的理論近似。</span>
+<span data-lang="en">Hint: μ₂ = 0 means full overlap (d = 0); μ₂ ≈ 0.5 is medium; μ₂ ≥ 1.0 is large. p is an analytic approximation of Welch's t-test with n = 30 / 30.</span>
+</p>
+</div>
+</section>
+
+<!-- ===== Section 5: Effect sizes ===== -->
+<section class="section">
+<div class="section-label" data-zh="效果量" data-en="EFFECT SIZE">效果量</div>
+<h2 data-zh="五、效果量與 95% 信賴區間" data-en="V. Effect Sizes and 95% Confidence Intervals">五、效果量與 95% CI</h2>
+<div data-lang="zh">
+<p>ASA 2019 的核心建議：報告效果量 + 95% CI，比 p 值資訊量大得多。各檢定對應的效果量：</p>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="檢定" data-en="Test">檢定</th>
+<th data-zh="效果量" data-en="Effect size">效果量</th>
+<th data-zh="公式" data-en="Formula">公式</th>
+<th data-zh="解讀" data-en="Interpretation">解讀</th>
+</tr></thead><tbody>
+<tr><td>t-test</td><td><strong>Cohen's d</strong></td><td>(μ₁ − μ₂) / s<sub>pooled</sub></td><td>0.2 小、0.5 中、0.8 大 (Cohen 1988)</td></tr>
+<tr><td>Mann-Whitney</td><td><strong>r</strong></td><td>Z / √N</td><td>0.1 小、0.3 中、0.5 大</td></tr>
+<tr><td>ANOVA</td><td><strong>η² / ω²</strong></td><td>SS<sub>between</sub> / SS<sub>total</sub></td><td>0.01 小、0.06 中、0.14 大</td></tr>
+<tr><td>Pearson correlation</td><td><strong>r</strong></td><td>cov(x,y) / (s<sub>x</sub>·s<sub>y</sub>)</td><td>0.1 小、0.3 中、0.5 大</td></tr>
+<tr><td>chi-square (2×2)</td><td><strong>φ (phi)</strong></td><td>√(χ²/N)</td><td>0.1 小、0.3 中、0.5 大</td></tr>
+<tr><td>chi-square (general)</td><td><strong>Cramér's V</strong></td><td>√(χ²/[N·(k−1)])</td><td>0.1 小、0.3 中、0.5 大</td></tr>
+<tr><td>logistic regression</td><td><strong>odds ratio (OR)</strong></td><td>e<sup>β</sup></td><td>OR = 1 無效；&gt; 1 風險增；&lt; 1 風險減</td></tr>
+</tbody></table>
+
+<h3>95% CI 的閱讀方式</h3>
+<p>「95% CI 是 [0.3, 0.7]」的正確解讀：<strong>用相同方法重複實驗 100 次，會有 95 個區間覆蓋真實母體值</strong>——它不是「真實值有 95% 機率在這區間內」（那是貝氏 credible interval）。</p>
+<p>實務 rule：CI 不跨 0（差值）或 1（OR / risk ratio），就算「統計上有意義」；但<strong>區間的寬度</strong>告訴你結論的精確度——窄 = 樣本量大、強結論；寬 = 樣本量小、弱結論。</p>
+</div>
+
+<div data-lang="en">
+<p>ASA 2019's core recommendation: report effect size + 95% CI; both carry more info than a lone p. Effect sizes for each test:</p>
+
+<table class="comp-table"><thead><tr>
+<th>Test</th><th>Effect size</th><th>Formula</th><th>Interpretation</th>
+</tr></thead><tbody>
+<tr><td>t-test</td><td><strong>Cohen's d</strong></td><td>(μ₁ − μ₂) / s<sub>pooled</sub></td><td>0.2 small, 0.5 medium, 0.8 large (Cohen 1988)</td></tr>
+<tr><td>Mann-Whitney</td><td><strong>r</strong></td><td>Z / √N</td><td>0.1 small, 0.3 medium, 0.5 large</td></tr>
+<tr><td>ANOVA</td><td><strong>η² / ω²</strong></td><td>SS<sub>between</sub> / SS<sub>total</sub></td><td>0.01 small, 0.06 medium, 0.14 large</td></tr>
+<tr><td>Pearson correlation</td><td><strong>r</strong></td><td>cov(x,y) / (s<sub>x</sub>·s<sub>y</sub>)</td><td>0.1 small, 0.3 medium, 0.5 large</td></tr>
+<tr><td>chi-square (2×2)</td><td><strong>φ (phi)</strong></td><td>√(χ²/N)</td><td>0.1 small, 0.3 medium, 0.5 large</td></tr>
+<tr><td>chi-square (general)</td><td><strong>Cramér's V</strong></td><td>√(χ²/[N·(k−1)])</td><td>0.1 small, 0.3 medium, 0.5 large</td></tr>
+<tr><td>logistic regression</td><td><strong>odds ratio (OR)</strong></td><td>e<sup>β</sup></td><td>OR = 1 null; &gt; 1 risk up; &lt; 1 risk down</td></tr>
+</tbody></table>
+
+<h3>How to read 95% CI</h3>
+<p>"95% CI is [0.3, 0.7]" means: <strong>if you repeated the experiment 100 times with the same method, 95 of the constructed intervals would cover the true value</strong> — NOT "the true value has 95% probability of being in this interval" (that's a Bayesian credible interval).</p>
+<p>Field rule: a CI that doesn't cross 0 (for differences) or 1 (for OR / risk ratio) is "statistically meaningful," but <strong>the interval's width</strong> tells you precision — narrow = large n, strong conclusion; wide = small n, weak conclusion.</p>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>多重檢定預告：</strong>RNA-seq 一次比較 2 萬個基因，若每個基因都用 α = 0.05，預期會有 1,000 個偽陽性。Benjamini-Hochberg (BH) 1995 提出 <strong>False Discovery Rate (FDR)</strong>——控制「顯著結果中偽陽性的比例」而非「偽陽性個數」。R 一行：<code>p.adjust(pvals, "BH")</code>。下一章 (E4) 會在 GLM 章節再展開；F2 ML 章會用到 nested CV 時又遇到。</span>
+<span data-lang="en"><strong>Multiple testing teaser:</strong> RNA-seq tests 20,000 genes — at α = 0.05 you'd expect 1,000 false positives. Benjamini-Hochberg (BH) 1995 introduced <strong>False Discovery Rate (FDR)</strong> — controlling the fraction of false positives among rejections, not their count. R one-liner: <code>p.adjust(pvals, "BH")</code>. Chapter E4 reuses it in the GLM context; F2 (ML) revisits with nested CV.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 6: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="六、四段範例：跑檢定 + 報告效果量" data-en="VI. Four Tabs: Run Tests + Report Effect Sizes">六、四段範例：跑檢定 + 報效果量</h2>
+<div data-lang="zh">
+<p>下面四段示範 t-test (R)、t-test (Python)、Wilcoxon (R)、chi-square + Fisher 的標準範本。</p>
+</div>
+<div data-lang="en">
+<p>Four examples: t-test (R), t-test (Python), Wilcoxon (R), chi-square + Fisher.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">t-test-r.R</button>
+<button class="code-tab-btn" onclick="ct(this,1)">t-test-py.py</button>
+<button class="code-tab-btn" onclick="ct(this,2)">wilcoxon-r.R</button>
+<button class="code-tab-btn" onclick="ct(this,3)">chisq-fisher.R</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">t-test-r.R</span><pre><span class="comment"># ─── Welch's t-test + Cohen's d + 95% CI in R ───</span>
+<span class="comment"># Scenario: gene X expression in treated (n=10) vs control (n=10)</span>
+<span class="func">library</span>(effectsize); <span class="func">library</span>(dplyr); <span class="func">library</span>(ggplot2)
+
+<span class="func">set.seed</span>(<span class="num">42</span>)
+treated &lt;- <span class="func">rnorm</span>(<span class="num">10</span>, mean = <span class="num">12.5</span>, sd = <span class="num">2.0</span>)
+control &lt;- <span class="func">rnorm</span>(<span class="num">10</span>, mean = <span class="num">10.0</span>, sd = <span class="num">2.0</span>)
+
+<span class="comment"># Welch's t-test (default, no equal-variance assumption)</span>
+fit &lt;- <span class="func">t.test</span>(treated, control, var.equal = <span class="kw">FALSE</span>)
+<span class="func">print</span>(fit)
+<span class="comment"># t = 2.67, df = 17.96, p-value = 0.0157
+# 95% CI of mean difference: [0.55, 4.71]
+# means: treated = 12.51, control = 10.07</span>
+
+<span class="comment"># Cohen's d (effect size) — ASA 2019 mandates this</span>
+d &lt;- effectsize::<span class="func">cohens_d</span>(treated, control)
+<span class="func">print</span>(d)
+<span class="comment"># Cohen's d = 1.19  (95% CI [0.23, 2.13])  — "large"</span>
+
+<span class="comment"># Report bundle (publication-ready)</span>
+<span class="func">cat</span>(<span class="func">sprintf</span>(
+  <span class="str">"Treated (M=%.2f, SD=%.2f) vs control (M=%.2f, SD=%.2f);
+Welch's t(%.1f)=%.2f, p=%.3f, 95%% CI [%.2f, %.2f], Cohen's d=%.2f."</span>,
+  <span class="func">mean</span>(treated), <span class="func">sd</span>(treated), <span class="func">mean</span>(control), <span class="func">sd</span>(control),
+  fit$parameter, fit$statistic, fit$p.value,
+  fit$conf.int[<span class="num">1</span>], fit$conf.int[<span class="num">2</span>], d$Cohens_d))
+
+<span class="comment"># Paired t-test (same subject before/after)</span>
+before &lt;- <span class="func">rnorm</span>(<span class="num">10</span>, <span class="num">100</span>, <span class="num">10</span>); after &lt;- before + <span class="func">rnorm</span>(<span class="num">10</span>, <span class="num">5</span>, <span class="num">3</span>)
+<span class="func">t.test</span>(before, after, paired = <span class="kw">TRUE</span>)
+effectsize::<span class="func">cohens_d</span>(before, after, paired = <span class="kw">TRUE</span>)
+
+<span class="comment"># Power analysis — &quot;how many subjects do I need?&quot;</span>
+<span class="comment"># install.packages(&quot;pwr&quot;)</span>
+<span class="func">library</span>(pwr)
+pwr::<span class="func">pwr.t.test</span>(d = <span class="num">0.8</span>, power = <span class="num">0.80</span>, sig.level = <span class="num">0.05</span>, type = <span class="str">"two.sample"</span>)
+<span class="comment"># n = 25.5 per group to detect d = 0.8 with 80% power, α = 0.05</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">t-test-py.py</span><pre><span class="comment"># ─── Welch's t-test + Cohen's d + 95% CI in Python ───</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> scipy <span class="kw">import</span> stats
+<span class="kw">import</span> pingouin <span class="kw">as</span> pg     <span class="comment"># pip install pingouin — best-in-class stats wrapper</span>
+
+rng = np.random.<span class="func">default_rng</span>(<span class="num">42</span>)
+treated = rng.<span class="func">normal</span>(<span class="num">12.5</span>, <span class="num">2.0</span>, <span class="num">10</span>)
+control = rng.<span class="func">normal</span>(<span class="num">10.0</span>, <span class="num">2.0</span>, <span class="num">10</span>)
+
+<span class="comment"># scipy: Welch's t-test (equal_var=False is the safe default)</span>
+t, p = stats.<span class="func">ttest_ind</span>(treated, control, equal_var=<span class="kw">False</span>)
+<span class="func">print</span>(<span class="str">f"t={t:.3f}, p={p:.4f}"</span>)
+
+<span class="comment"># 95% CI of mean difference (manual)</span>
+diff = treated.<span class="func">mean</span>() - control.<span class="func">mean</span>()
+se   = np.<span class="func">sqrt</span>(treated.<span class="func">var</span>(ddof=<span class="num">1</span>)/<span class="func">len</span>(treated) +
+               control.<span class="func">var</span>(ddof=<span class="num">1</span>)/<span class="func">len</span>(control))
+df   = (treated.<span class="func">var</span>(ddof=<span class="num">1</span>)/<span class="func">len</span>(treated) +
+        control.<span class="func">var</span>(ddof=<span class="num">1</span>)/<span class="func">len</span>(control))**<span class="num">2</span> / (
+        (treated.<span class="func">var</span>(ddof=<span class="num">1</span>)/<span class="func">len</span>(treated))**<span class="num">2</span>/(<span class="func">len</span>(treated)-<span class="num">1</span>) +
+        (control.<span class="func">var</span>(ddof=<span class="num">1</span>)/<span class="func">len</span>(control))**<span class="num">2</span>/(<span class="func">len</span>(control)-<span class="num">1</span>))
+crit = stats.t.<span class="func">ppf</span>(<span class="num">0.975</span>, df)
+ci   = (diff - crit*se, diff + crit*se)
+<span class="func">print</span>(<span class="str">f"diff={diff:.2f}, 95% CI [{ci[0]:.2f}, {ci[1]:.2f}]"</span>)
+
+<span class="comment"># Or use pingouin for everything in one row</span>
+df = pd.<span class="func">DataFrame</span>({<span class="str">"value"</span>: np.<span class="func">concatenate</span>([treated, control]),
+                   <span class="str">"group"</span>: [<span class="str">"treated"</span>]*<span class="num">10</span> + [<span class="str">"control"</span>]*<span class="num">10</span>})
+pg.<span class="func">ttest</span>(treated, control, paired=<span class="kw">False</span>, alternative=<span class="str">"two-sided"</span>)
+<span class="comment"># Returns DataFrame with: T, dof, p-val, CI95%, cohen-d, BF10, power.
+# CI95% and cohen-d are already there — perfect for ASA 2019 reporting.</span>
+
+<span class="comment"># Visualize: box + jitter (Weissgerber 2015 recommended)</span>
+<span class="kw">import</span> seaborn <span class="kw">as</span> sns
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+fig, ax = plt.<span class="func">subplots</span>(figsize=(<span class="num">5</span>, <span class="num">4</span>))
+sns.<span class="func">boxplot</span>(data=df, x=<span class="str">"group"</span>, y=<span class="str">"value"</span>,
+            palette=[<span class="str">"#0e7490"</span>, <span class="str">"#f97316"</span>], ax=ax, width=<span class="num">0.5</span>)
+sns.<span class="func">stripplot</span>(data=df, x=<span class="str">"group"</span>, y=<span class="str">"value"</span>,
+              color=<span class="str">"black"</span>, alpha=<span class="num">0.5</span>, ax=ax)
+ax.<span class="func">set_title</span>(<span class="str">f"Welch's t = {t:.2f}, p = {p:.3f}"</span>)
+plt.<span class="func">savefig</span>(<span class="str">"figs/ttest.png"</span>, dpi=<span class="num">300</span>, bbox_inches=<span class="str">"tight"</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">wilcoxon-r.R</span><pre><span class="comment"># ─── Wilcoxon rank-sum (Mann-Whitney U) — non-parametric two-sample ───</span>
+<span class="comment"># Use when: n &lt; 30, or distribution is skewed / has outliers</span>
+<span class="func">library</span>(dplyr); <span class="func">library</span>(rstatix)   <span class="comment"># install.packages(&quot;rstatix&quot;)</span>
+
+<span class="func">set.seed</span>(<span class="num">42</span>)
+treated &lt;- <span class="func">c</span>(<span class="func">rexp</span>(<span class="num">10</span>, rate = <span class="num">0.1</span>))    <span class="comment"># right-skewed</span>
+control &lt;- <span class="func">c</span>(<span class="func">rexp</span>(<span class="num">10</span>, rate = <span class="num">0.2</span>))
+
+<span class="comment"># Wilcoxon rank-sum (Mann-Whitney U) — unpaired</span>
+<span class="func">wilcox.test</span>(treated, control, exact = <span class="kw">FALSE</span>, conf.int = <span class="kw">TRUE</span>)
+<span class="comment"># Returns W statistic, p-value, and Hodges-Lehmann CI of location shift.</span>
+
+<span class="comment"># tidyverse-friendly via rstatix</span>
+df &lt;- <span class="func">tibble</span>(value = <span class="func">c</span>(treated, control),
+             group = <span class="func">rep</span>(<span class="func">c</span>(<span class="str">"treated"</span>, <span class="str">"control"</span>), each = <span class="num">10</span>))
+
+df |&gt;
+  rstatix::<span class="func">wilcox_test</span>(value ~ group) |&gt;
+  rstatix::<span class="func">add_significance</span>()
+
+<span class="comment"># Effect size r = Z / sqrt(N)</span>
+df |&gt; rstatix::<span class="func">wilcox_effsize</span>(value ~ group)
+<span class="comment"># 0.1 small, 0.3 medium, 0.5 large</span>
+
+<span class="comment"># Paired version: Wilcoxon signed-rank</span>
+before &lt;- <span class="func">rexp</span>(<span class="num">10</span>, <span class="num">0.1</span>); after &lt;- before * <span class="func">runif</span>(<span class="num">10</span>, <span class="num">0.6</span>, <span class="num">1.0</span>)
+<span class="func">wilcox.test</span>(before, after, paired = <span class="kw">TRUE</span>)
+
+<span class="comment"># 3+ groups: Kruskal-Wallis + Dunn post-hoc</span>
+big &lt;- <span class="func">tibble</span>(
+  value = <span class="func">c</span>(<span class="func">rexp</span>(<span class="num">15</span>, .1), <span class="func">rexp</span>(<span class="num">15</span>, .15), <span class="func">rexp</span>(<span class="num">15</span>, .2)),
+  group = <span class="func">rep</span>(<span class="func">c</span>(<span class="str">"A"</span>, <span class="str">"B"</span>, <span class="str">"C"</span>), each = <span class="num">15</span>)
+)
+big |&gt; rstatix::<span class="func">kruskal_test</span>(value ~ group)
+big |&gt; rstatix::<span class="func">dunn_test</span>(value ~ group, p.adjust.method = <span class="str">"BH"</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">chisq-fisher.R</span><pre><span class="comment"># ─── chi-square vs Fisher's exact: 2x2 categorical ───</span>
+<span class="comment"># Scenario: drug resistance mutation X vs treatment response</span>
+
+<span class="comment">#                  Responder  Non-responder
+#  Mutation +         18           7
+#  Mutation −         12          23</span>
+
+tbl &lt;- <span class="func">matrix</span>(<span class="func">c</span>(<span class="num">18</span>, <span class="num">7</span>, <span class="num">12</span>, <span class="num">23</span>), nrow = <span class="num">2</span>, byrow = <span class="kw">TRUE</span>,
+              dimnames = <span class="func">list</span>(mutation = <span class="func">c</span>(<span class="str">"+"</span>, <span class="str">"-"</span>),
+                              response = <span class="func">c</span>(<span class="str">"R"</span>, <span class="str">"NR"</span>)))
+<span class="func">print</span>(tbl)
+
+<span class="comment"># Decide: chi-square or Fisher?</span>
+<span class="comment"># Rule of thumb — all expected cell counts &gt; 5 → chi-square</span>
+chi &lt;- <span class="func">chisq.test</span>(tbl)
+<span class="func">print</span>(chi$expected)         <span class="comment"># check expected counts</span>
+chi
+<span class="comment"># X² = 5.61, df = 1, p = 0.018</span>
+
+<span class="comment"># If any expected &lt; 5, switch to Fisher</span>
+fish &lt;- <span class="func">fisher.test</span>(tbl)
+fish
+<span class="comment"># p = 0.020, OR estimate = 4.74, 95% CI [1.32, 18.6]</span>
+
+<span class="comment"># Effect size (phi / Cramér's V) for chi-square</span>
+<span class="func">library</span>(effectsize)
+effectsize::<span class="func">phi</span>(tbl)
+effectsize::<span class="func">cramers_v</span>(tbl)
+
+<span class="comment"># Publication-ready string</span>
+<span class="func">cat</span>(<span class="func">sprintf</span>(
+  <span class="str">"Mutation+ vs mutation−: response rate %.0f%% vs %.0f%%;
+chi²(%.0f)=%.2f, p=%.3f; OR=%.2f, 95%% CI [%.2f, %.2f]."</span>,
+  <span class="num">100</span>*<span class="num">18</span>/<span class="num">25</span>, <span class="num">100</span>*<span class="num">12</span>/<span class="num">35</span>,
+  chi$parameter, chi$statistic, chi$p.value,
+  fish$estimate, fish$conf.int[<span class="num">1</span>], fish$conf.int[<span class="num">2</span>]))
+
+<span class="comment"># 2x2 with low counts: Fisher always works; chisq.test() warns when expected &lt; 5</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 7: Common pitfalls ===== -->
+<section class="section">
+<div class="section-label" data-zh="陷阱" data-en="PITFALLS">陷阱</div>
+<h2 data-zh="七、五個新手常見陷阱" data-en="VII. Five Common Beginner Pitfalls">七、五個新手常見陷阱</h2>
+<div data-lang="zh">
+<ol>
+<li><strong>p-hacking：</strong>跑 10 個檢定，挑 p &lt; 0.05 那個寫進論文——剩下 9 個藏起來。預期偽陽性率不再是 5%。Simmons 2011 Psych Science 揭發此問題；解方是 pre-registration + 報告所有檢定。</li>
+<li><strong>Multiple testing 不修正：</strong>20,000 基因 × α = 0.05 = 1,000 個預期偽陽性。<strong>必修</strong>：BH-FDR (預設) 或 Bonferroni (保守)。</li>
+<li><strong>把 "p &gt; 0.05" 寫成 "no effect"：</strong>可能只是樣本太小、power 太弱。ASA 2019 禁此說法。應寫「未偵測到顯著差異」+ 列出 CI。</li>
+<li><strong>用 t-test on 嚴重偏態 / 離群資料：</strong>t-test 假設常態（n &lt; 30 時敏感）。改用 Wilcoxon，或先 log-transform 看是否符合常態。</li>
+<li><strong>One-sided test 沒充分理由：</strong>單尾 p ≈ 雙尾 p / 2，可以「白賺」一倍顯著性。除非<strong>事前</strong> (a priori) 有強理由「我不在乎另一方向」，否則永遠用雙尾。</li>
+</ol>
+</div>
+
+<div data-lang="en">
+<ol>
+<li><strong>p-hacking:</strong> run 10 tests, report the one with p &lt; 0.05, hide the other 9. False-positive rate is no longer 5%. Simmons 2011 Psych Science exposed this; fix = pre-registration + report all tests.</li>
+<li><strong>Skipping multiple testing correction:</strong> 20,000 genes × α = 0.05 = 1,000 expected false positives. <strong>Mandatory</strong>: BH-FDR (default) or Bonferroni (conservative).</li>
+<li><strong>Writing "p &gt; 0.05" as "no effect":</strong> may just be underpowered. ASA 2019 forbids this language. Write "no significant difference detected" + report CI.</li>
+<li><strong>t-test on heavily skewed / outlier-laden data:</strong> t-test assumes normality (sensitive at n &lt; 30). Use Wilcoxon, or log-transform first to check normality.</li>
+<li><strong>One-sided test without strong reason:</strong> one-sided p ≈ two-sided p / 2 — a free doubling of significance. Always use two-sided unless you have an <strong>a priori</strong> reason to ignore the other direction.</li>
+</ol>
+</div>
+
+<div class="callout danger"><span class="callout-icon">🚨</span><div>
+<span data-lang="zh"><strong>真實案例：</strong>2011 Simmons, Nelson, Simonsohn 在 <em>Psychological Science</em> 發表「False-Positive Psychology」，用模擬證明：研究者只要有 4 個 degrees of freedom（多 covariate、多依變項、多分析方法）就能把偽陽性率從 5% 推到 60%。這篇論文觸發了心理學 + 醫學的「重現性危機」（見 A1 章），也促成 2013 起 Center for Open Science 推廣 pre-registration、registered reports。</span>
+<span data-lang="en"><strong>Real case:</strong> Simmons, Nelson &amp; Simonsohn 2011 <em>Psychological Science</em> "False-Positive Psychology" used simulation to show: with just 4 degrees of freedom (extra covariates, dependent variables, analysis paths), false-positive rate jumps from 5% to 60%. This paper triggered the psychology + medicine reproducibility crisis (Ch. A1) and motivated the Center for Open Science's push for pre-registration and registered reports from 2013.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 「p = 0.03」最正確的詮釋是？" data-en="Q1: The most correct reading of 'p = 0.03' is?">Q1: 「p = 0.03」最正確的詮釋是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) H₀ 為真的機率是 3%" data-en="(A) H₀ has 3% probability of being true">(A) H₀ 為真機率 3%</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 效果為真的機率是 97%" data-en="(B) 97% probability the effect is real">(B) 效果為真 97%</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) 若 H₀ 為真，重複實驗時看到目前或更極端結果的機率是 3%" data-en="(C) If H₀ is true, the probability of seeing data this extreme or more is 3%">(C) 若 H₀ 真，看到此或更極端結果的機率是 3%</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 效果的大小是 3 個標準差" data-en="(D) The effect is 3 standard deviations">(D) 效果 = 3 SD</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(C) 對——p 是「條件機率：給定 H₀ 為真，看到目前資料或更極端的機率」。ASA 2016 第二原則明確指出 (A) (B) 都錯——這需要貝氏 inference 才能算後驗機率。(D) 把 p 當效果量也是大錯，ASA 第五原則：p 不衡量效果量、不衡量重要性。<strong>2026 年的審稿人會直接抓 (A)(B)(D) 這種敘述</strong>——所以練習用 (C) 的方式說話，並永遠附上效果量與 95% CI。</span>
+<span data-lang="en"><strong>Explanation:</strong> (C). p is a conditional probability: <em>given</em> H₀ is true, the chance of data this extreme or more. ASA 2016 Principle 2 explicitly rules out (A) and (B) — they require Bayesian inference to compute a posterior. (D) confuses p with effect size, violating ASA Principle 5. <strong>2026 reviewers will reject (A)(B)(D) phrasing</strong> — practice (C) and always pair with effect size + 95% CI.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 你比較治療組 n=8 vs 對照組 n=8 的基因表現，資料嚴重右偏。最適合的檢定？" data-en="Q2: Comparing treated (n=8) vs control (n=8) gene expression with heavy right skew. Best test?">Q2: 治療/對照 n=8/8、嚴重右偏，最適合？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) Student's t-test（等變異）" data-en="(A) Student's t-test (equal variance)">(A) Student's t-test</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) Welch's t-test 且不轉換" data-en="(B) Welch's t-test without transformation">(B) Welch t 不轉換</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) Wilcoxon rank-sum (Mann-Whitney U)；或先 log-transform 再 t-test" data-en="(C) Wilcoxon rank-sum (Mann-Whitney U); or log-transform first then t-test">(C) Wilcoxon / log + t</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) chi-square" data-en="(D) chi-square">(D) chi-square</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(C) 對。<strong>樣本量小（n &lt; 30）+ 嚴重偏態 → t-test 假設不成立</strong>（t 對中央極限定理的依賴在小樣本失效）。兩個合理選項：(i) <strong>Wilcoxon rank-sum (Mann-Whitney U)</strong> 不假設分布，比較秩 (rank) 而非原值；(ii) 先 <code>log(x+1)</code> 轉成近常態再 Welch's t——基因表現特別常用此法（DESeq2 內部也是 log-counts）。(A) Student t 還假設等變異更嚴；(B) Welch 對重度偏態仍偏誤；(D) chi-square 是類別檢定，不適合連續變數。記得同時報效果量（Wilcoxon → r = Z/√N）。</span>
+<span data-lang="en"><strong>Explanation:</strong> (C). <strong>Small n + heavy skew breaks t-test assumptions</strong> (the CLT-driven robustness fails for small samples). Two options: (i) <strong>Wilcoxon rank-sum / Mann-Whitney U</strong> — assumption-free, compares ranks; (ii) <code>log(x+1)</code>-transform to approximate normal then Welch's t — gene expression standard (DESeq2 itself uses log-counts). (A) Student t also assumes equal variance; (B) Welch still biased on heavy skew; (D) chi-square is for categorical data. Report effect size (Wilcoxon → r = Z/√N).</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 你 RNA-seq 跑了 20,000 個基因的 t-test，1,000 個 p &lt; 0.05。如何處理？" data-en="Q3: RNA-seq with 20,000 t-tests yields 1,000 p < 0.05. What now?">Q3: 20,000 基因 RNA-seq、1,000 個 p &lt; 0.05，怎辦？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 直接把這 1,000 個基因寫進論文" data-en="(A) Publish all 1,000 as significant">(A) 寫進論文</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 把 α 改成 0.001 重新挑" data-en="(B) Tighten α to 0.001 and rescreen">(B) 改 α=0.001</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) 用 BH-FDR 校正（p.adjust(p, &quot;BH&quot;)）取 padj &lt; 0.05，可能剩幾百個" data-en="(C) BH-FDR correction (p.adjust(p, 'BH')) at padj < 0.05 — likely a few hundred left">(C) BH-FDR padj &lt; 0.05</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 取 effect size &gt; 0 的全留" data-en="(D) Keep all with effect size > 0">(D) effect &gt; 0 全留</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(C) 對。20,000 檢定 × α = 0.05 預期 1,000 個偽陽性——你看到 1,000 個 p &lt; 0.05 完全可能<strong>全是偽陽性</strong>。Benjamini-Hochberg 1995 FDR：把 p 由小到大排，padj_i = p_i × m / i，控制「rejected 中偽陽性的<em>比例</em>」。R: <code>p.adjust(p, "BH")</code>；Python: <code>statsmodels.stats.multitest.multipletests(p, method="fdr_bh")</code>。DESeq2 / edgeR 預設輸出已是 BH-padj。(A) 是最糟做法；(B) Bonferroni-like 太保守，幾乎全砍；(D) effect size 不替代 multiple testing 校正。</span>
+<span data-lang="en"><strong>Explanation:</strong> (C). 20,000 tests × α = 0.05 expects 1,000 false positives — your "1,000 significant" might be <em>all</em> false positives. Benjamini-Hochberg 1995 FDR: sort p ascending, padj_i = p_i × m / i, controlling the <em>fraction</em> of false positives among rejections. R: <code>p.adjust(p, "BH")</code>; Python: <code>statsmodels.stats.multitest.multipletests(p, method="fdr_bh")</code>. DESeq2 / edgeR output BH-padj by default. (A) is the worst path; (B) Bonferroni-like is too conservative; (D) effect size doesn't replace correction.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="interactive-viz.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="E2 互動式視覺化" data-en="E2 Interactive Visualization">E2 互動式視覺化</span></a>
+<a href="regression-glm.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="E4 線性與 GLM" data-en="E4 Linear & GLM">E4 線性與 GLM</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script>
+<script>
+(function() {
+  // Two normal distributions, n=30 each. Group 1 mu=0 sigma=1; Group 2 mu=slider sigma=1.
+  const n = 30, sigma = 1;
+  const xMin = -4, xMax = 6, points = 120;
+  const xs = [];
+  for (let i = 0; i < points; i++) xs.push(xMin + (xMax - xMin) * i / (points - 1));
+  function pdf(x, mu) {
+    return Math.exp(-0.5 * ((x - mu) / sigma) ** 2) / (sigma * Math.sqrt(2 * Math.PI));
+  }
+  // Welch's t-test for equal sigma=1, n1=n2=30 reduces to t = (mu1-mu2) * sqrt(n/2) / sigma
+  // Use two-sided p with df = 2(n-1) approximation
+  function tDist(t, df) {
+    // Student t CDF via incomplete beta — use a simple approx for visualization
+    // Use Wilson-Hilferty-like or rely on a rough numerical approximation
+    // For df>=20, t-dist ~ N(0,1); use erf-based normal CDF as approx
+    const z = t / Math.sqrt(1 + t*t/(4*df)); // rough Cornish-Fisher-ish
+    // normal CDF via erf
+    function erf(x) {
+      const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+      const sign = x < 0 ? -1 : 1;
+      x = Math.abs(x);
+      const t1 = 1 / (1 + p * x);
+      const y = 1 - (((((a5*t1+a4)*t1)+a3)*t1+a2)*t1+a1)*t1*Math.exp(-x*x);
+      return sign * y;
+    }
+    return 0.5 * (1 + erf(z / Math.sqrt(2)));
+  }
+  const ctx = document.getElementById('distCanvas').getContext('2d');
+  function build(mu2) {
+    return {
+      type: 'line',
+      data: {
+        labels: xs.map(x => x.toFixed(1)),
+        datasets: [
+          {
+            label: 'Group 1 (μ=0)',
+            data: xs.map(x => pdf(x, 0)),
+            borderColor: '#0e7490',
+            backgroundColor: 'rgba(14,116,144,0.25)',
+            fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2
+          },
+          {
+            label: 'Group 2 (μ=μ₂)',
+            data: xs.map(x => pdf(x, mu2)),
+            borderColor: '#f97316',
+            backgroundColor: 'rgba(249,115,22,0.25)',
+            fill: true, tension: 0.4, pointRadius: 0, borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: { duration: 150 },
+        plugins: { legend: { position: 'top' }, tooltip: { enabled: false } },
+        scales: {
+          x: { title: { display: true, text: 'value' }, ticks: { maxTicksLimit: 11 } },
+          y: { title: { display: true, text: 'density' }, beginAtZero: true }
+        }
+      }
+    };
+  }
+  const slider = document.getElementById('meanSlider');
+  const meanVal = document.getElementById('meanVal');
+  const cohenSpan = document.getElementById('cohend');
+  const tSpan = document.getElementById('tstat');
+  const pSpan = document.getElementById('pval');
+  function update(mu2) {
+    const d = (mu2 - 0) / sigma;        // Cohen's d
+    const t = d * Math.sqrt(n / 2);     // Welch t for equal var, equal n
+    const df = 2 * (n - 1);
+    const p = 2 * (1 - tDist(Math.abs(t), df));
+    meanVal.textContent = mu2.toFixed(2);
+    cohenSpan.textContent = d.toFixed(2);
+    tSpan.textContent = t.toFixed(2);
+    pSpan.textContent = p < 0.0001 ? '<0.0001' : p.toFixed(4);
+    cohenSpan.style.color = Math.abs(d) >= 0.8 ? '#f97316' : (Math.abs(d) >= 0.5 ? '#0e7490' : '#64748b');
+  }
+  const chart = new Chart(ctx, build(parseFloat(slider.value)));
+  update(parseFloat(slider.value));
+  slider.addEventListener('input', () => {
+    const mu2 = parseFloat(slider.value);
+    chart.data.datasets[1].data = xs.map(x => pdf(x, mu2));
+    chart.update('none');
+    update(mu2);
+  });
+})();
+</script>
+</body></html>

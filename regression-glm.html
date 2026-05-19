@@ -1,0 +1,717 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>E4: 線性與廣義線性模型 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK E · CHAPTER 20 / 24</div>
+<h1 data-zh="線性與廣義線性模型：從 OLS 到 DESeq2 的 NB-GLM" data-en="Linear & Generalized Linear Models: From OLS to DESeq2's NB-GLM">線性與 GLM：從 OLS 到 DESeq2 的 NB-GLM</h1>
+<p class="subtitle" data-lang="zh">線性回歸 y = β₀ + β₁x + ε 是統計學的「字母表」。本章從 OLS 假設、殘差診斷，走到 GLM 的 link function 概念，再到生物資訊的兩個招牌：邏輯回歸（binary outcomes）與 DESeq2 / edgeR 的 negative-binomial GLM。最後談 lme4 mixed-effects 處理批次效應。</p>
+<p class="subtitle" data-lang="en">y = β₀ + β₁x + ε is the alphabet of statistics. This chapter covers OLS assumptions, residual diagnostics, the GLM link-function framework, and the two bioinformatics signature uses: logistic regression for binary outcomes, and DESeq2 / edgeR's negative-binomial GLM. Closes with lme4 mixed-effects for batch effects.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Linear regression ===== -->
+<section class="section">
+<div class="section-label" data-zh="起點" data-en="STARTING POINT">起點</div>
+<h2 data-zh="一、簡單線性回歸：y = β₀ + β₁·x + ε" data-en="I. Simple Linear Regression: y = β₀ + β₁·x + ε">一、簡單線性回歸</h2>
+<div data-lang="zh">
+<p>給一筆 (x, y) 資料，找一條直線使「所有點到直線的垂直距離平方和最小」——這就是 Ordinary Least Squares (OLS, 高斯-勒讓德 1805/1809)。模型形式：</p>
+<p style="text-align:center;font-family:var(--font-mono);background:#f8fafc;border-radius:8px;padding:12px"><strong>yᵢ = β₀ + β₁·xᵢ + εᵢ</strong>，&nbsp; εᵢ ~ Normal(0, σ²) i.i.d.</p>
+<ul>
+<li><strong>β₀（截距）：</strong>當 x = 0 時 y 的期望值。</li>
+<li><strong>β₁（斜率）：</strong>x 每增加 1 單位，y 平均改變多少。</li>
+<li><strong>εᵢ（殘差）：</strong>模型沒解釋的部分；假設為均值 0、變異 σ² 的常態。</li>
+<li><strong>R²：</strong>模型解釋的 y 變異比例，0-1。R² = 0.3 表示 x 解釋 30% 的 y 變異。</li>
+</ul>
+
+<h3>OLS 的四大假設（LINE）</h3>
+<ol>
+<li><strong>L</strong>inearity 線性：y 對 x 的關係真是線性。畫 scatter + smooth 看曲度。</li>
+<li><strong>I</strong>ndependence 獨立：每個觀測獨立。同一隻老鼠的多次測量、同一家庭多人——違反獨立，需 mixed-effects。</li>
+<li><strong>N</strong>ormality 常態：殘差近常態（不是 y 本身）。畫 QQ plot of residuals。</li>
+<li><strong>E</strong>qual variance 同質變異（homoscedasticity）：殘差變異不隨 x 改變。畫 residual vs fitted。</li>
+</ol>
+
+<h3>四張殘差診斷圖（plot(lm_fit)）</h3>
+<p>R 一行 <code>plot(fit)</code> 出四張圖：</p>
+<ol>
+<li><strong>Residuals vs Fitted：</strong>看線性 + 同質變異。應為水平、無曲度、無漏斗形。</li>
+<li><strong>Q-Q plot：</strong>殘差 vs 常態分位。點應沿對角線——偏離 = 殘差非常態。</li>
+<li><strong>Scale-Location：</strong>√|standardized residual| vs fitted。應水平——上升 = 漏斗形變異。</li>
+<li><strong>Residuals vs Leverage：</strong>找高影響力點（Cook's distance）——點落在 0.5 等高線外是警訊。</li>
+</ol>
+</div>
+
+<div data-lang="en">
+<p>Given (x, y), find the line minimizing "sum of squared vertical distances from points to line" — Ordinary Least Squares (OLS; Gauss-Legendre 1805/1809). Model:</p>
+<p style="text-align:center;font-family:var(--font-mono);background:#f8fafc;border-radius:8px;padding:12px"><strong>yᵢ = β₀ + β₁·xᵢ + εᵢ</strong>, &nbsp; εᵢ ~ Normal(0, σ²) i.i.d.</p>
+<ul>
+<li><strong>β₀ (intercept):</strong> expected y when x = 0.</li>
+<li><strong>β₁ (slope):</strong> average change in y per +1 in x.</li>
+<li><strong>εᵢ (residuals):</strong> what the model doesn't explain; assumed Normal(0, σ²).</li>
+<li><strong>R²:</strong> fraction of variance in y explained, 0-1. R² = 0.3 means x explains 30% of y's variance.</li>
+</ul>
+
+<h3>The four OLS assumptions (LINE)</h3>
+<ol>
+<li><strong>L</strong>inearity: y vs x really is linear. Scatter + smooth to inspect curvature.</li>
+<li><strong>I</strong>ndependence: observations are independent. Same mouse measured twice, members of same family — violate independence → need mixed-effects.</li>
+<li><strong>N</strong>ormality: residuals are approximately normal (not y itself). Use Q-Q plot of residuals.</li>
+<li><strong>E</strong>qual variance (homoscedasticity): residual spread doesn't change with x. Use residual vs fitted plot.</li>
+</ol>
+
+<h3>The four diagnostic plots (plot(lm_fit) in R)</h3>
+<ol>
+<li><strong>Residuals vs Fitted:</strong> checks linearity + homoscedasticity. Should be flat, no curvature, no funnel.</li>
+<li><strong>Q-Q plot:</strong> residuals vs normal quantiles. Points should follow the diagonal — deviation = non-normal residuals.</li>
+<li><strong>Scale-Location:</strong> √|standardized residual| vs fitted. Should be flat — rising = funnel-shaped variance.</li>
+<li><strong>Residuals vs Leverage:</strong> high-influence points (Cook's distance). Points outside the 0.5 contour are warnings.</li>
+</ol>
+</div>
+</section>
+
+<!-- ===== Section 2: Interactive regression ===== -->
+<section class="section">
+<div class="section-label" data-zh="互動範例" data-en="INTERACTIVE">互動範例</div>
+<h2 data-zh="二、互動：拖 slider 改變斜率與截距" data-en="II. Interactive: Slide to Change Slope & Intercept">二、互動：拖 slider 改變斜率與截距</h2>
+<div data-lang="zh">
+<p>下面是 50 點散布資料（藍）+ 你的擬合線（橘）。拖 slider 改變截距 β₀ 與斜率 β₁，看 SSE（殘差平方和）與 R² 怎麼變化。<strong>最小 SSE 對應的就是 OLS 解</strong>——資料的隱藏真值是 β₀ ≈ 2、β₁ ≈ 0.5。</p>
+</div>
+<div data-lang="en">
+<p>Below: 50-point scatter (blue) + your fitted line (orange). Slide intercept β₀ and slope β₁ to see SSE (sum of squared errors) and R² change. <strong>The OLS solution sits at minimum SSE</strong> — the hidden truth here is β₀ ≈ 2, β₁ ≈ 0.5.</p>
+</div>
+
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:24px;margin:24px 0">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap">
+<label for="b0Slider" style="font-weight:600;color:#0e7490"><span data-lang="zh">截距 β₀：</span><span data-lang="en">Intercept β₀:</span></label>
+<input type="range" id="b0Slider" min="-2" max="6" step="0.1" value="0" style="flex:1;min-width:180px;accent-color:#f97316">
+<span id="b0Val" style="font-family:var(--font-mono);min-width:42px;text-align:right;color:#f97316;font-weight:700">0.0</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+<label for="b1Slider" style="font-weight:600;color:#0e7490"><span data-lang="zh">斜率 β₁：</span><span data-lang="en">Slope β₁:</span></label>
+<input type="range" id="b1Slider" min="-1" max="1.5" step="0.05" value="0" style="flex:1;min-width:180px;accent-color:#f97316">
+<span id="b1Val" style="font-family:var(--font-mono);min-width:42px;text-align:right;color:#f97316;font-weight:700">0.00</span>
+</div>
+<div style="display:flex;gap:24px;flex-wrap:wrap;font-size:.95rem;margin-bottom:8px">
+<span><strong>SSE:</strong> <code id="sseVal" style="color:#0e7490">--</code></span>
+<span><strong>R²:</strong> <code id="r2Val" style="color:#f97316">--</code></span>
+<span><strong>OLS β̂₀:</strong> <code id="olsB0" style="color:#64748b">--</code></span>
+<span><strong>OLS β̂₁:</strong> <code id="olsB1" style="color:#64748b">--</code></span>
+</div>
+<div style="height:340px;position:relative"><canvas id="regCanvas"></canvas></div>
+<p style="font-size:.85rem;color:#64748b;margin-top:8px;margin-bottom:0">
+<span data-lang="zh">藍點是資料；橘線是你拖出的擬合線。SSE 隨偏離 OLS 解上升，R² 隨擬合品質改善。試著把 SSE 降到接近 minimum (~ 5-10 區間)。</span>
+<span data-lang="en">Blue dots are the data; the orange line is your fit. SSE rises as you stray from OLS; R² grows as fit improves. Try to push SSE near the minimum (~ 5-10 range).</span>
+</p>
+</div>
+</section>
+
+<!-- ===== Section 3: Categorical, interaction, GLM ===== -->
+<section class="section">
+<div class="section-label" data-zh="進階" data-en="EXTENSIONS">進階</div>
+<h2 data-zh="三、類別預測變數、互動項、GLM 框架" data-en="III. Categorical Predictors, Interactions, the GLM Frame">三、類別預測、互動、GLM</h2>
+<div data-lang="zh">
+<h3>類別預測變數：dummy / treatment coding</h3>
+<p>R 預設用 <strong>treatment coding</strong>：第一個 level 是 reference (β = 0)，其他 level 顯示「相對於 reference 的偏移」。三組 (control, drugA, drugB) → 兩個 dummy variable：</p>
+<ul>
+<li>control：dummy_A = 0, dummy_B = 0（reference）</li>
+<li>drugA：dummy_A = 1, dummy_B = 0</li>
+<li>drugB：dummy_A = 0, dummy_B = 1</li>
+</ul>
+<p>模型 <code>lm(y ~ treatment)</code> 報的 β₁ = drugA vs control 差異，β₂ = drugB vs control 差異。改 reference 用 <code>relevel(treatment, ref = "drugA")</code>。</p>
+
+<h3>互動項：基因型 × 處理</h3>
+<p>當 treatment 對不同基因型效果不同時，模型寫 <code>y ~ genotype * treatment</code>（等於 <code>genotype + treatment + genotype:treatment</code>）。<strong>互動項顯著</strong> = 兩個因子的效果不是相加，必須一起解讀。許多 RNA-seq 實驗（DESeq2 用 <code>~ genotype + treatment + genotype:treatment</code>）就是在問這個。</p>
+
+<h3>從 LM 走到 GLM：link function</h3>
+<p>OLS 假設 y ~ Normal——但很多生物資料不是常態：是否疾病 (Bernoulli)、read count (Poisson)、生存時間 (exponential)。Nelder &amp; Wedderburn 1972 提出 <strong>Generalized Linear Model (GLM)</strong>，兩個關鍵：</p>
+<ol>
+<li><strong>分布家族 (family)：</strong>y 的條件分布——Normal、Bernoulli、Poisson、Negative Binomial、Gamma...</li>
+<li><strong>連結函數 (link)：</strong>連結 E[y] 與線性預測子 η = Xβ。</li>
+</ol>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="模型" data-en="Model">模型</th>
+<th data-zh="y 分布" data-en="y distribution">y 分布</th>
+<th data-zh="連結" data-en="Link">連結</th>
+<th data-zh="例子" data-en="Example">例子</th>
+</tr></thead><tbody>
+<tr><td>OLS linear</td><td>Normal</td><td>identity (E[y] = Xβ)</td><td data-zh="表現量 vs 年齡" data-en="Expression vs age">表現量 vs 年齡</td></tr>
+<tr><td>Logistic</td><td>Bernoulli</td><td>logit (log[p/(1-p)])</td><td data-zh="是否復發、是否突變陽性" data-en="Recurrence yes/no; mutation pos/neg">是否復發</td></tr>
+<tr><td>Poisson</td><td>Poisson</td><td>log</td><td data-zh="讀次數（無 overdispersion 時）" data-en="Read counts (no overdispersion)">read count</td></tr>
+<tr><td>Negative Binomial</td><td>NB</td><td>log</td><td data-zh="RNA-seq counts（有 overdispersion）" data-en="RNA-seq counts (overdispersed)">RNA-seq counts</td></tr>
+<tr><td>Gamma</td><td>Gamma</td><td>inverse / log</td><td data-zh="正值、右偏的連續資料（醫療成本）" data-en="Positive right-skewed (medical cost)">醫療成本</td></tr>
+</tbody></table>
+</div>
+
+<div data-lang="en">
+<h3>Categorical predictors: dummy / treatment coding</h3>
+<p>R defaults to <strong>treatment coding</strong>: the first level is the reference (β = 0); other levels show "shift relative to reference." Three groups (control, drugA, drugB) → two dummy variables:</p>
+<ul>
+<li>control: dummy_A = 0, dummy_B = 0 (reference)</li>
+<li>drugA: dummy_A = 1, dummy_B = 0</li>
+<li>drugB: dummy_A = 0, dummy_B = 1</li>
+</ul>
+<p>The model <code>lm(y ~ treatment)</code> reports β₁ = drugA − control, β₂ = drugB − control. Change reference with <code>relevel(treatment, ref = "drugA")</code>.</p>
+
+<h3>Interactions: genotype × treatment</h3>
+<p>When treatment effect differs across genotypes, write <code>y ~ genotype * treatment</code> (= <code>genotype + treatment + genotype:treatment</code>). A <strong>significant interaction</strong> means the two factors aren't additive — they must be interpreted jointly. Many RNA-seq designs (DESeq2 with <code>~ genotype + treatment + genotype:treatment</code>) ask exactly this.</p>
+
+<h3>From LM to GLM: the link function</h3>
+<p>OLS assumes y ~ Normal — but many biological outcomes aren't: disease yes/no (Bernoulli), read counts (Poisson), survival times (exponential). Nelder &amp; Wedderburn 1972 introduced the <strong>Generalized Linear Model (GLM)</strong> with two pieces:</p>
+<ol>
+<li><strong>Distribution family:</strong> conditional distribution of y — Normal, Bernoulli, Poisson, Negative Binomial, Gamma, ...</li>
+<li><strong>Link function:</strong> connects E[y] to the linear predictor η = Xβ.</li>
+</ol>
+
+<table class="comp-table"><thead><tr>
+<th>Model</th><th>y distribution</th><th>Link</th><th>Example</th>
+</tr></thead><tbody>
+<tr><td>OLS linear</td><td>Normal</td><td>identity (E[y] = Xβ)</td><td>Expression vs age</td></tr>
+<tr><td>Logistic</td><td>Bernoulli</td><td>logit (log[p/(1-p)])</td><td>Recurrence yes/no</td></tr>
+<tr><td>Poisson</td><td>Poisson</td><td>log</td><td>Read counts (no overdispersion)</td></tr>
+<tr><td>Negative Binomial</td><td>NB</td><td>log</td><td>RNA-seq counts (overdispersed)</td></tr>
+<tr><td>Gamma</td><td>Gamma</td><td>inverse / log</td><td>Positive right-skewed (medical cost)</td></tr>
+</tbody></table>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>核心心智模型：</strong>GLM = 「先決定 y 的分布家族 → 選對應的 link → 把線性預測子 η = Xβ 轉成 E[y]」。R 一行：<code>glm(y ~ x, family = binomial(link = "logit"))</code>。DESeq2 / edgeR 雖然是 Bioconductor 套件，本質都是 negative-binomial GLM 的特化實作。</span>
+<span data-lang="en"><strong>Core mental model:</strong> GLM = "pick the family for y → pick the matching link → translate η = Xβ into E[y]." R one-liner: <code>glm(y ~ x, family = binomial(link = "logit"))</code>. DESeq2 / edgeR are domain-specialized implementations of negative-binomial GLM.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="選模型" data-en="WHICH MODEL">選模型</div>
+<h2 data-zh="四、該選哪種模型？" data-en="IV. Which Model Do I Pick?">四、該選哪種模型？</h2>
+
+<div class="decision-tree">
+<h4 data-zh="從 y 的型態出發" data-en="Start from the type of y">從 y 的型態出發</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">y 是 <strong>連續、近常態、無上下界</strong>？</span><span data-lang="en">y is <strong>continuous, near-normal, unbounded</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>OLS linear regression</strong>（<code>lm(y ~ x)</code>）。先看 LINE 假設、跑 plot(fit) 殘差診斷。</span><span data-lang="en"><strong>OLS linear regression</strong> (<code>lm(y ~ x)</code>). Check LINE assumptions and run plot(fit) for residual diagnostics.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">y 是 <strong>是 / 否 二元</strong>（生存、突變、復發）？</span><span data-lang="en">y is <strong>binary</strong> (survived, mutated, recurrence)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Logistic regression</strong>（<code>glm(y ~ x, family = binomial)</code>）。β 解讀為 log odds ratio；exp(β) = OR。</span><span data-lang="en"><strong>Logistic regression</strong> (<code>glm(y ~ x, family = binomial)</code>). β is log odds ratio; exp(β) = OR.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">y 是 <strong>count（次數）</strong>，變異 ≈ 平均？</span><span data-lang="en">y is a <strong>count</strong>, with variance ≈ mean?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Poisson regression</strong>（<code>glm(y ~ x, family = poisson)</code>）。罕見——大多數生物 count 都過度離散。</span><span data-lang="en"><strong>Poisson regression</strong> (<code>glm(y ~ x, family = poisson)</code>). Rare — most biological counts are overdispersed.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">y 是 <strong>count</strong>，變異 ≫ 平均（overdispersion）？</span><span data-lang="en">y is a <strong>count</strong> with variance ≫ mean (overdispersion)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Negative Binomial GLM</strong>（<code>MASS::glm.nb</code>、DESeq2、edgeR）。RNA-seq counts 預設就是它。</span><span data-lang="en"><strong>Negative Binomial GLM</strong> (<code>MASS::glm.nb</code>, DESeq2, edgeR). The RNA-seq default.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">有 <strong>非獨立群組</strong>（同一 batch、同一隻動物多次測）？</span><span data-lang="en">Non-independent groups (same batch, same animal measured repeatedly)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Mixed-effects model</strong>：lme4::lmer（線性）、lme4::glmer（GLM）、nlme::lme。隨機截距 <code>(1 | batch)</code> 是最常見起點。</span><span data-lang="en"><strong>Mixed-effects model</strong>: lme4::lmer (linear), lme4::glmer (GLM), nlme::lme. The most common start is a random intercept <code>(1 | batch)</code>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q6" data-en="Q6">Q6</span><span data-lang="zh">y 是 <strong>生存時間 + 是否事件發生</strong>？</span><span data-lang="en">y is <strong>survival time + event status</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Cox proportional hazards</strong>（<code>survival::coxph</code>）或 Kaplan-Meier 曲線比較。本系列不深入，但臨床研究的標準。</span><span data-lang="en"><strong>Cox proportional hazards</strong> (<code>survival::coxph</code>) or Kaplan-Meier comparison. Not deep here, but the clinical standard.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q7" data-en="Q7">Q7</span><span data-lang="zh">關係 <strong>非線性、無預設形狀</strong>？</span><span data-lang="en">Relationship is <strong>non-linear, no a priori shape</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>GAM</strong>（mgcv::gam）—— smooth term <code>s(x)</code>。資料說了算的彎度。</span><span data-lang="en"><strong>GAM</strong> (mgcv::gam) — smooth terms <code>s(x)</code>. Curvature learned from data.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 5: DESeq2 + edgeR ===== -->
+<section class="section">
+<div class="section-label" data-zh="生物資訊招牌" data-en="BIOINFO SIGNATURE">生物資訊招牌</div>
+<h2 data-zh="五、DESeq2 與 edgeR：生物資訊的 NB-GLM" data-en="V. DESeq2 & edgeR: Bioinformatics' NB-GLM">五、DESeq2 與 edgeR：NB-GLM 招牌</h2>
+<div data-lang="zh">
+<p>RNA-seq 的差異表現分析 (DE) 是現代生物資訊最高頻的統計任務。<strong>每次測序、每個基因 → 一個 read count</strong>——count 資料、嚴重偏態、有 overdispersion（生物變異 + 技術變異）。Poisson 不夠，NB 才是對的分布。</p>
+
+<h3>兩大套件的歷史</h3>
+<ul>
+<li><strong>edgeR</strong> (Robinson, McCarthy, Smyth 2010 <em>Bioinformatics</em>, DOI 10.1093/bioinformatics/btp616): 第一個將 NB-GLM 系統化用於 RNA-seq 的 Bioconductor 套件。empirical Bayes 縮減 dispersion estimate。Mark Robinson 與 Gordon Smyth (WEHI) 是核心作者。</li>
+<li><strong>DESeq2</strong> (Love, Huber, Anders 2014 <em>Genome Biology</em>, DOI 10.1186/s13059-014-0550-8): Michael Love (UNC) + Wolfgang Huber (EMBL) + Simon Anders 的後繼者。也是 NB-GLM；加強的 shrinkage estimator（apeglm, ashr）讓低表現基因更穩定。<strong>2024 年仍是被引用最多的單篇生物資訊論文之一</strong>，已有 50,000+ citations。</li>
+</ul>
+
+<h3>典型流程</h3>
+<ol>
+<li><strong>輸入：</strong>原始 count matrix（基因 × 樣本），<strong>不要轉 TPM / RPKM</strong>——DESeq2/edgeR 自己處理 size factor。</li>
+<li><strong>實驗設計：</strong>design matrix，如 <code>~ batch + condition</code>。<strong>因子的最後一項</strong> 是要檢定的對比。</li>
+<li><strong>fit：</strong><code>DESeq()</code> 或 <code>glmFit() + glmQLFTest()</code>。內部跑 NB-GLM 估 dispersion + β。</li>
+<li><strong>輸出：</strong>每個基因一個 log2FoldChange、p-value、padj（BH-FDR）。</li>
+<li><strong>視覺化：</strong>MA plot + volcano plot（見 E1 章）。</li>
+</ol>
+</div>
+
+<div data-lang="en">
+<p>RNA-seq differential expression (DE) is the highest-frequency statistical task in modern bioinformatics. <strong>Each sequencing run, per gene → a read count</strong>: counts, heavy-tailed, overdispersed (biological + technical variation). Poisson is too tight; NB is the right family.</p>
+
+<h3>The two packages</h3>
+<ul>
+<li><strong>edgeR</strong> (Robinson, McCarthy, Smyth 2010 <em>Bioinformatics</em>, DOI 10.1093/bioinformatics/btp616): the first Bioconductor package to systematize NB-GLM for RNA-seq. Empirical-Bayes shrinkage of dispersion. Mark Robinson + Gordon Smyth (WEHI) are core authors.</li>
+<li><strong>DESeq2</strong> (Love, Huber, Anders 2014 <em>Genome Biology</em>, DOI 10.1186/s13059-014-0550-8): Michael Love (UNC) + Wolfgang Huber (EMBL) + Simon Anders' successor. Also NB-GLM, with stronger shrinkage (apeglm, ashr) that stabilizes low-count genes. <strong>Still one of the most-cited bioinformatics papers, 50,000+ citations as of 2024.</strong></li>
+</ul>
+
+<h3>Standard workflow</h3>
+<ol>
+<li><strong>Input:</strong> raw count matrix (genes × samples). <strong>Do NOT convert to TPM/RPKM</strong> — DESeq2/edgeR handle size factors.</li>
+<li><strong>Design:</strong> design matrix like <code>~ batch + condition</code>. The <strong>last factor</strong> is the contrast of interest.</li>
+<li><strong>Fit:</strong> <code>DESeq()</code> or <code>glmFit() + glmQLFTest()</code>. Internally runs NB-GLM, estimating dispersion + β.</li>
+<li><strong>Output:</strong> per-gene log2FoldChange, p-value, padj (BH-FDR).</li>
+<li><strong>Visualize:</strong> MA plot + volcano plot (Ch. E1).</li>
+</ol>
+</div>
+</section>
+
+<!-- ===== Section 6: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="六、五段範例：從 lm 到 lme4" data-en="VI. Five Tabs: From lm to lme4">六、五段範例：從 lm 到 lme4</h2>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">lm-r.R</button>
+<button class="code-tab-btn" onclick="ct(this,1)">lm-py.py</button>
+<button class="code-tab-btn" onclick="ct(this,2)">glm-logistic-r.R</button>
+<button class="code-tab-btn" onclick="ct(this,3)">glm-logistic-sklearn.py</button>
+<button class="code-tab-btn" onclick="ct(this,4)">lme4-mixed.R</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">lm-r.R</span><pre><span class="comment"># ─── Linear regression in R with full diagnostics ───</span>
+<span class="func">library</span>(ggplot2); <span class="func">library</span>(broom); <span class="func">library</span>(performance)
+
+<span class="comment"># mtcars: predict mpg from weight + horsepower + transmission</span>
+fit &lt;- <span class="func">lm</span>(mpg ~ wt + hp + <span class="func">factor</span>(am), data = mtcars)
+<span class="func">summary</span>(fit)
+<span class="comment"># Coefficients:
+#              Estimate Std.Error t value Pr(&gt;|t|)
+# (Intercept)  34.0028   2.6429   12.864 1.61e-13 ***
+# wt           -2.8786   0.9056   -3.180 0.00357  **
+# hp           -0.0375   0.0096   -3.907 0.00055 ***
+# factor(am)1   2.0837   1.3764    1.514 0.14127</span>
+
+<span class="comment"># Tidy output (broom)</span>
+broom::<span class="func">tidy</span>(fit, conf.int = <span class="kw">TRUE</span>)         <span class="comment"># estimate + 95% CI per term</span>
+broom::<span class="func">glance</span>(fit)                          <span class="comment"># R², adj R², AIC, BIC, etc.</span>
+
+<span class="comment"># Diagnostic plots — the 4-panel classic</span>
+<span class="func">par</span>(mfrow = <span class="func">c</span>(<span class="num">2</span>, <span class="num">2</span>)); <span class="func">plot</span>(fit); <span class="func">par</span>(mfrow = <span class="func">c</span>(<span class="num">1</span>, <span class="num">1</span>))
+
+<span class="comment"># Modern alternative: check_model() from performance</span>
+performance::<span class="func">check_model</span>(fit)     <span class="comment"># 6 ggplot diagnostics in one</span>
+performance::<span class="func">check_normality</span>(fit)
+performance::<span class="func">check_heteroscedasticity</span>(fit)
+performance::<span class="func">check_collinearity</span>(fit) <span class="comment"># VIF, &gt; 5 is concerning</span>
+
+<span class="comment"># Prediction with 95% CI</span>
+new_dat &lt;- <span class="func">data.frame</span>(wt = <span class="num">3</span>, hp = <span class="num">120</span>, am = <span class="func">factor</span>(<span class="num">1</span>, levels = <span class="func">c</span>(<span class="num">0</span>, <span class="num">1</span>)))
+<span class="func">predict</span>(fit, new_dat, interval = <span class="str">"confidence"</span>)  <span class="comment"># mean's CI</span>
+<span class="func">predict</span>(fit, new_dat, interval = <span class="str">"prediction"</span>)  <span class="comment"># single obs PI (wider)</span>
+
+<span class="comment"># Interaction: does wt's effect depend on am?</span>
+fit2 &lt;- <span class="func">lm</span>(mpg ~ wt * <span class="func">factor</span>(am), data = mtcars)
+<span class="func">anova</span>(fit, fit2)                            <span class="comment"># test interaction significance</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">lm-py.py</span><pre><span class="comment"># ─── Linear regression in Python — statsmodels is the right tool ───</span>
+<span class="comment"># pip install statsmodels pandas scikit-learn</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> statsmodels.formula.api <span class="kw">as</span> smf
+<span class="kw">import</span> statsmodels.api <span class="kw">as</span> sm
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+mtcars = sm.datasets.<span class="func">get_rdataset</span>(<span class="str">"mtcars"</span>).data
+
+<span class="comment"># R-style formula API — easy to read, easy to compare with R</span>
+fit = smf.<span class="func">ols</span>(<span class="str">"mpg ~ wt + hp + C(am)"</span>, data=mtcars).<span class="func">fit</span>()
+<span class="func">print</span>(fit.<span class="func">summary</span>())
+<span class="comment"># Same coefficients as R; includes R², adj R², F-test, AIC, BIC, etc.</span>
+
+<span class="comment"># Get coefficients + 95% CI as a DataFrame</span>
+coef = pd.<span class="func">DataFrame</span>({
+    <span class="str">"estimate"</span>: fit.params,
+    <span class="str">"std_err"</span>:  fit.bse,
+    <span class="str">"p_value"</span>:  fit.pvalues,
+    <span class="str">"ci_lo"</span>:    fit.<span class="func">conf_int</span>()[<span class="num">0</span>],
+    <span class="str">"ci_hi"</span>:    fit.<span class="func">conf_int</span>()[<span class="num">1</span>],
+})
+<span class="func">print</span>(coef)
+
+<span class="comment"># Diagnostic plots — statsmodels has built-ins</span>
+fig = sm.graphics.<span class="func">plot_regress_exog</span>(fit, <span class="str">"wt"</span>, fig=plt.<span class="func">figure</span>(figsize=(<span class="num">10</span>, <span class="num">8</span>)))
+plt.<span class="func">savefig</span>(<span class="str">"figs/lm_diag.png"</span>, dpi=<span class="num">300</span>, bbox_inches=<span class="str">"tight"</span>)
+
+<span class="comment"># Residual normality (Q-Q)</span>
+fig, ax = plt.<span class="func">subplots</span>(figsize=(<span class="num">5</span>, <span class="num">5</span>))
+sm.<span class="func">qqplot</span>(fit.resid, line=<span class="str">"45"</span>, fit=<span class="kw">True</span>, ax=ax)
+plt.<span class="func">savefig</span>(<span class="str">"figs/lm_qq.png"</span>, dpi=<span class="num">300</span>, bbox_inches=<span class="str">"tight"</span>)
+
+<span class="comment"># Influence: high Cook's distance</span>
+inf = fit.<span class="func">get_influence</span>()
+cooks = inf.<span class="func">cooks_distance</span>[<span class="num">0</span>]
+<span class="func">print</span>(<span class="str">"Top 5 most influential rows:"</span>,
+      pd.<span class="func">Series</span>(cooks, index=mtcars.index).<span class="func">nlargest</span>(<span class="num">5</span>))
+
+<span class="comment"># Note: sklearn's LinearRegression returns coefficients only, no SE / p-value.</span>
+<span class="comment"># For statistical inference, always prefer statsmodels.</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">glm-logistic-r.R</span><pre><span class="comment"># ─── Logistic regression in R: predict cancer recurrence ───</span>
+<span class="func">library</span>(broom); <span class="func">library</span>(dplyr); <span class="func">library</span>(ggplot2); <span class="func">library</span>(pROC)
+
+<span class="comment"># Simulate: recurrence (0/1) from age, tumor size, ER status</span>
+<span class="func">set.seed</span>(<span class="num">42</span>)
+n &lt;- <span class="num">300</span>
+dat &lt;- <span class="func">tibble</span>(
+  age = <span class="func">rnorm</span>(n, <span class="num">60</span>, <span class="num">10</span>),
+  tumor_size = <span class="func">rgamma</span>(n, shape = <span class="num">2</span>, scale = <span class="num">2</span>),
+  er = <span class="func">sample</span>(<span class="func">c</span>(<span class="str">"pos"</span>, <span class="str">"neg"</span>), n, replace = <span class="kw">TRUE</span>, prob = <span class="func">c</span>(<span class="num">0.7</span>, <span class="num">0.3</span>))
+)
+<span class="comment"># True relationship: log-odds = -3 + 0.03*age + 0.4*tumor_size - 1.2*(er=pos)</span>
+linpred &lt;- -<span class="num">3</span> + <span class="num">0.03</span>*dat$age + <span class="num">0.4</span>*dat$tumor_size - <span class="num">1.2</span>*(dat$er == <span class="str">"pos"</span>)
+dat$recur &lt;- <span class="func">rbinom</span>(n, <span class="num">1</span>, prob = <span class="num">1</span> / (<span class="num">1</span> + <span class="func">exp</span>(-linpred)))
+
+<span class="comment"># Fit logistic GLM</span>
+fit &lt;- <span class="func">glm</span>(recur ~ age + tumor_size + er,
+           data = dat, family = <span class="func">binomial</span>(link = <span class="str">"logit"</span>))
+<span class="func">summary</span>(fit)
+
+<span class="comment"># Coefficients are log-odds. exp() → odds ratio (OR).</span>
+<span class="func">exp</span>(<span class="func">coef</span>(fit))                <span class="comment"># OR per unit increase</span>
+<span class="func">exp</span>(<span class="func">confint</span>(fit))             <span class="comment"># 95% CI of OR</span>
+
+<span class="comment"># Tidy summary with ORs</span>
+broom::<span class="func">tidy</span>(fit, exponentiate = <span class="kw">TRUE</span>, conf.int = <span class="kw">TRUE</span>)
+<span class="comment"># Interpretation:
+#   age:        OR = 1.03 (CI 1.01-1.06) — each +1 year → 3% higher odds
+#   tumor_size: OR = 1.49 (CI 1.31-1.71) — each +1 cm  → 49% higher odds
+#   er=pos vs neg: OR = 0.30 (CI 0.18-0.51) — ER+ 70% lower odds</span>
+
+<span class="comment"># Predicted probability + ROC</span>
+dat$prob &lt;- <span class="func">predict</span>(fit, type = <span class="str">"response"</span>)
+roc &lt;- pROC::<span class="func">roc</span>(dat$recur, dat$prob)
+<span class="func">plot</span>(roc, print.auc = <span class="kw">TRUE</span>)        <span class="comment"># AUC printed on plot</span>
+
+<span class="comment"># Calibration: predicted vs observed by decile</span>
+dat |&gt; <span class="func">mutate</span>(decile = ntile(prob, <span class="num">10</span>)) |&gt;
+  <span class="func">group_by</span>(decile) |&gt;
+  <span class="func">summarise</span>(predicted = <span class="func">mean</span>(prob),
+            observed  = <span class="func">mean</span>(recur)) |&gt;
+  <span class="func">ggplot</span>(<span class="func">aes</span>(predicted, observed)) +
+  <span class="func">geom_point</span>() + <span class="func">geom_abline</span>(slope = <span class="num">1</span>) +
+  <span class="func">theme_minimal</span>()</pre></div>
+
+<div class="code-tab-content"><span class="filename">glm-logistic-sklearn.py</span><pre><span class="comment"># ─── Logistic regression in Python: statsmodels (inference) vs sklearn (prediction) ───</span>
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> statsmodels.formula.api <span class="kw">as</span> smf
+<span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegression
+<span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> train_test_split
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> roc_auc_score, roc_curve
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+
+<span class="comment"># Simulate same data as R example</span>
+rng = np.random.<span class="func">default_rng</span>(<span class="num">42</span>); n = <span class="num">300</span>
+df = pd.<span class="func">DataFrame</span>({
+    <span class="str">"age"</span>: rng.<span class="func">normal</span>(<span class="num">60</span>, <span class="num">10</span>, n),
+    <span class="str">"tumor_size"</span>: rng.<span class="func">gamma</span>(<span class="num">2</span>, <span class="num">2</span>, n),
+    <span class="str">"er"</span>: rng.<span class="func">choice</span>([<span class="str">"pos"</span>, <span class="str">"neg"</span>], n, p=[<span class="num">0.7</span>, <span class="num">0.3</span>]),
+})
+lin = -<span class="num">3</span> + <span class="num">0.03</span>*df.age + <span class="num">0.4</span>*df.tumor_size - <span class="num">1.2</span>*(df.er == <span class="str">"pos"</span>)
+df[<span class="str">"recur"</span>] = rng.<span class="func">binomial</span>(<span class="num">1</span>, <span class="num">1</span>/(<span class="num">1</span> + np.<span class="func">exp</span>(-lin)))
+
+<span class="comment"># ── For inference (β, SE, p, CI), use statsmodels ──</span>
+fit = smf.<span class="func">logit</span>(<span class="str">"recur ~ age + tumor_size + C(er)"</span>, data=df).<span class="func">fit</span>(disp=<span class="kw">False</span>)
+<span class="func">print</span>(fit.<span class="func">summary</span>())
+
+<span class="comment"># Odds ratios with 95% CI</span>
+or_df = pd.<span class="func">DataFrame</span>({
+    <span class="str">"OR"</span>:   np.<span class="func">exp</span>(fit.params),
+    <span class="str">"ci_lo"</span>: np.<span class="func">exp</span>(fit.<span class="func">conf_int</span>()[<span class="num">0</span>]),
+    <span class="str">"ci_hi"</span>: np.<span class="func">exp</span>(fit.<span class="func">conf_int</span>()[<span class="num">1</span>]),
+    <span class="str">"p"</span>:    fit.pvalues,
+})
+<span class="func">print</span>(or_df.<span class="func">round</span>(<span class="num">3</span>))
+
+<span class="comment"># ── For pure prediction / ML pipelines, use sklearn ──</span>
+X = pd.<span class="func">get_dummies</span>(df.<span class="func">drop</span>(columns=<span class="str">"recur"</span>), drop_first=<span class="kw">True</span>)
+y = df[<span class="str">"recur"</span>]
+X_train, X_test, y_train, y_test = <span class="func">train_test_split</span>(X, y, test_size=<span class="num">0.3</span>, random_state=<span class="num">42</span>, stratify=y)
+
+clf = <span class="func">LogisticRegression</span>(penalty=<span class="str">"l2"</span>, C=<span class="num">1.0</span>, max_iter=<span class="num">1000</span>).<span class="func">fit</span>(X_train, y_train)
+
+<span class="comment"># Note: sklearn's L2 default ≠ statsmodels' no penalty. Coefficients shrink toward 0.</span>
+<span class="comment"># For a sklearn fit comparable to statsmodels: penalty=None (sklearn ≥ 1.2).</span>
+
+probs = clf.<span class="func">predict_proba</span>(X_test)[:, <span class="num">1</span>]
+<span class="func">print</span>(<span class="str">f"Test AUC = {roc_auc_score(y_test, probs):.3f}"</span>)
+
+fpr, tpr, _ = <span class="func">roc_curve</span>(y_test, probs)
+plt.<span class="func">figure</span>(figsize=(<span class="num">5</span>, <span class="num">5</span>))
+plt.<span class="func">plot</span>(fpr, tpr, color=<span class="str">"#0e7490"</span>, lw=<span class="num">2</span>)
+plt.<span class="func">plot</span>([<span class="num">0</span>, <span class="num">1</span>], [<span class="num">0</span>, <span class="num">1</span>], <span class="str">"--"</span>, color=<span class="str">"grey"</span>)
+plt.<span class="func">xlabel</span>(<span class="str">"FPR"</span>); plt.<span class="func">ylabel</span>(<span class="str">"TPR"</span>); plt.<span class="func">title</span>(<span class="str">"ROC"</span>)
+plt.<span class="func">savefig</span>(<span class="str">"figs/roc.png"</span>, dpi=<span class="num">300</span>, bbox_inches=<span class="str">"tight"</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">lme4-mixed.R</span><pre><span class="comment"># ─── Mixed-effects models with lme4 ───</span>
+<span class="comment"># Use when: repeated measures, multi-site studies, batch effects.</span>
+<span class="comment"># install.packages(c(&quot;lme4&quot;, &quot;lmerTest&quot;, &quot;performance&quot;, &quot;ggeffects&quot;))</span>
+<span class="func">library</span>(lme4); <span class="func">library</span>(lmerTest); <span class="func">library</span>(ggeffects); <span class="func">library</span>(dplyr)
+
+<span class="comment"># Scenario: gene expression measured in 10 mice, each in 3 conditions (30 obs)</span>
+<span class="comment"># Same mouse contributes 3 correlated measurements — violates independence.</span>
+<span class="func">set.seed</span>(<span class="num">42</span>)
+mouse_effect &lt;- <span class="func">rnorm</span>(<span class="num">10</span>, <span class="num">0</span>, <span class="num">1.5</span>)             <span class="comment"># between-mouse variation</span>
+dat &lt;- <span class="func">expand.grid</span>(mouse = <span class="num">1</span>:<span class="num">10</span>,
+                   cond  = <span class="func">factor</span>(<span class="func">c</span>(<span class="str">"ctrl"</span>, <span class="str">"drugA"</span>, <span class="str">"drugB"</span>))) |&gt;
+  <span class="func">mutate</span>(expr = <span class="num">5</span> + <span class="num">2</span>*(cond == <span class="str">"drugA"</span>) + <span class="num">3.5</span>*(cond == <span class="str">"drugB"</span>) +
+                mouse_effect[mouse] + <span class="func">rnorm</span>(<span class="num">30</span>, <span class="num">0</span>, <span class="num">0.5</span>))
+
+<span class="comment"># WRONG: ignore mouse — pseudoreplication, inflates type I error</span>
+bad &lt;- <span class="func">lm</span>(expr ~ cond, data = dat)
+
+<span class="comment"># RIGHT: random intercept for mouse</span>
+<span class="comment"># (1 | mouse) — &quot;each mouse gets its own intercept&quot;</span>
+fit &lt;- <span class="func">lmer</span>(expr ~ cond + (<span class="num">1</span> | mouse), data = dat)
+<span class="func">summary</span>(fit)            <span class="comment"># lmerTest gives p-values via Satterthwaite</span>
+
+<span class="comment"># Variance components: how much variation is between-mouse vs residual?</span>
+performance::<span class="func">icc</span>(fit)   <span class="comment"># ICC: fraction of variance from random effects</span>
+
+<span class="comment"># Random slope: does drug effect vary per mouse?</span>
+fit2 &lt;- <span class="func">lmer</span>(expr ~ cond + (cond | mouse), data = dat)
+<span class="func">anova</span>(fit, fit2)         <span class="comment"># likelihood-ratio test (REML re-fit by anova)</span>
+
+<span class="comment"># Predicted means with 95% CI per condition</span>
+ggeffects::<span class="func">ggpredict</span>(fit, terms = <span class="str">"cond"</span>) |&gt;
+  <span class="func">plot</span>(colors = <span class="func">c</span>(<span class="str">"#0e7490"</span>, <span class="str">"#f97316"</span>, <span class="str">"#7c3aed"</span>))
+
+<span class="comment"># For binary outcome with clustering: glmer(y ~ x + (1|cluster), family=binomial)</span>
+<span class="comment"># For RNA-seq with batch: include batch in DESeq2 design ~ batch + condition</span>
+<span class="comment"># —— DESeq2 already handles fixed effects this way without lme4.</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 7: Logistic + OR interpretation ===== -->
+<section class="section">
+<div class="section-label" data-zh="解讀" data-en="INTERPRETATION">解讀</div>
+<h2 data-zh="七、Odds Ratio 怎麼解讀？" data-en="VII. How to Read an Odds Ratio">七、OR 怎麼解讀？</h2>
+<div data-lang="zh">
+<p>邏輯回歸的係數是 <strong>log-odds</strong>，取 <code>exp(β)</code> 得 <strong>odds ratio (OR)</strong>——這是臨床 / 流行病學論文最常見的效果量。</p>
+<ul>
+<li><strong>OR = 1：</strong>無關（β = 0）。</li>
+<li><strong>OR &gt; 1：</strong>暴露 → 事件機率上升。OR = 2 = 暴露組 odds 是對照組 2 倍。</li>
+<li><strong>OR &lt; 1：</strong>保護因子。OR = 0.5 = 暴露組 odds 是對照組一半。</li>
+<li><strong>95% CI 含 1：</strong>不顯著（β 含 0）。</li>
+<li><strong>連續變數的 OR：</strong>「每增加 1 單位」的 odds 乘數。可以重新縮放 covariate（如 age / 10 = 每 10 歲）讓 OR 更可讀。</li>
+</ul>
+
+<h3>常見錯誤：odds ratio ≠ relative risk</h3>
+<p>OR 不等於風險比 (relative risk, RR)。當 baseline 事件率低（&lt; 10%）時兩者接近，但事件常見時 OR 會誇大 RR。CDC 的 COVID 早期論文就因為把 OR 當 RR 報而被批評。臨床慣例：cohort study 報 RR（直接機率比），case-control 才報 OR。</p>
+
+<h3>計算實例</h3>
+<p>logistic fit: <code>recur ~ age + tumor_size + er</code>，β<sub>age</sub> = 0.03。</p>
+<ul>
+<li>OR<sub>age</sub> = exp(0.03) ≈ 1.03 — 每 +1 歲，復發 odds × 1.03。</li>
+<li>每 +10 歲 → OR ≈ exp(0.3) ≈ 1.35 — 復發 odds × 1.35。</li>
+<li>從 50 歲到 70 歲 → OR ≈ exp(0.6) ≈ 1.82 — 復發 odds 約翻倍。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>Logistic regression coefficients are <strong>log-odds</strong>; <code>exp(β)</code> gives the <strong>odds ratio (OR)</strong> — the most-cited effect size in clinical and epidemiological work.</p>
+<ul>
+<li><strong>OR = 1:</strong> null (β = 0).</li>
+<li><strong>OR &gt; 1:</strong> exposure raises event odds. OR = 2 → exposed odds are 2× the unexposed.</li>
+<li><strong>OR &lt; 1:</strong> protective. OR = 0.5 → exposed odds are half.</li>
+<li><strong>95% CI includes 1:</strong> not significant (β includes 0).</li>
+<li><strong>OR for continuous predictor:</strong> multiplicative effect per +1 unit. Rescale (e.g. age / 10 = per decade) to make OR easier to read.</li>
+</ul>
+
+<h3>Common mistake: OR is not relative risk</h3>
+<p>OR ≠ relative risk (RR). When baseline event rate is low (&lt; 10%), OR ≈ RR; for common events, OR overstates RR. Early COVID papers were criticized for reporting OR as RR. Clinical convention: cohort studies report RR (true probability ratio); case-control reports OR.</p>
+
+<h3>Worked example</h3>
+<p>logistic fit: <code>recur ~ age + tumor_size + er</code>, β<sub>age</sub> = 0.03.</p>
+<ul>
+<li>OR<sub>age</sub> = exp(0.03) ≈ 1.03 — each +1 yr multiplies recurrence odds by 1.03.</li>
+<li>Per +10 yr → OR ≈ exp(0.3) ≈ 1.35 — odds × 1.35.</li>
+<li>From 50 to 70 → OR ≈ exp(0.6) ≈ 1.82 — odds roughly double.</li>
+</ul>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>學習接力：</strong>本章結束本系列的 Block E（視覺化 + 統計）。下一章 F1 進入 <strong>向量化與效能</strong>——當你的 GLM 要跑 2 萬個基因，效能就變關鍵。F2 是機器學習入門，F3 是 Docker / Apptainer / Slurm，F4 是把 24 章串成可重現專案（Quarto + Snakemake + FAIR）。<strong>學完 24 章，你就具備 2026 年合格生物資訊新人的最低技能</strong>。</span>
+<span data-lang="en"><strong>Hand-off:</strong> this chapter closes Block E (visualization + statistics). Chapter F1 jumps to <strong>vectorization &amp; performance</strong> — when your GLM has to fit 20,000 genes, speed becomes critical. F2 is intro ML, F3 is Docker / Apptainer / Slurm, F4 stitches all 24 chapters into a reproducible project (Quarto + Snakemake + FAIR). <strong>Completing all 24 puts you at the 2026 floor for new bioinformaticians.</strong></span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 你做 RNA-seq 差異表現分析，count matrix 是基因 × 樣本。最對的選擇是？" data-en="Q1: RNA-seq DE with a gene × sample count matrix. Best modeling choice?">Q1: RNA-seq DE 的 count matrix 用哪個模型？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) OLS linear regression on counts" data-en="(A) OLS linear regression on counts">(A) OLS on counts</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) Poisson GLM" data-en="(B) Poisson GLM">(B) Poisson GLM</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) Negative-binomial GLM（DESeq2 / edgeR），處理 overdispersion" data-en="(C) Negative-binomial GLM (DESeq2 / edgeR) — handles overdispersion">(C) NB-GLM（DESeq2 / edgeR）</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) chi-square test on raw counts" data-en="(D) chi-square test on raw counts">(D) chi-square</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(C) 對。RNA-seq counts 有三個特性：(1) 非負整數，(2) 變異 &gt; 平均（biological + technical = overdispersion），(3) 大量低表現基因。Negative Binomial GLM 完美對應——variance = μ + α·μ² 容許 dispersion；log link 對 count 自然。DESeq2 (Love 2014, 50,000+ citations) 和 edgeR (Robinson 2010) 都是 NB-GLM 的特化實作。(A) OLS 假設常態，counts 不是常態。(B) Poisson 假設 variance = mean，對 RNA-seq 太緊。(D) chi-square 是類別獨立性檢定，不適合連續基因表現比較。實務：永遠丟原始 counts 給 DESeq2，<strong>不要</strong>先轉 TPM/RPKM。</span>
+<span data-lang="en"><strong>Explanation:</strong> (C). RNA-seq counts have three properties: (1) non-negative integers, (2) variance &gt; mean (biological + technical = overdispersion), (3) many low-expression genes. NB-GLM fits — variance = μ + α·μ² allows dispersion, and log link is natural for counts. DESeq2 (Love 2014, 50K+ citations) and edgeR (Robinson 2010) are NB-GLM specializations. (A) OLS assumes normality. (B) Poisson assumes variance = mean — too tight. (D) chi-square is a categorical-independence test. Field rule: always feed raw counts to DESeq2; do <strong>not</strong> pre-convert to TPM/RPKM.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 你用 OLS 預測 mpg ~ wt + hp，殘差 vs fitted 圖呈「漏斗形」（左小右大）。意味著？" data-en="Q2: OLS mpg ~ wt + hp shows a funnel-shaped residuals-vs-fitted plot. What does this mean?">Q2: 殘差 vs fitted 呈漏斗形，意味？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 殘差是常態的，沒問題" data-en="(A) Residuals are normal — no issue">(A) 沒問題</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 違反同質變異（heteroscedasticity）；可考慮 log 轉換、weighted LS 或 robust SE" data-en="(B) Heteroscedasticity; try log transform, weighted LS, or robust SE">(B) 違反同質變異</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 違反獨立性" data-en="(C) Violates independence">(C) 違反獨立性</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 殘差自相關" data-en="(D) Residual autocorrelation">(D) 自相關</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) 對。LINE 假設的 E (Equal variance) 違反了——殘差變異隨 fitted 值改變即 heteroscedasticity。後果：β̂ 仍 unbiased 但 SE 偏誤 → p-value 與 CI 不可信。<strong>三條補救路徑：</strong>(i) <strong>log / Box-Cox 轉換 y</strong>——常用於右偏正值資料；(ii) <strong>Weighted Least Squares (WLS)</strong>——給變異小的觀測較大權重；(iii) <strong>Robust / sandwich SE</strong>——R 用 <code>sandwich::vcovHC()</code> + <code>lmtest::coeftest()</code>，Python 用 <code>fit.get_robustcov_results("HC3")</code>。(A) 漏斗形明顯違反假設。(C) 獨立性看 Durbin-Watson 或時序圖。(D) 自相關是時間序列議題。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B). LINE's "E" (Equal variance) is violated — residual variance scales with fitted value = heteroscedasticity. Consequence: β̂ remains unbiased but SE is biased → p-values and CIs untrustworthy. <strong>Three fixes:</strong> (i) <strong>log / Box-Cox transform y</strong> — common for right-skewed positive data; (ii) <strong>Weighted Least Squares (WLS)</strong> — give low-variance points more weight; (iii) <strong>Robust / sandwich SE</strong> — R: <code>sandwich::vcovHC() + lmtest::coeftest()</code>; Python: <code>fit.get_robustcov_results("HC3")</code>. (A) is wrong — funnel clearly breaks the assumption. (C) independence is checked with Durbin-Watson. (D) autocorrelation is for time series.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 一個 logistic regression β_smoker = 0.7，p &lt; 0.001。「smoker 對心肌梗塞的影響」怎麼解讀？" data-en="Q3: A logistic regression has β_smoker = 0.7, p < 0.001. How to read 'smoker's effect on MI'?">Q3: β_smoker = 0.7, p &lt; 0.001，怎麼解讀？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) smoker 比 non-smoker 心肌梗塞機率多 70%" data-en="(A) Smokers have 70% higher probability of MI">(A) 機率多 70%</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) smoker 有 70% 機率心肌梗塞" data-en="(B) Smokers have 70% probability of MI">(B) 70% 機率</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) OR = exp(0.7) ≈ 2.01：smoker 的 odds 約是 non-smoker 的 2 倍，並非機率直接 ×2" data-en="(C) OR = exp(0.7) ≈ 2.01: smokers' odds are ~2× non-smokers' — not a direct 2× probability">(C) OR ≈ 2.01，是 odds 倍數</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) p &lt; 0.001 = effect 很大" data-en="(D) p < 0.001 means a large effect">(D) p 小 = 效果大</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(C) 對。logistic regression 的 β 是 <strong>log-odds ratio</strong>，要 exp 才回到比例尺度。β = 0.7 → OR = exp(0.7) ≈ 2.01 表示「smoker 比 non-smoker 心肌梗塞的<strong>勝算 (odds)</strong> 約 2 倍」——odds = p / (1−p)，<strong>不是機率直接 ×2</strong>。(A) 把 OR 混為 probability ratio 是新手最常見錯誤；事件常見時 OR 會明顯誇大 RR。(B) β 不是直接機率。(D) p &lt; 0.001 只說「對應的 β 非常確定不是 0」，不代表 effect 大——大樣本可以讓微小 effect 也達到極小 p（ASA 2016 第五原則：p 不衡量效果量）。完整報告應寫「OR = 2.01 (95% CI 1.7–2.4), p &lt; 0.001」。</span>
+<span data-lang="en"><strong>Explanation:</strong> (C). β is a <strong>log-odds ratio</strong>; exp(β) returns to the ratio scale. β = 0.7 → OR = exp(0.7) ≈ 2.01 means "smokers' MI <strong>odds</strong> are ~2× non-smokers'" — odds = p/(1−p), <strong>not a direct 2× probability</strong>. (A) confuses OR with probability ratio — most common beginner error; when events are common, OR overstates RR. (B) β isn't a probability itself. (D) p &lt; 0.001 only says "β is reliably not 0" — large samples make tiny effects significant (ASA 2016 Principle 5: p doesn't measure effect size). Publication style: "OR = 2.01 (95% CI 1.7–2.4), p &lt; 0.001".</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="hypothesis-testing.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="E3 統計檢定入門" data-en="E3 Hypothesis Testing">E3 統計檢定入門</span></a>
+<a href="performance-vectorization.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="F1 向量化與效能" data-en="F1 Vectorization & Performance">F1 向量化與效能</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script>
+<script>
+(function() {
+  // Generate 50 points with true beta0=2, beta1=0.5, sigma=1.5
+  const n = 50;
+  const trueB0 = 2, trueB1 = 0.5, sigma = 1.5;
+  const xs = [], ys = [];
+  // Pseudo-deterministic seeded random for reproducibility within page
+  let seed = 42;
+  function rand() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  function randn() {
+    const u1 = Math.max(rand(), 1e-9), u2 = rand();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  }
+  for (let i = 0; i < n; i++) {
+    const x = -2 + 12 * i / (n - 1);     // x from -2 to 10
+    xs.push(x);
+    ys.push(trueB0 + trueB1 * x + sigma * randn());
+  }
+  // Compute OLS solution
+  const xMean = xs.reduce((a,b)=>a+b,0) / n;
+  const yMean = ys.reduce((a,b)=>a+b,0) / n;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) {
+    sxy += (xs[i]-xMean)*(ys[i]-yMean);
+    sxx += (xs[i]-xMean)**2;
+    syy += (ys[i]-yMean)**2;
+  }
+  const olsB1 = sxy / sxx;
+  const olsB0 = yMean - olsB1 * xMean;
+  document.getElementById('olsB0').textContent = olsB0.toFixed(2);
+  document.getElementById('olsB1').textContent = olsB1.toFixed(2);
+
+  const xMin = Math.min(...xs), xMax = Math.max(...xs);
+  function sse(b0, b1) {
+    let s = 0;
+    for (let i = 0; i < n; i++) {
+      const r = ys[i] - (b0 + b1*xs[i]);
+      s += r*r;
+    }
+    return s;
+  }
+  function r2(b0, b1) {
+    return 1 - sse(b0,b1)/syy;
+  }
+
+  const ctx = document.getElementById('regCanvas').getContext('2d');
+  const pointData = xs.map((x,i) => ({x: x, y: ys[i]}));
+  function lineData(b0, b1) {
+    return [{x: xMin, y: b0+b1*xMin}, {x: xMax, y: b0+b1*xMax}];
+  }
+  const chart = new Chart(ctx, {
+    type: 'scatter',
+    data: {
+      datasets: [
+        {
+          label: 'Data', data: pointData,
+          backgroundColor: 'rgba(14,116,144,0.7)', borderColor: '#0e7490',
+          pointRadius: 4, pointHoverRadius: 5
+        },
+        {
+          label: 'Your fit', type: 'line', data: lineData(0, 0),
+          borderColor: '#f97316', backgroundColor: 'rgba(249,115,22,0.1)',
+          borderWidth: 3, pointRadius: 0, fill: false, tension: 0
+        },
+        {
+          label: 'OLS', type: 'line', data: lineData(olsB0, olsB1),
+          borderColor: 'rgba(124,58,237,0.6)', borderDash: [6,4],
+          borderWidth: 2, pointRadius: 0, fill: false, tension: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 150 },
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        x: { type: 'linear', title: { display: true, text: 'x' } },
+        y: { title: { display: true, text: 'y' } }
+      }
+    }
+  });
+  const b0Slider = document.getElementById('b0Slider');
+  const b1Slider = document.getElementById('b1Slider');
+  const b0Val = document.getElementById('b0Val'), b1Val = document.getElementById('b1Val');
+  const sseSpan = document.getElementById('sseVal'), r2Span = document.getElementById('r2Val');
+  function update() {
+    const b0 = parseFloat(b0Slider.value), b1 = parseFloat(b1Slider.value);
+    b0Val.textContent = b0.toFixed(1);
+    b1Val.textContent = b1.toFixed(2);
+    chart.data.datasets[1].data = lineData(b0, b1);
+    chart.update('none');
+    const s = sse(b0, b1);
+    const r = r2(b0, b1);
+    sseSpan.textContent = s.toFixed(1);
+    r2Span.textContent = r.toFixed(3);
+    const olsSSE = sse(olsB0, olsB1);
+    sseSpan.style.color = s < olsSSE * 1.15 ? '#f97316' : '#0e7490';
+  }
+  b0Slider.addEventListener('input', update);
+  b1Slider.addEventListener('input', update);
+  update();
+})();
+</script>
+</body></html>

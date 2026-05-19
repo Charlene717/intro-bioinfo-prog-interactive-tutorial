@@ -1,0 +1,554 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>E1: 視覺化基礎 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html" class="active">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK E · CHAPTER 17 / 24</div>
+<h1 data-zh="視覺化基礎：從 Wilkinson 到 ggplot2 的圖形文法" data-en="Visualization Basics: From Wilkinson to ggplot2's Grammar of Graphics">視覺化基礎：從 Wilkinson 到 ggplot2 的圖形文法</h1>
+<p class="subtitle" data-lang="zh">圖不是「美化資料」，是說話。Wilkinson 1999《The Grammar of Graphics》定義了畫圖的語法；Wickham 2016 把它變成 ggplot2 工具。本章帶你看穿一張圖的 7 個圖層、學會選色 (viridis)、避開 3D pie 與 truncated y-axis 的陷阱。</p>
+<p class="subtitle" data-lang="en">A plot doesn't "prettify data" — it speaks. Wilkinson 1999's <em>Grammar of Graphics</em> formalized the syntax; Wickham 2016 turned it into ggplot2. This chapter teaches the 7 layers of a chart, the viridis colormap, and how to dodge 3D pies and truncated y-axes.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Grammar of Graphics ===== -->
+<section class="section">
+<div class="section-label" data-zh="緣起" data-en="ORIGIN">緣起</div>
+<h2 data-zh="一、Wilkinson 1999：把畫圖變成文法" data-en="I. Wilkinson 1999: Turning Plotting Into Grammar">一、Wilkinson 1999：把畫圖變成文法</h2>
+<div data-lang="zh">
+<p>1999 年 Leland Wilkinson 出版《The Grammar of Graphics》(Springer)，第一次把「畫一張圖」拆成可組合的語法元素。在他之前，Excel / SPSS / SigmaPlot 用 chart type 下拉選單——「pie chart」「line chart」是不可分的整體；Wilkinson 把它們拆成：</p>
+<ul>
+<li><strong>Data：</strong>來源資料表（tidy 格式：每列一觀測、每欄一變數）。</li>
+<li><strong>Aesthetics (aes)：</strong>把欄位映射到視覺屬性——x、y、color、fill、size、shape、alpha、linetype。</li>
+<li><strong>Geometries (geom)：</strong>實體圖層——point、line、bar、histogram、boxplot、violin、density、tile（heatmap）。</li>
+<li><strong>Statistics (stat)：</strong>對資料做的中間轉換——bin、smooth、summary、density、count。</li>
+<li><strong>Scales：</strong>把資料值對應到視覺尺度——連續/離散、log、color palette、breaks。</li>
+<li><strong>Coordinates：</strong>cartesian、polar (極座標 → pie chart)、map projection。</li>
+<li><strong>Facets：</strong>把資料按某欄拆成小多面（small multiples，Tufte 1990 推崇的形式）。</li>
+</ul>
+<p>2005 年 Hadley Wickham 把 Wilkinson 的文法寫成 R 套件，稱為 <strong>ggplot2</strong>（gg = grammar of graphics）。2016 年 Springer 出版《ggplot2: Elegant Graphics for Data Analysis》第 2 版，2024 年第 3 版收錄 ggplot2 3.5。Wickham 2010 JCGS 論文「A Layered Grammar of Graphics」是奠基文獻。</p>
+</div>
+<div data-lang="en">
+<p>In 1999 Leland Wilkinson published <em>The Grammar of Graphics</em> (Springer) — the first work to decompose "drawing a chart" into composable grammar. Before him, Excel / SPSS / SigmaPlot relied on a chart-type dropdown — "pie chart" and "line chart" were atomic units. Wilkinson decomposed them into:</p>
+<ul>
+<li><strong>Data:</strong> source table (tidy: one observation per row, one variable per column).</li>
+<li><strong>Aesthetics (aes):</strong> mapping columns to visual properties — x, y, color, fill, size, shape, alpha, linetype.</li>
+<li><strong>Geometries (geom):</strong> the physical layers — point, line, bar, histogram, boxplot, violin, density, tile (heatmap).</li>
+<li><strong>Statistics (stat):</strong> intermediate transforms — bin, smooth, summary, density, count.</li>
+<li><strong>Scales:</strong> mapping data values to visual scales — continuous/discrete, log, palette, breaks.</li>
+<li><strong>Coordinates:</strong> cartesian, polar (polar → pie chart), map projection.</li>
+<li><strong>Facets:</strong> split data by a column into small multiples (Tufte 1990's favored form).</li>
+</ul>
+<p>In 2005 Hadley Wickham translated Wilkinson's grammar into an R package: <strong>ggplot2</strong> (gg = grammar of graphics). Springer published the 2nd ed. of <em>ggplot2: Elegant Graphics for Data Analysis</em> in 2016 and the 3rd ed. in 2024 (covering ggplot2 3.5). Wickham 2010 JCGS "A Layered Grammar of Graphics" is the foundational paper.</p>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>核心心智模型：</strong>每張 ggplot 圖都是「<code>ggplot(資料, aes(...)) + 圖層 + scale + facet + theme</code>」的疊加。學會 7 個元件，就學會了所有的圖——不需要記 30 種 chart type。Python 的 plotnine 是 ggplot2 的 Python 移植，同套文法。</span>
+<span data-lang="en"><strong>Core mental model:</strong> every ggplot is a stack of "<code>ggplot(data, aes(...)) + layers + scales + facets + theme</code>". Master 7 components and you master every chart — no need to memorize 30 chart types. Python's plotnine is the ggplot2 port using the same grammar.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="選圖" data-en="WHICH PLOT">選圖</div>
+<h2 data-zh="二、什麼問題用什麼圖？" data-en="II. Which Plot for Which Question?">二、什麼問題用什麼圖？</h2>
+<div data-lang="zh">
+<p>選圖 90% 是「想清楚要回答什麼問題」。下面這棵樹給你 EDA 與發表稿的快速指南：</p>
+</div>
+<div data-lang="en">
+<p>90% of plot choice is "be clear what question you're answering." This tree is the fast guide for both EDA and final figures:</p>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="該畫哪種圖？" data-en="Which plot to draw?">該畫哪種圖？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">想看 <strong>單一連續變數的形狀</strong>？</span><span data-lang="en">Show the <strong>shape of one continuous variable</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Histogram</strong> (geom_histogram)、<strong>density</strong> (geom_density)、<strong>ECDF</strong> (stat_ecdf)。偏態資料記得 log 軸。</span><span data-lang="en"><strong>Histogram</strong>, <strong>density</strong>, or <strong>ECDF</strong>. Use log axis for skewed data.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh"><strong>類別 vs 連續</strong>（如不同處理組的表現量）？</span><span data-lang="en"><strong>Categorical vs continuous</strong> (e.g. expression across conditions)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Box plot + jitter</strong>（樣本 &lt; 200）或 <strong>violin + box</strong>（樣本 &gt; 200）。不要只用 bar of means。</span><span data-lang="en"><strong>Box + jitter</strong> (n &lt; 200) or <strong>violin + box</strong> (n &gt; 200). Avoid bar-of-means alone.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh"><strong>兩個連續變數的關係</strong>？</span><span data-lang="en">Relationship between <strong>two continuous variables</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Scatter</strong> + <strong>smooth line</strong>（LOESS / GAM）。&gt; 5,000 點用 <strong>hexbin / 2D density</strong>。</span><span data-lang="en"><strong>Scatter</strong> + <strong>smooth</strong> (LOESS / GAM). For &gt; 5,000 points, use <strong>hexbin / 2D density</strong>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh"><strong>時間序列 / 表現趨勢</strong>？</span><span data-lang="en"><strong>Time series / trends</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Line plot</strong>，多組用 facet 或 color；可加陰影帶代表 95% CI。</span><span data-lang="en"><strong>Line plot</strong>; facet or color for groups; add ribbon for 95% CI.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh"><strong>差異表現分析結果</strong>（RNA-seq DE）？</span><span data-lang="en"><strong>Differential expression result</strong> (RNA-seq DE)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Volcano plot</strong>（log2FC vs −log10 padj）+ <strong>MA plot</strong>（mean vs log FC）。</span><span data-lang="en"><strong>Volcano plot</strong> (log2FC vs −log10 padj) + <strong>MA plot</strong> (mean vs log FC).</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q6" data-en="Q6">Q6</span><span data-lang="zh"><strong>多基因 × 多樣本表現矩陣</strong>？</span><span data-lang="en"><strong>Gene × sample matrix</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Heatmap + dendrogram</strong>（pheatmap、ComplexHeatmap）。值用 viridis 或 RdBu diverging。</span><span data-lang="en"><strong>Heatmap + dendrogram</strong> (pheatmap, ComplexHeatmap). Use viridis or diverging RdBu.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q7" data-en="Q7">Q7</span><span data-lang="zh"><strong>單細胞 cluster 視覺化</strong>？</span><span data-lang="en"><strong>Single-cell clusters</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>UMAP / t-SNE scatter</strong>，按 cluster 上色；marker gene 用 viridis on UMAP。</span><span data-lang="en"><strong>UMAP / t-SNE scatter</strong> colored by cluster; viridis-on-UMAP for marker genes.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q8" data-en="Q8">Q8</span><span data-lang="zh"><strong>多變數兩兩關係</strong>？</span><span data-lang="en">All pairwise relationships?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Pair plot</strong>（GGally::ggpairs、seaborn.pairplot）；或先 <strong>PCA</strong> 降維再 scatter。</span><span data-lang="en"><strong>Pair plot</strong> (GGally::ggpairs, seaborn.pairplot); or reduce with <strong>PCA</strong> first.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 3: Color theory ===== -->
+<section class="section">
+<div class="section-label" data-zh="色彩" data-en="COLOR">色彩</div>
+<h2 data-zh="三、選色：viridis、RdBu、避開 rainbow" data-en="III. Color: viridis, RdBu, and Why Not Rainbow">三、選色：viridis、RdBu、避開 rainbow</h2>
+<div data-lang="zh">
+<p>顏色不是裝飾，是訊息的第三個座標軸。錯的色階會誤導讀者；對的色階能讓看圖人 30 秒內懂你的故事。</p>
+
+<h3>三種色階家族</h3>
+<ul>
+<li><strong>Sequential（連續）：</strong>單一連續變數，從低到高。<strong>viridis</strong>（Stéfan van der Walt &amp; Nathaniel Smith 2015，matplotlib 2.0 預設）—— 感知均勻 (perceptually uniform)、色盲安全、印灰階仍可讀。其他成員：magma、inferno、plasma、cividis。</li>
+<li><strong>Diverging（發散）：</strong>有「中性中點」的訊號（log2 fold change、相關係數、Z-score），上下兩端不同色相。<strong>RdBu</strong>（紅藍）、<strong>BrBG</strong>（棕綠）—— ColorBrewer (Cynthia Brewer 2003) 的黃金推薦。</li>
+<li><strong>Qualitative（類別）：</strong>無順序的類別變數（cluster 1/2/3、處理組/對照組）。ColorBrewer 的 Set1、Set2、Dark2；ggplot2 預設用 HCL 等距 hue。類別 &gt; 8 時通常該換成 facet，不要硬塞顏色。</li>
+</ul>
+
+<h3>為什麼要避開 rainbow / jet？</h3>
+<ul>
+<li><strong>感知不均勻：</strong>同等距離的數值差，在綠 → 黃看起來變化巨大、在藍 → 青看起來幾乎沒變——讀者誤判訊號強度。</li>
+<li><strong>色盲不友善：</strong>紅綠色盲 (deuteranopia, ~8% 男性)、藍黃色盲都會把 rainbow 解讀成完全不同的圖。</li>
+<li><strong>無自然順序：</strong>紅、橙、黃、綠、青、藍——沒有人天生知道「紅比藍大」。</li>
+<li><strong>Borland &amp; Taylor 2007 IEEE CG&amp;A 「Rainbow Color Map (Still) Considered Harmful」</strong>是必讀文獻。Nature Methods、PLoS Biology 都已把 viridis 列為推薦預設。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>Color isn't decoration — it's the third axis of information. The wrong palette misleads; the right one lets readers grasp the story in 30 seconds.</p>
+
+<h3>Three palette families</h3>
+<ul>
+<li><strong>Sequential:</strong> single continuous variable, low to high. <strong>viridis</strong> (Stéfan van der Walt &amp; Nathaniel Smith 2015; matplotlib 2.0 default) — perceptually uniform, colorblind-safe, prints fine in grayscale. Siblings: magma, inferno, plasma, cividis.</li>
+<li><strong>Diverging:</strong> signed signals with a neutral midpoint (log2 fold change, correlations, Z-scores), differing hue at each end. <strong>RdBu</strong>, <strong>BrBG</strong> — ColorBrewer (Cynthia Brewer 2003) gold standard.</li>
+<li><strong>Qualitative:</strong> unordered categories (clusters 1/2/3, treated/control). ColorBrewer Set1, Set2, Dark2; ggplot2 default uses equally spaced HCL hues. For &gt; 8 categories, prefer facets over more colors.</li>
+</ul>
+
+<h3>Why avoid rainbow / jet?</h3>
+<ul>
+<li><strong>Perceptually non-uniform:</strong> equal data differences look huge in green→yellow but invisible in blue→cyan — readers misjudge intensity.</li>
+<li><strong>Colorblind-hostile:</strong> deuteranopia (~8% of men) and tritanopia turn rainbow into a different picture.</li>
+<li><strong>No natural order:</strong> red, orange, yellow, green, cyan, blue — no one intuitively knows "red &gt; blue."</li>
+<li><strong>Borland &amp; Taylor 2007 IEEE CG&amp;A "Rainbow Color Map (Still) Considered Harmful"</strong> is required reading. Nature Methods and PLoS Biology now flag viridis as default.</li>
+</ul>
+</div>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">🌿</div>
+  <h4>viridis</h4>
+  <p data-lang="zh">連續、感知均勻、色盲安全。matplotlib 2.0 預設。<code>scale_color_viridis_c()</code> / <code>cmap="viridis"</code>。</p>
+  <p data-lang="en">Sequential, perceptually uniform, CB-safe. matplotlib 2.0 default. <code>scale_color_viridis_c()</code> / <code>cmap="viridis"</code>.</p></div>
+
+  <div class="card"><div class="card-icon">🔥</div>
+  <h4>RdBu / BrBG</h4>
+  <p data-lang="zh">發散：log2FC、correlation、Z-score。<code>scale_fill_distiller(palette="RdBu", direction=-1)</code>。</p>
+  <p data-lang="en">Diverging: log2FC, correlation, Z-score. <code>scale_fill_distiller(palette="RdBu", direction=-1)</code>.</p></div>
+
+  <div class="card"><div class="card-icon">🎨</div>
+  <h4>ColorBrewer</h4>
+  <p data-lang="zh">Cynthia Brewer 2003 設計的地圖配色系統。<code>RColorBrewer</code> / <code>palettable</code>。Set1-3、Dark2 為類別最愛。</p>
+  <p data-lang="en">Cynthia Brewer's 2003 cartographic palette system. <code>RColorBrewer</code> / <code>palettable</code>. Set1-3 and Dark2 dominate categorical use.</p></div>
+</div>
+</section>
+
+<!-- ===== Section 4: Tufte & anti-patterns ===== -->
+<section class="section">
+<div class="section-label" data-zh="原則" data-en="PRINCIPLES">原則</div>
+<h2 data-zh="四、Tufte 原則與五個常見錯誤" data-en="IV. Tufte's Principles & Five Common Mistakes">四、Tufte 原則與五個常見錯誤</h2>
+<div data-lang="zh">
+<p>Edward Tufte 1983 《The Visual Display of Quantitative Information》(Graphics Press) 是視覺化的「聖經」。三個核心：</p>
+<ul>
+<li><strong>Data-ink ratio：</strong>用最少的「墨水」傳達最多的「資料」。每一筆 ink 都該對應到一筆 data。</li>
+<li><strong>Chartjunk：</strong>3D 陰影、漸層背景、不必要的格線、裝飾性圖示——全是垃圾，刪。</li>
+<li><strong>Small multiples：</strong>多個小圖並列（ggplot 的 facet）比一張大複雜圖更清楚——Tufte 1990 《Envisioning Information》主張。</li>
+</ul>
+
+<h3>五大反模式（請永遠不要做）</h3>
+<ol>
+<li><strong>3D pie chart：</strong>角度被投影扭曲、面積無法比較、無法排序。Tufte：「pie chart 是統計圖表的最差形式」。改成排序好的 bar chart。</li>
+<li><strong>截斷的 y 軸 (truncated y-axis)：</strong>不從 0 起算的 bar chart 會誇大差異。bar chart 必須從 0 起；line chart 可以不從 0 起但要明確標示。Cairo 2019 《How Charts Lie》整本書都在打這個議題。</li>
+<li><strong>雙 y 軸 (dual y-axis)：</strong>兩條不同單位的線疊在一張圖，誤導讀者去比較它們的「相對位置」——但兩軸的縮放是任意的。建議：用 facet 或 small multiples 取代。</li>
+<li><strong>Rainbow heatmap：</strong>還在見刊。已知會誤導，改成 viridis 或 RdBu。</li>
+<li><strong>Bar chart of means 沒誤差棒：</strong>把分布壓成一個高度，掩蓋變異。改成 box plot + jitter，或 violin + box。Weissgerber 2015 PLoS Biology「Beyond Bar and Line Graphs」必讀。</li>
+</ol>
+</div>
+
+<div data-lang="en">
+<p>Edward Tufte 1983 <em>The Visual Display of Quantitative Information</em> (Graphics Press) is the visualization bible. Three cores:</p>
+<ul>
+<li><strong>Data-ink ratio:</strong> minimize ink, maximize information; every drop of ink should carry data.</li>
+<li><strong>Chartjunk:</strong> 3D shadows, gradient backgrounds, gratuitous gridlines, decorative icons — delete.</li>
+<li><strong>Small multiples:</strong> a grid of small plots (ggplot facet) beats one big complex chart — Tufte 1990 <em>Envisioning Information</em>.</li>
+</ul>
+
+<h3>Five anti-patterns (never)</h3>
+<ol>
+<li><strong>3D pie chart:</strong> angles distorted by projection, areas incomparable, unsortable. Tufte: "pie charts are the worst form of statistical graph." Use a sorted bar chart instead.</li>
+<li><strong>Truncated y-axis on bars:</strong> exaggerates differences. Bar charts must start at 0; line charts may not, but must label clearly. Cairo 2019 <em>How Charts Lie</em> attacks this throughout.</li>
+<li><strong>Dual y-axis:</strong> two unitless scales stacked on one plot — invites readers to compare "relative positions" but the scaling is arbitrary. Use facets or small multiples instead.</li>
+<li><strong>Rainbow heatmap:</strong> still in press. Known to mislead — use viridis or RdBu.</li>
+<li><strong>Bar chart of means without spread:</strong> collapses distribution to one height, hides variation. Replace with box + jitter or violin + box. Weissgerber 2015 PLoS Biology "Beyond Bar and Line Graphs" is required reading.</li>
+</ol>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>真實案例：</strong>2015 Fox News 一張 bar chart 把總統候選人支持率畫成「3D + 截斷 y 軸」，數字 41% 比 35% 看起來高 3 倍——成為視覺化教科書經典反例。同樣手法 2020 用在 COVID 死亡曲線、2024 用在競選廣告。讀者保護自己的方式只有兩個：(1) 永遠看 y 軸從哪起算；(2) 看到 3D 就警覺。</span>
+<span data-lang="en"><strong>Real case:</strong> a 2015 Fox News bar chart drew presidential poll numbers as "3D + truncated y-axis" — making 41% look 3× as tall as 35%. It became a textbook anti-example. Same trick reappeared in 2020 COVID-death charts and 2024 campaign ads. Reader self-defense: (1) always check where the y-axis starts, (2) any 3D = warning sign.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Comp-table ggplot2 vs seaborn vs matplotlib vs plotnine ===== -->
+<section class="section">
+<div class="section-label" data-zh="工具比較" data-en="TOOLS">工具比較</div>
+<h2 data-zh="五、四大靜態繪圖工具" data-en="V. Four Static Plotting Libraries">五、四大靜態繪圖工具</h2>
+<div data-lang="zh">
+<p>選工具不是宗教戰爭，是「目的決定工具」。下表比較四大靜態繪圖庫：</p>
+</div>
+<div data-lang="en">
+<p>Tool choice isn't a holy war — purpose drives tool. Four static plotting libraries side by side:</p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="維度" data-en="Dimension">維度</th>
+<th>ggplot2 (R)</th>
+<th>matplotlib (Py)</th>
+<th>seaborn (Py)</th>
+<th>plotnine (Py)</th>
+</tr></thead><tbody>
+<tr><td data-zh="設計哲學" data-en="Philosophy">設計哲學</td><td data-zh="圖形文法" data-en="Grammar of Graphics">Grammar of Graphics</td><td data-zh="MATLAB 風 + 物件導向" data-en="MATLAB-style + OO">MATLAB + OO</td><td data-zh="高階 wrapper over mpl" data-en="High-level over mpl">High-level wrapper</td><td data-zh="ggplot2 的 Python 移植" data-en="Python port of ggplot2">Python port of ggplot2</td></tr>
+<tr><td data-zh="預設樣式" data-en="Default look">預設樣式</td><td data-zh="灰底 + 白格線" data-en="Grey bg + white grid">灰底白格線</td><td data-zh="白底 + 細格線" data-en="White bg + thin grid">白底細格線</td><td data-zh="柔和調色" data-en="Soft palettes">柔和調色</td><td data-zh="灰底 (同 ggplot2)" data-en="Grey (like ggplot2)">同 ggplot2</td></tr>
+<tr><td data-zh="API 風格" data-en="API style">API 風格</td><td><code>+ geom_point()</code></td><td><code>ax.plot()</code></td><td><code>sns.scatterplot()</code></td><td><code>+ geom_point()</code></td></tr>
+<tr><td data-zh="統計變換內建" data-en="Built-in stat transforms">統計變換</td><td data-zh="✅ stat_smooth / stat_bin" data-en="✅ stat_smooth / stat_bin">✅✅</td><td data-zh="❌ 要自己 numpy" data-en="❌ DIY numpy">❌</td><td data-zh="✅ regplot, kdeplot" data-en="✅ regplot, kdeplot">✅</td><td data-zh="✅ 同 ggplot2" data-en="✅ Same as ggplot2">✅✅</td></tr>
+<tr><td>facet</td><td data-zh="✅ facet_wrap/grid" data-en="✅ facet_wrap/grid">✅</td><td data-zh="⚠️ subplot 手動" data-en="⚠️ manual subplot">⚠️</td><td data-zh="✅ FacetGrid" data-en="✅ FacetGrid">✅</td><td data-zh="✅ 同 ggplot2" data-en="✅ Same as ggplot2">✅</td></tr>
+<tr><td data-zh="客製化深度" data-en="Customization depth">客製化深度</td><td data-zh="深 + theme()" data-en="Deep + theme()">深</td><td data-zh="極深（每個 pixel）" data-en="Deepest (per-pixel)">極深</td><td data-zh="中（再底層 mpl）" data-en="Medium (fall to mpl)">中</td><td data-zh="深 + theme()" data-en="Deep + theme()">深</td></tr>
+<tr><td data-zh="互動性" data-en="Interactivity">互動性</td><td data-zh="❌（要 plotly::ggplotly）" data-en="❌ (via plotly::ggplotly)">❌</td><td data-zh="❌（靜態）" data-en="❌ (static)">❌</td><td data-zh="❌（靜態）" data-en="❌ (static)">❌</td><td data-zh="❌（靜態）" data-en="❌ (static)">❌</td></tr>
+<tr><td data-zh="發表稿就緒" data-en="Pub-ready">發表稿就緒</td><td>✅✅</td><td>✅✅</td><td>✅</td><td>✅</td></tr>
+<tr><td data-zh="生態系" data-en="Ecosystem">生態系</td><td data-zh="ggrepel, patchwork, ggsignif, ggpubr" data-en="ggrepel, patchwork, ggsignif, ggpubr">ggrepel + patchwork</td><td data-zh="cartopy, mplfinance" data-en="cartopy, mplfinance">cartopy + ...</td><td data-zh="搭 statsmodels" data-en="paired with statsmodels">+statsmodels</td><td data-zh="同 ggplot2" data-en="Same as ggplot2">同 ggplot2</td></tr>
+<tr><td data-zh="學習曲線" data-en="Learning curve">學習曲線</td><td data-zh="中（要懂 aes）" data-en="Medium (learn aes)">中</td><td data-zh="高（很多 API）" data-en="High (sprawling API)">高</td><td data-zh="低" data-en="Low">低</td><td data-zh="中（懂 ggplot2 等同會）" data-en="Medium (= ggplot2)">中</td></tr>
+</tbody></table>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>實務建議：</strong>R 使用者 → ggplot2 是預設且最強；Python 使用者 → 探索期用 seaborn 一行畫圖、發表稿用 matplotlib OO 精修，或全程用 plotnine 享受 ggplot2 文法。生物資訊圈大多兩個都會用——R 做差異表現分析 + ggplot2 出 figure；Python 做 ML + matplotlib/seaborn 出 supplementary figure。</span>
+<span data-lang="en"><strong>Field guide:</strong> R users → ggplot2 is default and strongest; Python users → use seaborn for one-line exploration, matplotlib OO for publication polish, or stay in plotnine for the ggplot2 grammar. Most bioinformaticians use both — R for DE analysis + ggplot2 figures; Python for ML + matplotlib/seaborn supplementaries.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 6: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="六、四段範例：從 iris 到 volcano plot" data-en="VI. Four Tabs: From iris to Volcano Plot">六、四段範例：從 iris 到 volcano plot</h2>
+<div data-lang="zh">
+<p>下面四個分頁：ggplot2 基礎、seaborn 基礎、matplotlib OO 風格、volcano plot（生物資訊最高頻圖）。</p>
+</div>
+<div data-lang="en">
+<p>Four tabs: ggplot2 basics, seaborn basics, matplotlib OO API, and the volcano plot (the bioinformatician's most-drawn figure).</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">ggplot2-basic.R</button>
+<button class="code-tab-btn" onclick="ct(this,1)">seaborn-basic.py</button>
+<button class="code-tab-btn" onclick="ct(this,2)">matplotlib-oo.py</button>
+<button class="code-tab-btn" onclick="ct(this,3)">volcano-plot.R</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">ggplot2-basic.R</span><pre><span class="comment"># ─── ggplot2: Grammar of Graphics in R ───</span>
+<span class="comment"># install.packages(c("ggplot2","dplyr","viridis","ggrepel","patchwork"))</span>
+<span class="func">library</span>(ggplot2); <span class="func">library</span>(dplyr); <span class="func">library</span>(viridis); <span class="func">library</span>(patchwork)
+
+<span class="comment"># 1. Scatter + smooth + facet</span>
+p1 &lt;- <span class="func">ggplot</span>(iris, <span class="func">aes</span>(x = Sepal.Length, y = Petal.Length, color = Species)) +
+  <span class="func">geom_point</span>(alpha = <span class="num">0.7</span>, size = <span class="num">2.5</span>) +
+  <span class="func">geom_smooth</span>(method = <span class="str">"lm"</span>, se = <span class="kw">TRUE</span>, linewidth = <span class="num">0.6</span>) +
+  <span class="func">scale_color_manual</span>(values = <span class="func">c</span>(setosa = <span class="str">"#0e7490"</span>, versicolor = <span class="str">"#f97316"</span>, virginica = <span class="str">"#7c3aed"</span>)) +
+  <span class="func">facet_wrap</span>(~Species) +
+  <span class="func">labs</span>(title = <span class="str">"Sepal vs Petal length by species"</span>,
+       x = <span class="str">"Sepal length (cm)"</span>, y = <span class="str">"Petal length (cm)"</span>) +
+  <span class="func">theme_minimal</span>(base_size = <span class="num">12</span>) +
+  <span class="func">theme</span>(legend.position = <span class="str">"bottom"</span>)
+
+<span class="comment"># 2. Box + jitter (Weissgerber 2015 recommended for n &lt; 200)</span>
+p2 &lt;- <span class="func">ggplot</span>(iris, <span class="func">aes</span>(x = Species, y = Petal.Width, fill = Species)) +
+  <span class="func">geom_boxplot</span>(width = <span class="num">0.5</span>, alpha = <span class="num">0.6</span>, outlier.shape = <span class="kw">NA</span>) +
+  <span class="func">geom_jitter</span>(width = <span class="num">0.15</span>, alpha = <span class="num">0.6</span>, size = <span class="num">1.5</span>) +
+  <span class="func">scale_fill_viridis_d</span>() +
+  <span class="func">labs</span>(y = <span class="str">"Petal width (cm)"</span>) +
+  <span class="func">theme_minimal</span>() + <span class="func">theme</span>(legend.position = <span class="str">"none"</span>)
+
+<span class="comment"># 3. Histogram with viridis fill by group</span>
+p3 &lt;- <span class="func">ggplot</span>(iris, <span class="func">aes</span>(x = Sepal.Width, fill = Species)) +
+  <span class="func">geom_histogram</span>(bins = <span class="num">20</span>, alpha = <span class="num">0.7</span>, position = <span class="str">"identity"</span>) +
+  <span class="func">scale_fill_viridis_d</span>() +
+  <span class="func">facet_wrap</span>(~Species, ncol = <span class="num">1</span>) +
+  <span class="func">theme_minimal</span>()
+
+<span class="comment"># Combine with patchwork (Pedersen 2019)</span>
+(p1 / (p2 | p3)) +
+  <span class="func">plot_annotation</span>(tag_levels = <span class="str">"A"</span>, title = <span class="str">"Iris EDA"</span>)
+
+<span class="func">ggsave</span>(<span class="str">"figs/iris_grid.pdf"</span>, width = <span class="num">9</span>, height = <span class="num">7</span>)   <span class="comment"># PDF = vector for Nature</span>
+<span class="func">ggsave</span>(<span class="str">"figs/iris_grid.png"</span>, width = <span class="num">9</span>, height = <span class="num">7</span>, dpi = <span class="num">300</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">seaborn-basic.py</span><pre><span class="comment"># ─── seaborn: high-level over matplotlib ───</span>
+<span class="comment"># pip install seaborn matplotlib pandas</span>
+<span class="kw">import</span> seaborn <span class="kw">as</span> sns
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> sklearn.datasets <span class="kw">import</span> load_iris
+
+iris = load_iris(as_frame=<span class="kw">True</span>).frame
+iris[<span class="str">"species"</span>] = iris[<span class="str">"target"</span>].<span class="func">map</span>({<span class="num">0</span>: <span class="str">"setosa"</span>, <span class="num">1</span>: <span class="str">"versicolor"</span>, <span class="num">2</span>: <span class="str">"virginica"</span>})
+
+palette = {<span class="str">"setosa"</span>: <span class="str">"#0e7490"</span>, <span class="str">"versicolor"</span>: <span class="str">"#f97316"</span>, <span class="str">"virginica"</span>: <span class="str">"#7c3aed"</span>}
+sns.<span class="func">set_theme</span>(style=<span class="str">"whitegrid"</span>, context=<span class="str">"talk"</span>)
+
+<span class="comment"># 1. relplot — figure-level scatter with facets</span>
+g = sns.<span class="func">relplot</span>(data=iris, x=<span class="str">"sepal length (cm)"</span>, y=<span class="str">"petal length (cm)"</span>,
+                hue=<span class="str">"species"</span>, col=<span class="str">"species"</span>, palette=palette,
+                height=<span class="num">3.5</span>, aspect=<span class="num">1.1</span>, alpha=<span class="num">0.7</span>, s=<span class="num">60</span>)
+g.<span class="func">set_titles</span>(<span class="str">"{col_name}"</span>)
+plt.<span class="func">savefig</span>(<span class="str">"figs/seaborn_scatter.png"</span>, dpi=<span class="num">300</span>, bbox_inches=<span class="str">"tight"</span>)
+
+<span class="comment"># 2. catplot — box + strip overlay</span>
+g = sns.<span class="func">catplot</span>(data=iris, x=<span class="str">"species"</span>, y=<span class="str">"petal width (cm)"</span>,
+                kind=<span class="str">"box"</span>, palette=palette, height=<span class="num">4</span>, aspect=<span class="num">1.3</span>)
+sns.<span class="func">stripplot</span>(data=iris, x=<span class="str">"species"</span>, y=<span class="str">"petal width (cm)"</span>,
+              color=<span class="str">"black"</span>, size=<span class="num">3</span>, alpha=<span class="num">0.4</span>, ax=g.ax)
+plt.<span class="func">savefig</span>(<span class="str">"figs/seaborn_box.png"</span>, dpi=<span class="num">300</span>, bbox_inches=<span class="str">"tight"</span>)
+
+<span class="comment"># 3. histplot with KDE</span>
+fig, ax = plt.<span class="func">subplots</span>(figsize=(<span class="num">8</span>, <span class="num">4</span>))
+sns.<span class="func">histplot</span>(data=iris, x=<span class="str">"sepal width (cm)"</span>, hue=<span class="str">"species"</span>,
+             palette=palette, kde=<span class="kw">True</span>, alpha=<span class="num">0.4</span>, bins=<span class="num">20</span>, ax=ax)
+plt.<span class="func">savefig</span>(<span class="str">"figs/seaborn_hist.png"</span>, dpi=<span class="num">300</span>, bbox_inches=<span class="str">"tight"</span>)
+
+<span class="comment"># 4. heatmap with viridis</span>
+corr = iris.<span class="func">select_dtypes</span>(<span class="str">"number"</span>).<span class="func">drop</span>(columns=<span class="str">"target"</span>).<span class="func">corr</span>()
+plt.<span class="func">figure</span>(figsize=(<span class="num">5</span>, <span class="num">4</span>))
+sns.<span class="func">heatmap</span>(corr, annot=<span class="kw">True</span>, fmt=<span class="str">".2f"</span>, cmap=<span class="str">"viridis"</span>,
+            vmin=-<span class="num">1</span>, vmax=<span class="num">1</span>, square=<span class="kw">True</span>, linewidths=<span class="num">0.5</span>)
+plt.<span class="func">savefig</span>(<span class="str">"figs/seaborn_heat.png"</span>, dpi=<span class="num">300</span>, bbox_inches=<span class="str">"tight"</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">matplotlib-oo.py</span><pre><span class="comment"># ─── matplotlib: Object-Oriented API (publication-ready) ───</span>
+<span class="comment"># Two APIs exist:</span>
+<span class="comment">#   - pyplot (state-machine, MATLAB style) — plt.plot(), plt.title()</span>
+<span class="comment">#   - OO (object-oriented) — fig, ax = plt.subplots(); ax.plot()</span>
+<span class="comment"># OO is recommended for anything you'll publish — it's explicit.</span>
+
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> sklearn.datasets <span class="kw">import</span> load_iris
+
+iris = load_iris(as_frame=<span class="kw">True</span>).frame
+species_names = {<span class="num">0</span>: <span class="str">"setosa"</span>, <span class="num">1</span>: <span class="str">"versicolor"</span>, <span class="num">2</span>: <span class="str">"virginica"</span>}
+colors = {<span class="num">0</span>: <span class="str">"#0e7490"</span>, <span class="num">1</span>: <span class="str">"#f97316"</span>, <span class="num">2</span>: <span class="str">"#7c3aed"</span>}
+
+<span class="comment"># Create figure + 2x2 grid of axes</span>
+fig, axes = plt.<span class="func">subplots</span>(<span class="num">2</span>, <span class="num">2</span>, figsize=(<span class="num">10</span>, <span class="num">8</span>),
+                         constrained_layout=<span class="kw">True</span>)
+
+<span class="comment"># Panel A: scatter</span>
+ax = axes[<span class="num">0</span>, <span class="num">0</span>]
+<span class="kw">for</span> sp, name <span class="kw">in</span> species_names.<span class="func">items</span>():
+    sub = iris[iris[<span class="str">"target"</span>] == sp]
+    ax.<span class="func">scatter</span>(sub[<span class="str">"sepal length (cm)"</span>], sub[<span class="str">"petal length (cm)"</span>],
+               c=colors[sp], label=name, alpha=<span class="num">0.7</span>, s=<span class="num">35</span>, edgecolors=<span class="str">"none"</span>)
+ax.<span class="func">set_xlabel</span>(<span class="str">"Sepal length (cm)"</span>)
+ax.<span class="func">set_ylabel</span>(<span class="str">"Petal length (cm)"</span>)
+ax.<span class="func">set_title</span>(<span class="str">"A. Sepal vs petal"</span>, loc=<span class="str">"left"</span>, fontweight=<span class="str">"bold"</span>)
+ax.<span class="func">legend</span>(frameon=<span class="kw">False</span>, loc=<span class="str">"upper left"</span>)
+ax.<span class="func">spines</span>[[<span class="str">"top"</span>, <span class="str">"right"</span>]].<span class="func">set_visible</span>(<span class="kw">False</span>)
+
+<span class="comment"># Panel B: histogram (overlay)</span>
+ax = axes[<span class="num">0</span>, <span class="num">1</span>]
+<span class="kw">for</span> sp, name <span class="kw">in</span> species_names.<span class="func">items</span>():
+    sub = iris[iris[<span class="str">"target"</span>] == sp]
+    ax.<span class="func">hist</span>(sub[<span class="str">"sepal width (cm)"</span>], bins=<span class="num">15</span>, alpha=<span class="num">0.5</span>,
+            color=colors[sp], label=name)
+ax.<span class="func">set_xlabel</span>(<span class="str">"Sepal width (cm)"</span>); ax.<span class="func">set_ylabel</span>(<span class="str">"count"</span>)
+ax.<span class="func">set_title</span>(<span class="str">"B. Sepal width"</span>, loc=<span class="str">"left"</span>, fontweight=<span class="str">"bold"</span>)
+ax.<span class="func">spines</span>[[<span class="str">"top"</span>, <span class="str">"right"</span>]].<span class="func">set_visible</span>(<span class="kw">False</span>)
+
+<span class="comment"># Panel C: violin + scatter</span>
+ax = axes[<span class="num">1</span>, <span class="num">0</span>]
+data = [iris.<span class="func">loc</span>[iris[<span class="str">"target"</span>] == sp, <span class="str">"petal width (cm)"</span>] <span class="kw">for</span> sp <span class="kw">in</span> <span class="func">range</span>(<span class="num">3</span>)]
+parts = ax.<span class="func">violinplot</span>(data, showmeans=<span class="kw">False</span>, showmedians=<span class="kw">True</span>)
+<span class="kw">for</span> i, pc <span class="kw">in</span> <span class="func">enumerate</span>(parts[<span class="str">"bodies"</span>]):
+    pc.<span class="func">set_facecolor</span>(colors[i]); pc.<span class="func">set_alpha</span>(<span class="num">0.6</span>)
+ax.<span class="func">set_xticks</span>([<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>], <span class="func">list</span>(species_names.<span class="func">values</span>()))
+ax.<span class="func">set_ylabel</span>(<span class="str">"Petal width (cm)"</span>)
+ax.<span class="func">set_title</span>(<span class="str">"C. Petal width"</span>, loc=<span class="str">"left"</span>, fontweight=<span class="str">"bold"</span>)
+
+<span class="comment"># Panel D: heatmap of correlation</span>
+ax = axes[<span class="num">1</span>, <span class="num">1</span>]
+corr = iris.<span class="func">select_dtypes</span>(<span class="str">"number"</span>).<span class="func">drop</span>(columns=<span class="str">"target"</span>).<span class="func">corr</span>()
+im = ax.<span class="func">imshow</span>(corr, cmap=<span class="str">"viridis"</span>, vmin=-<span class="num">1</span>, vmax=<span class="num">1</span>)
+ax.<span class="func">set_xticks</span>(<span class="func">range</span>(<span class="func">len</span>(corr)), corr.columns, rotation=<span class="num">45</span>, ha=<span class="str">"right"</span>)
+ax.<span class="func">set_yticks</span>(<span class="func">range</span>(<span class="func">len</span>(corr)), corr.columns)
+ax.<span class="func">set_title</span>(<span class="str">"D. Correlation"</span>, loc=<span class="str">"left"</span>, fontweight=<span class="str">"bold"</span>)
+fig.<span class="func">colorbar</span>(im, ax=ax, shrink=<span class="num">0.7</span>)
+
+fig.<span class="func">savefig</span>(<span class="str">"figs/iris_panels.pdf"</span>, bbox_inches=<span class="str">"tight"</span>)
+fig.<span class="func">savefig</span>(<span class="str">"figs/iris_panels.png"</span>, dpi=<span class="num">300</span>, bbox_inches=<span class="str">"tight"</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">volcano-plot.R</span><pre><span class="comment"># ─── Volcano plot for RNA-seq differential expression ───</span>
+<span class="comment"># Input: DESeq2 / edgeR result with columns log2FoldChange, padj, gene</span>
+<span class="func">library</span>(ggplot2); <span class="func">library</span>(dplyr); <span class="func">library</span>(ggrepel)
+
+res &lt;- readr::<span class="func">read_tsv</span>(<span class="str">"data/deseq2_result.tsv"</span>) |&gt;
+  <span class="func">filter</span>(!<span class="func">is.na</span>(padj)) |&gt;
+  <span class="func">mutate</span>(
+    neg_log10_padj = -<span class="func">log10</span>(padj),
+    direction = <span class="func">case_when</span>(
+      padj &lt; <span class="num">0.05</span> &amp; log2FoldChange &gt;  <span class="num">1</span> ~ <span class="str">"Up"</span>,
+      padj &lt; <span class="num">0.05</span> &amp; log2FoldChange &lt; -<span class="num">1</span> ~ <span class="str">"Down"</span>,
+      <span class="kw">TRUE</span>                                ~ <span class="str">"NS"</span>
+    )
+  )
+
+top_genes &lt;- res |&gt; <span class="func">filter</span>(direction != <span class="str">"NS"</span>) |&gt;
+  <span class="func">slice_max</span>(<span class="func">abs</span>(log2FoldChange), n = <span class="num">15</span>)
+
+<span class="func">ggplot</span>(res, <span class="func">aes</span>(x = log2FoldChange, y = neg_log10_padj, color = direction)) +
+  <span class="func">geom_point</span>(alpha = <span class="num">0.7</span>, size = <span class="num">1.4</span>) +
+  <span class="func">scale_color_manual</span>(values = <span class="func">c</span>(Up = <span class="str">"#f97316"</span>, Down = <span class="str">"#0e7490"</span>, NS = <span class="str">"grey80"</span>)) +
+  <span class="func">geom_vline</span>(xintercept = <span class="func">c</span>(-<span class="num">1</span>, <span class="num">1</span>), linetype = <span class="str">"dashed"</span>, color = <span class="str">"grey60"</span>) +
+  <span class="func">geom_hline</span>(yintercept = -<span class="func">log10</span>(<span class="num">0.05</span>), linetype = <span class="str">"dashed"</span>, color = <span class="str">"grey60"</span>) +
+  <span class="func">geom_text_repel</span>(data = top_genes, <span class="func">aes</span>(label = gene),
+                  size = <span class="num">3</span>, max.overlaps = <span class="num">20</span>, segment.size = <span class="num">0.3</span>) +
+  <span class="func">labs</span>(title = <span class="str">"Volcano plot — Treated vs Control"</span>,
+       x = <span class="str">"log2 fold change"</span>,
+       y = <span class="str">"−log10 adjusted p"</span>,
+       color = <span class="str">"Direction"</span>) +
+  <span class="func">theme_minimal</span>(base_size = <span class="num">12</span>) +
+  <span class="func">theme</span>(legend.position = <span class="str">"bottom"</span>,
+        plot.title = <span class="func">element_text</span>(face = <span class="str">"bold"</span>))
+
+<span class="func">ggsave</span>(<span class="str">"figs/volcano.pdf"</span>, width = <span class="num">7</span>, height = <span class="num">6</span>)
+
+<span class="comment"># Note: classic thresholds are |log2FC| &gt; 1 (= 2-fold change) and</span>
+<span class="comment"># padj &lt; 0.05. For low-fold/high-confidence work, drop to |log2FC| &gt; 0.58</span>
+<span class="comment"># (= 1.5-fold). DESeq2 padj is BH-adjusted by default.</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 7: Bioinfo signature plots ===== -->
+<section class="section">
+<div class="section-label" data-zh="生物資訊圖譜" data-en="BIOINFO STAPLES">生物資訊圖譜</div>
+<h2 data-zh="七、生物資訊六大招牌圖" data-en="VII. Six Signature Plots of Bioinformatics">七、生物資訊六大招牌圖</h2>
+<div data-lang="zh">
+<p>每個生物資訊新人都該認得這六張圖。下次論文 figure 1 出現任一張，你都能 30 秒讀懂：</p>
+</div>
+<div data-lang="en">
+<p>Every bioinformatics newcomer should recognize these six. Next time a Figure 1 contains any of them, you'll read it in 30 seconds:</p>
+</div>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">🌋</div>
+  <h4>Volcano plot</h4>
+  <p data-lang="zh">x = log2 fold change，y = −log10 padj。上下兩翼是顯著差異基因。RNA-seq、proteomics、CRISPR screen 的標配。</p>
+  <p data-lang="en">x = log2 fold change, y = −log10 padj. Two wings = significant DE genes. Standard for RNA-seq, proteomics, CRISPR screens.</p></div>
+
+  <div class="card"><div class="card-icon">📈</div>
+  <h4>MA plot</h4>
+  <p data-lang="zh">x = log mean expression，y = log2 fold change。Yang 2002 從 microarray 帶入，今日仍是 DESeq2 plotMA() 預設。</p>
+  <p data-lang="en">x = log mean expression, y = log2 fold change. Yang 2002 brought it from microarray; still the DESeq2 plotMA() default.</p></div>
+
+  <div class="card"><div class="card-icon">🔥</div>
+  <h4>Heatmap + dendrogram</h4>
+  <p data-lang="zh">基因 × 樣本表現矩陣，雙向 hierarchical clustering。pheatmap 與 ComplexHeatmap (Gu 2016) 是兩大套件。</p>
+  <p data-lang="en">Gene × sample matrix with two-way hierarchical clustering. pheatmap and ComplexHeatmap (Gu 2016) dominate.</p></div>
+
+  <div class="card"><div class="card-icon">🌌</div>
+  <h4>UMAP / t-SNE</h4>
+  <p data-lang="zh">高維資料降至 2D，scatter 按 cluster 上色。McInnes 2018 (UMAP)、van der Maaten 2008 (t-SNE)。單細胞首選。</p>
+  <p data-lang="en">High-D reduced to 2D scatter colored by cluster. McInnes 2018 (UMAP), van der Maaten 2008 (t-SNE). Standard for single-cell.</p></div>
+
+  <div class="card"><div class="card-icon">🎻</div>
+  <h4>Box + jitter / violin</h4>
+  <p data-lang="zh">基因在不同處理組的表現量。Weissgerber 2015：永遠不要只用 bar of means。</p>
+  <p data-lang="en">Gene expression across conditions. Weissgerber 2015: never use bare bars of means.</p></div>
+
+  <div class="card"><div class="card-icon">🧬</div>
+  <h4>Karyoplot / Manhattan</h4>
+  <p data-lang="zh">GWAS：x = 染色體位置，y = −log10 p。每個 cluster 是一個顯著 locus。karyoploteR、qqman、CMplot 套件。</p>
+  <p data-lang="en">GWAS: x = chromosome position, y = −log10 p. Each cluster is a significant locus. karyoploteR, qqman, CMplot.</p></div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>進階提示：</strong>下一章 (E2) 會把這些靜態圖變成互動式——hover 顯示基因名、點擊放大 cluster、Shiny 即時調 threshold。當你的 figure 從 PDF 進化成 web app，才是 2026 年生物資訊溝通的下個層次。</span>
+<span data-lang="en"><strong>Next-level hint:</strong> Chapter E2 turns these static plots interactive — hover shows gene names, click zooms a cluster, Shiny tweaks thresholds live. The leap from PDF figures to web apps is the 2026 frontier of bioinformatics communication.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 同事在審稿稿件用 jet (rainbow) 色階畫 RNA-seq heatmap。你建議改用？" data-en="Q1: A collaborator uses jet (rainbow) for an RNA-seq heatmap. You recommend?">Q1: RNA-seq heatmap 用 rainbow 色階，你建議改用？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 維持 rainbow，色彩豐富比較好看" data-en="(A) Keep rainbow — colorful looks better">(A) 維持 rainbow，色彩豐富</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) viridis (連續、表現量) 或 RdBu diverging (Z-score)，色盲安全且感知均勻" data-en="(B) viridis (sequential) or RdBu diverging (Z-score) — CB-safe & perceptually uniform">(B) viridis 或 RdBu diverging</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 灰階" data-en="(C) Grayscale">(C) 灰階</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 隨機色系，看起來不重複" data-en="(D) Random palette so colors don't repeat">(D) 隨機色系</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) 對。Borland &amp; Taylor 2007、Crameri 2020 Nat Comm 都指出 rainbow / jet 在感知上不均勻、對紅綠色盲 (~8% 男性) 不友善、印灰階失真。<strong>表現量（正值連續）</strong> → viridis / magma / inferno；<strong>log2 fold change 或 Z-score（有正有負）</strong> → diverging RdBu / BrBG（中性中點 = 0）。Nature Methods 與 PLoS Biology 已把 viridis 列為推薦預設。matplotlib 2.0 預設色階也從 jet 改成 viridis。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B). Borland &amp; Taylor 2007 and Crameri 2020 Nat Comm both show rainbow / jet is perceptually non-uniform, hostile to red-green colorblindness (~8% of men), and distorts in grayscale. <strong>Expression (positive sequential)</strong> → viridis / magma / inferno; <strong>log2FC or Z-score (signed)</strong> → diverging RdBu / BrBG (neutral midpoint = 0). Nature Methods and PLoS Biology recommend viridis as default; matplotlib 2.0 changed its default from jet to viridis.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 下列哪一個是 ggplot2 圖形文法的「圖層 (layer)」必要組成？" data-en="Q2: Which is a required element of a ggplot2 layer?">Q2: ggplot2 layer 的必要組成是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) title + caption" data-en="(A) title + caption">(A) title + caption</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) data + aesthetic mapping + geom" data-en="(B) data + aesthetic mapping + geom">(B) data + aesthetic + geom</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 漸層背景" data-en="(C) Gradient background">(C) 漸層背景</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 至少三個 facet" data-en="(D) At least three facets">(D) 至少三個 facet</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) 對。Wickham 2010 JCGS「A Layered Grammar of Graphics」定義一個 layer = data + aesthetic mapping + statistical transform + geometric object + position adjustment。data 可由 ggplot() 繼承、aes 可繼承或在 geom 內覆寫、stat / position 多數有預設值，但 geom 是強制的。(A) title 是 labs() 屬於 theme/labels，不是 layer。(C) 漸層背景是 chartjunk (Tufte 1983 反對)。(D) facet 是可選的座標分割，不是 layer 必備。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B). Wickham 2010 JCGS "A Layered Grammar of Graphics" defines a layer = data + aesthetic mapping + statistical transform + geometric object + position adjustment. data may inherit from ggplot(); aes may inherit or be overridden in the geom; stat/position usually default; but geom is mandatory. (A) title is labs() — labels, not layer. (C) gradient background is chartjunk (Tufte 1983). (D) facet is optional coordinate splitting, not a layer requirement.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 同事的 figure 1 是 bar chart of means，y 軸從 50 開始。問題在？" data-en="Q3: A bar chart of means with y-axis starting at 50. The problem is?">Q3: bar chart of means y 軸從 50 起，問題是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 沒問題，y 軸從哪起算是設計選擇" data-en="(A) Fine — y-axis origin is a design choice">(A) 沒問題</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 應該用 pie chart" data-en="(B) Should be a pie chart">(B) 應該用 pie chart</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) bar chart 必須從 0 起；且不該只用 means——加 box plot / jitter 才看得到分布 (Weissgerber 2015)" data-en="(C) Bars must start at 0; also bar-of-means alone hides spread — add box / jitter (Weissgerber 2015)">(C) bar 應從 0 起；加 box/jitter 顯分布</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 應該用 3D bar 才看得清楚" data-en="(D) Use 3D bars for clarity">(D) 應該 3D</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(C) 對，犯兩個錯。<strong>第一錯：truncated y-axis on bars</strong>——Tufte 1983、Cairo 2019《How Charts Lie》都指出 bar 的高度應與資料值成比例，從非 0 起會讓 51 vs 53 看起來像差 2 倍。<strong>第二錯：bar of means 沒誤差棒沒分布</strong>——Weissgerber 2015 PLoS Biology「Beyond Bar and Line Graphs」用真實案例證明，相同 bar + 誤差棒可以對應到完全不同的分布（雙峰、偏態、離群點）。改成 box plot + jitter (n &lt; 200) 或 violin + box (n &gt; 200)。</span>
+<span data-lang="en"><strong>Explanation:</strong> (C). Two errors. <strong>First — truncated y-axis on bars:</strong> Tufte 1983 and Cairo 2019 (<em>How Charts Lie</em>) note bar height must scale with the value; starting above 0 makes 51 vs 53 look 2× different. <strong>Second — bar-of-means without spread:</strong> Weissgerber 2015 PLoS Biology shows identical bars + error bars can map to wildly different distributions (bimodal, skewed, outlier-driven). Use box + jitter (n &lt; 200) or violin + box (n &gt; 200).</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="eda.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="D4 探索性資料分析" data-en="D4 Exploratory Data Analysis">D4 探索性資料分析</span></a>
+<a href="interactive-viz.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="E2 互動式視覺化" data-en="E2 Interactive Visualization">E2 互動式視覺化</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script>
+</body></html>

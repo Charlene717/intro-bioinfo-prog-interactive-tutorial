@@ -1,0 +1,424 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>B1: 資料結構 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK B · CHAPTER 5 / 24</div>
+<h1 data-zh="資料結構：選對容器，分析快百倍" data-en="Data Structures: Pick the Right Container, Be 100× Faster">資料結構：選對容器，分析快百倍</h1>
+<p class="subtitle" data-lang="zh">list、dict、set、tuple、vector、factor、data.frame、tibble——同一份基因資料用錯結構可能慢 1,000 倍。本章教你判斷何時用哪一個。</p>
+<p class="subtitle" data-lang="en">list, dict, set, tuple, vector, factor, data.frame, tibble — wrong container can be 1,000× slower on the same gene data. This chapter teaches you when to pick which.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Why structures matter ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="為什麼資料結構是分析速度的決勝點？" data-en="Why Data Structures Decide Your Analysis Speed">為什麼資料結構是分析速度的決勝點？</h2>
+<div data-lang="zh">
+<p>2008 年 Wes McKinney 在 AQR Capital 創造 pandas 時，第一個解決的問題就是「為什麼用 Python list 處理 100 萬列金融資料要等 30 秒，但 R 的 data.frame 只要 0.3 秒？」答案是 <strong>底層資料結構不同</strong>。同樣的故事在生物資訊重演——當你的 RNA-seq 表現矩陣有 20,000 基因 × 1,000 樣本，選錯容器，你會等到天黑。</p>
+<ul>
+<li><strong>list 是「順序記錄」</strong>：適合按順序走訪、append；查找一個 ID 要掃過整個陣列 (O(n))。</li>
+<li><strong>dict / hash 是「鍵值對」</strong>：O(1) 直接跳到答案。100 萬個基因查 ENSG ID，dict 比 list 快約 <strong>百萬倍</strong>。</li>
+<li><strong>set 是「不重複集合」</strong>：兩組基因取交集、聯集、差集的標配。</li>
+<li><strong>tuple 是「不可變的有序組」</strong>：當鍵 (key) 用、回傳多值用、座標 (chrom, start, end) 用。</li>
+<li><strong>vector / factor / data.frame / tibble</strong>：R 的核心容器，全是「同欄同型別」的列導向設計，與統計運算天然對齊。</li>
+</ul>
+</div>
+<div data-lang="en">
+<p>When Wes McKinney built pandas at AQR Capital in 2008, the first pain he solved was: "Why does a Python list take 30 s for 1 M financial rows while R's data.frame takes 0.3 s?" Answer: <strong>different underlying data structures</strong>. The same story repeats in bioinformatics — with a 20,000-gene × 1,000-sample RNA-seq matrix, the wrong container has you waiting till sundown.</p>
+<ul>
+<li><strong>list = "ordered record"</strong>: best for iteration & append; lookup scans the whole array (O(n)).</li>
+<li><strong>dict / hash = "key-value"</strong>: O(1) direct jump. Looking up an ENSG ID across 1 M genes, dict is ~<strong>1,000,000×</strong> faster than list.</li>
+<li><strong>set = "unique collection"</strong>: the standard for intersection / union / difference of gene lists.</li>
+<li><strong>tuple = "immutable ordered group"</strong>: as dict keys, multi-return, coordinates (chrom, start, end).</li>
+<li><strong>vector / factor / data.frame / tibble</strong>: R's columnar, same-type-per-column foundations — naturally aligned with statistics.</li>
+</ul>
+</div>
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>核心原則：</strong>「先想清楚資料形狀，再選容器」——這是資深生物資訊師與初學者最大的差別。本章結束時你會內化一句話：<em>查找用 dict、集合用 set、表格用 data.frame、座標用 tuple</em>。</span>
+<span data-lang="en"><strong>Core rule:</strong> "Picture the data shape, then pick the container" — the single biggest gap between senior and junior bioinformaticians. By the end you will have internalized: <em>lookup → dict, set ops → set, tables → data.frame, coordinates → tuple</em>.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Big-O intuition ===== -->
+<section class="section">
+<div class="section-label" data-zh="效能直覺" data-en="PERFORMANCE">效能直覺</div>
+<h2 data-zh="一、Big-O 直覺：dict O(1) vs list O(n) 在 100 萬筆的差別" data-en="I. Big-O Intuition: dict O(1) vs list O(n) at 1 M Records">一、Big-O 直覺：dict O(1) vs list O(n) 在 100 萬筆的差別</h2>
+<div data-lang="zh">
+<p>Big-O 是電腦科學家用來描述「資料量變大時，運算時間怎麼成長」的記號。在生物資訊裡只要記住三個層級：</p>
+<ul>
+<li><strong>O(1) 常數時間：</strong>不管資料多大都是一瞬。dict / set / hash 查找屬於這類。</li>
+<li><strong>O(log n) 對數時間：</strong>每次砍半。二元搜尋 (sorted array)、B-tree 索引 (samtools .tbi)。</li>
+<li><strong>O(n) 線性時間：</strong>每多一筆多一份時間。list 的 <code>in</code>、for 迴圈走訪。</li>
+<li><strong>O(n²) 平方時間：</strong>巢狀迴圈兩兩比對。樸素 pairwise alignment 屬於這級——10,000 條序列就要 1 億次比對。</li>
+</ul>
+<p>具體數字：以 Python 3.13 在 M1 MacBook Pro 測量，<strong>100 萬筆基因 ID 查找</strong>：</p>
+<ul>
+<li>list 的 <code>'ENSG00000999999' in big_list</code>：約 8 ms × 100 萬次 = <strong>2 小時</strong>。</li>
+<li>dict 的 <code>'ENSG00000999999' in big_dict</code>：約 0.04 µs × 100 萬次 = <strong>0.04 秒</strong>。</li>
+</ul>
+<p>這就是為什麼 Bioconductor 的 <code>AnnotationHub</code>、Ensembl REST API、samtools 的 <code>.fai</code> / <code>.tbi</code> index 全部用 hash 或 B-tree——<strong>沒有索引的生物資料庫等於沒有資料庫</strong>。</p>
+</div>
+
+<div data-lang="en">
+<p>Big-O notation describes how runtime grows with data size. In bioinformatics, three tiers matter most:</p>
+<ul>
+<li><strong>O(1) constant:</strong> instant regardless of size. dict / set / hash lookups.</li>
+<li><strong>O(log n) logarithmic:</strong> halves each step. Binary search on sorted arrays, B-tree indexes (samtools .tbi).</li>
+<li><strong>O(n) linear:</strong> one more record = one more time slice. <code>in</code> on a list, for-loops.</li>
+<li><strong>O(n²) quadratic:</strong> nested all-pairs. Naive pairwise alignment — 10,000 sequences = 100 M comparisons.</li>
+</ul>
+<p>Concrete numbers (Python 3.13, M1 MacBook Pro), <strong>1 M gene-ID lookups</strong>:</p>
+<ul>
+<li>list <code>'ENSG00000999999' in big_list</code>: ~8 ms × 1 M = <strong>2 hours</strong>.</li>
+<li>dict <code>'ENSG00000999999' in big_dict</code>: ~0.04 µs × 1 M = <strong>0.04 s</strong>.</li>
+</ul>
+<p>That's why Bioconductor's <code>AnnotationHub</code>, Ensembl REST API, samtools <code>.fai</code>/<code>.tbi</code> all rely on hashes or B-trees — <strong>an unindexed bio database is no database at all</strong>.</p>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>常見陷阱：</strong>初學者最常見的反模式是「用 <code>for gene in gene_list: if gene in target_list:</code>」——這是 O(n×m) 巢狀掃描。把 <code>target_list</code> 改成 <code>target_set</code>，立刻變 O(n)，效能爆增百倍。</span>
+<span data-lang="en"><strong>Common pitfall:</strong> the rookie anti-pattern <code>for gene in gene_list: if gene in target_list:</code> is O(n×m) nested scan. Convert <code>target_list</code> to <code>target_set</code> — now O(n), ~100× faster instantly.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: Comparison table ===== -->
+<section class="section">
+<div class="section-label" data-zh="總覽對照" data-en="OVERVIEW MAP">總覽對照</div>
+<h2 data-zh="二、六大容器一覽：用途、查找成本、範例" data-en="II. Six Containers at a Glance: Use, Lookup Cost, Example">二、六大容器一覽：用途、查找成本、範例</h2>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="結構" data-en="Structure">結構</th>
+<th data-zh="型別" data-en="Type">型別</th>
+<th data-zh="主要用途" data-en="Primary Use">主要用途</th>
+<th data-zh="生物資訊範例" data-en="Bioinfo Example">生物資訊範例</th>
+<th data-zh="查找成本" data-en="Lookup Cost">查找成本</th>
+</tr></thead><tbody>
+<tr><td><code>list</code> (Py)</td>
+<td data-zh="可變、有序" data-en="mutable, ordered">可變、有序</td>
+<td data-zh="逐筆走訪、追加" data-en="iterate, append">逐筆走訪、追加</td>
+<td data-zh="reads 從 FASTQ 一條條讀入" data-en="FASTQ reads read in one by one">FASTQ reads</td>
+<td>O(n) <code>in</code> / O(1) append</td></tr>
+
+<tr><td><code>dict</code> (Py)</td>
+<td data-zh="可變、鍵值對" data-en="mutable, key-value">可變、鍵值對</td>
+<td data-zh="ID → 註解快速查找" data-en="ID → annotation lookup">ID → 註解快速查找</td>
+<td data-zh="ENSG ID → gene symbol 對照表" data-en="ENSG ID → gene symbol map">ENSG → symbol</td>
+<td>O(1)</td></tr>
+
+<tr><td><code>set</code> (Py)</td>
+<td data-zh="可變、唯一" data-en="mutable, unique">可變、唯一</td>
+<td data-zh="集合運算 (∩, ∪, −)" data-en="set ops (∩, ∪, −)">集合運算 (∩, ∪, −)</td>
+<td data-zh="DE 基因清單 vs GO term 交集" data-en="DE gene list ∩ GO term">DE genes ∩ GO term</td>
+<td>O(1)</td></tr>
+
+<tr><td><code>tuple</code> (Py)</td>
+<td data-zh="不可變、有序" data-en="immutable, ordered">不可變、有序</td>
+<td data-zh="座標、鍵、多值回傳" data-en="coords, keys, multi-return">座標、鍵、多值回傳</td>
+<td data-zh="(chrom, start, end) 區間" data-en="(chrom, start, end) interval">(chr1, 1000, 2000)</td>
+<td>O(n) (rare)</td></tr>
+
+<tr><td><code>vector</code> (R)</td>
+<td data-zh="同型別、向量化" data-en="same-type, vectorized">同型別、向量化</td>
+<td data-zh="一欄數值資料" data-en="single numeric column">一欄數值資料</td>
+<td data-zh="樣本表現量 (counts)" data-en="sample counts">expression counts</td>
+<td>O(1) by index</td></tr>
+
+<tr><td><code>factor</code> (R)</td>
+<td data-zh="類別 + level 順序" data-en="categorical + level order">類別 + level 順序</td>
+<td data-zh="基因型、染色體、treatment group" data-en="genotype, chrom, treatment">基因型、染色體、treatment</td>
+<td data-zh="chr1 &lt; chr2 &lt; ... &lt; chrX" data-en="chr1 &lt; chr2 &lt; ... &lt; chrX">chrom level ordered</td>
+<td>O(1) coded as int</td></tr>
+
+<tr><td><code>data.frame</code> / <code>tibble</code> (R)</td>
+<td data-zh="表格、欄不同型別" data-en="table, mixed-type columns">表格、欄不同型別</td>
+<td data-zh="樣本表 (counts + metadata)" data-en="sample sheet (counts + metadata)">樣本表 (counts + metadata)</td>
+<td data-zh="DESeq2 colData" data-en="DESeq2 colData">DESeq2 colData</td>
+<td>O(1) by column</td></tr>
+
+</tbody></table>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>R vs Python 哲學差：</strong>Python 的容器是<strong>通用型</strong> (一個 list 可放任何東西)；R 的容器是<strong>統計型</strong> (vector 同型別、data.frame 欄各自同型別)。這正是 R 在 lm()、t.test() 等統計呼叫上比 Python 「更直觀」的根源。</span>
+<span data-lang="en"><strong>R vs Python philosophy:</strong> Python containers are <strong>general-purpose</strong> (a list holds anything); R containers are <strong>statistics-shaped</strong> (vector = one type, data.frame = each column one type). That's exactly why <code>lm()</code>, <code>t.test()</code> in R feel more natural than their Python equivalents.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Code in 3 tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手寫" data-en="HANDS-ON">動手寫</div>
+<h2 data-zh="三、實戰程式：同一份基因列表，三種寫法" data-en="III. Hands-On: Same Gene List, Three Implementations">三、實戰程式：同一份基因列表，三種寫法</h2>
+
+<div data-lang="zh"><p>以下示範同一個任務「給 1,000 個差異表達基因，找出哪些在已知致癌基因清單中」：</p></div>
+<div data-lang="en"><p>Same task across three views: "given 1,000 DE genes, find those in a known oncogene list":</p></div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" data-tab="py">structures-py.py</button>
+<button class="code-tab-btn" data-tab="r">structures-r.R</button>
+<button class="code-tab-btn" data-tab="cmp">when-to-use-each.md</button>
+</div>
+
+<div class="code-tab-content active" data-tab="py">
+<span class="filename">structures-py.py</span>
+<pre><span class="comment"># Python 4 容器處理同一任務</span>
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+
+<span class="comment"># --- list: 從檔案逐行讀入 1,000 基因 (有序、可重複) ---</span>
+de_genes = Path(<span class="str">"de_genes.txt"</span>).read_text().splitlines()
+<span class="func">print</span>(<span class="func">len</span>(de_genes))  <span class="comment"># 1000</span>
+
+<span class="comment"># --- set: 已知致癌基因 (唯一、可集合運算) ---</span>
+oncogenes = {<span class="str">"TP53"</span>, <span class="str">"MYC"</span>, <span class="str">"KRAS"</span>, <span class="str">"BRCA1"</span>, <span class="str">"BRCA2"</span>, <span class="str">"PIK3CA"</span>}
+
+<span class="comment"># --- O(n): 用 set 取交集 — 千倍快於巢狀 for ---</span>
+hits = <span class="func">set</span>(de_genes) & oncogenes
+<span class="func">print</span>(<span class="func">f</span><span class="str">"DE ∩ oncogene = {hits}"</span>)
+
+<span class="comment"># --- dict: ENSG ID → symbol 對照表 (O(1) 查找) ---</span>
+ensg2sym = {<span class="str">"ENSG00000141510"</span>: <span class="str">"TP53"</span>,
+            <span class="str">"ENSG00000136997"</span>: <span class="str">"MYC"</span>,
+            <span class="str">"ENSG00000133703"</span>: <span class="str">"KRAS"</span>}
+<span class="func">print</span>(ensg2sym[<span class="str">"ENSG00000141510"</span>])  <span class="comment"># TP53 (瞬間)</span>
+
+<span class="comment"># --- tuple: 不可變座標 — 安全當 dict key ---</span>
+interval_counts = {}
+<span class="kw">for</span> region <span class="kw">in</span> [(<span class="str">"chr1"</span>, <span class="num">1000</span>, <span class="num">2000</span>),
+               (<span class="str">"chr2"</span>, <span class="num">5000</span>, <span class="num">6000</span>),
+               (<span class="str">"chr1"</span>, <span class="num">1000</span>, <span class="num">2000</span>)]:    <span class="comment"># tuple 可當 key</span>
+    interval_counts[region] = interval_counts.<span class="func">get</span>(region, <span class="num">0</span>) + <span class="num">1</span>
+<span class="func">print</span>(interval_counts)  <span class="comment"># {(chr1,...): 2, (chr2,...): 1}</span>
+
+<span class="comment"># 反例：list 不可當 key，會丟 TypeError</span>
+<span class="comment"># interval_counts[["chr1", 1000, 2000]] = 1  # TypeError: unhashable</span></pre>
+</div>
+
+<div class="code-tab-content" data-tab="r">
+<span class="filename">structures-r.R</span>
+<pre><span class="comment"># R 對應寫法 — vector / factor / data.frame / list 各司其職</span>
+<span class="func">library</span>(tidyverse)
+
+<span class="comment"># --- character vector: 1,000 DE 基因 ---</span>
+de_genes &lt;- <span class="func">readLines</span>(<span class="str">"de_genes.txt"</span>)
+<span class="func">length</span>(de_genes)  <span class="comment"># 1000</span>
+
+<span class="comment"># --- 已知致癌基因 (vector) ---</span>
+oncogenes &lt;- <span class="func">c</span>(<span class="str">"TP53"</span>, <span class="str">"MYC"</span>, <span class="str">"KRAS"</span>, <span class="str">"BRCA1"</span>, <span class="str">"BRCA2"</span>, <span class="str">"PIK3CA"</span>)
+
+<span class="comment"># --- intersect(): 集合交集，自動唯一化 ---</span>
+hits &lt;- <span class="func">intersect</span>(de_genes, oncogenes)
+<span class="func">print</span>(hits)
+
+<span class="comment"># --- named vector 作為查找表 (R 的 mini dict) ---</span>
+ensg2sym &lt;- <span class="func">c</span>(<span class="str">"ENSG00000141510"</span> = <span class="str">"TP53"</span>,
+              <span class="str">"ENSG00000136997"</span> = <span class="str">"MYC"</span>,
+              <span class="str">"ENSG00000133703"</span> = <span class="str">"KRAS"</span>)
+ensg2sym[<span class="str">"ENSG00000141510"</span>]   <span class="comment"># TP53</span>
+
+<span class="comment"># --- factor: 染色體要有「自然順序」 ---</span>
+chroms &lt;- <span class="func">factor</span>(<span class="func">c</span>(<span class="str">"chr2"</span>, <span class="str">"chr1"</span>, <span class="str">"chrX"</span>, <span class="str">"chr1"</span>),
+                  levels = <span class="func">c</span>(<span class="func">paste0</span>(<span class="str">"chr"</span>, <span class="num">1</span>:<span class="num">22</span>), <span class="str">"chrX"</span>, <span class="str">"chrY"</span>))
+<span class="func">sort</span>(chroms)  <span class="comment"># 按 level 而非字母序排</span>
+
+<span class="comment"># --- tibble: 表格 — 欄不同型別 ---</span>
+samples &lt;- <span class="func">tibble</span>(
+  sample_id = <span class="func">c</span>(<span class="str">"S1"</span>, <span class="str">"S2"</span>, <span class="str">"S3"</span>),
+  treatment = <span class="func">factor</span>(<span class="func">c</span>(<span class="str">"ctrl"</span>, <span class="str">"drug"</span>, <span class="str">"drug"</span>)),
+  reads     = <span class="func">c</span>(<span class="num">3.2e7</span>, <span class="num">2.9e7</span>, <span class="num">3.1e7</span>))
+
+samples %&gt;% <span class="func">filter</span>(treatment == <span class="str">"drug"</span>)</pre>
+</div>
+
+<div class="code-tab-content" data-tab="cmp">
+<span class="filename">when-to-use-each.md</span>
+<pre><span class="comment"># 何時用哪一個？十秒決策版</span>
+
+<span class="kw">## list / vector</span>
+- 我要<span class="str">「按順序處理一批東西」</span>
+- 範例: 一條條 FASTQ read、依染色體位置排序的 SNV 清單
+
+<span class="kw">## dict / named list / named vector</span>
+- 我要<span class="str">「用一個 ID 立刻拿到對應的值」</span>
+- 範例: ENSG → symbol、kmer → count、sample → metadata
+
+<span class="kw">## set</span>
+- 我要<span class="str">「兩個基因清單做交集 / 聯集 / 差集」</span>
+- 範例: DE genes ∩ GO term、Tumor variants − Normal variants
+- 副效應: 自動去重複
+
+<span class="kw">## tuple</span>
+- 我要<span class="str">「一組值當作整體傳遞或當 key 用」</span>
+- 範例: (chrom, start, end)、 (gene, transcript) pair
+- 重點: 不可變 → 安全 + 可雜湊
+
+<span class="kw">## factor</span>
+- 我要<span class="str">「有限的類別值，且 level 順序有意義」</span>
+- 範例: 染色體 (chr1 &lt; chr2)、treatment level、Phred quality bin
+- 注意: stringsAsFactors = FALSE 是 R 4.0+ 預設
+
+<span class="kw">## data.frame / tibble</span>
+- 我要<span class="str">「表格資料，每欄可以是不同型別」</span>
+- 範例: counts + metadata、VCF 解析後、bedtools 輸出
+- tibble &gt; data.frame: 不會把字串轉 factor、印出不會炸螢幕</pre>
+</div>
+</div>
+</section>
+
+<!-- ===== Section 5: Factor in genomics ===== -->
+<section class="section">
+<div class="section-label" data-zh="R 專題" data-en="R DEEP-DIVE">R 專題</div>
+<h2 data-zh="四、factor 為什麼是 R 的祕密武器？" data-en="IV. Why factor Is R's Secret Weapon">四、factor 為什麼是 R 的祕密武器？</h2>
+<div data-lang="zh">
+<p>factor 是 R 早期為了統計模型量身打造的容器——它把類別變數編碼成<strong>整數 + level 標籤</strong>。在生物資訊應用上有三個關鍵情境：</p>
+<ul>
+<li><strong>染色體排序：</strong>字串排序會把 <code>chr10</code> 排在 <code>chr2</code> 之前 (字母序)。用 factor 指定 <code>levels = c(paste0("chr", 1:22), "chrX", "chrY", "chrM")</code>，<code>sort()</code> 就會按生物順序。</li>
+<li><strong>treatment 與 contrast：</strong><code>lm(y ~ treatment)</code> 中 factor 的第一個 level 預設為 reference。把 <code>"control"</code> 設為第一 level，模型係數就直接是「相對於對照」的 effect size。</li>
+<li><strong>Phred quality bin：</strong>把 Phred 分數 (0-93) 分為 Low/Med/High，用 <code>cut()</code> 產生 ordered factor，下游 <code>ggplot</code> 與 <code>filter</code> 自動依序處理。</li>
+</ul>
+<p>陷阱：R &lt; 4.0 預設 <code>stringsAsFactors = TRUE</code>，<code>read.csv</code> 會把字串欄通通轉 factor，導致 levels 鎖死。R 4.0 (2020-04) 起預設改為 FALSE——這是 R 歷史上最重大的後向相容性破壞之一。</p>
+</div>
+<div data-lang="en">
+<p>factor was purpose-built for R's statistical models — encoding categoricals as <strong>integer + level label</strong>. Three killer use cases in genomics:</p>
+<ul>
+<li><strong>Chromosome ordering:</strong> string sort places <code>chr10</code> before <code>chr2</code> (alphabetic). With <code>levels = c(paste0("chr", 1:22), "chrX", "chrY", "chrM")</code>, <code>sort()</code> respects biology.</li>
+<li><strong>Treatment contrasts:</strong> in <code>lm(y ~ treatment)</code> the first level is the reference. Set <code>"control"</code> as level 1 and your coefficients become "effect vs control" directly.</li>
+<li><strong>Phred quality bins:</strong> use <code>cut()</code> on Phred (0–93) into Low/Med/High as an ordered factor — downstream <code>ggplot</code> and <code>filter</code> respect the order.</li>
+</ul>
+<p>Gotcha: R &lt; 4.0 defaulted <code>stringsAsFactors = TRUE</code>, silently turning every text column into a factor. R 4.0 (Apr 2020) flipped it to FALSE — one of R's biggest backward-compat breaks.</p>
+</div>
+
+<div class="callout danger"><span class="callout-icon">🚨</span><div>
+<span data-lang="zh"><strong>真實災難：</strong>在 R 3.x 時代，<code>read.csv("gene_symbols.csv")</code> 會把 SEPT2 變 factor → 改名時不小心 <code>levels(x)[3] &lt;- "NEW"</code> → 全表那一 level 一起被改。寫 Bioconductor 套件的人都有被這個咬過的傷疤。</span>
+<span data-lang="en"><strong>Real disaster:</strong> in R 3.x, <code>read.csv("gene_symbols.csv")</code> turned SEPT2 into a factor → an accidental <code>levels(x)[3] &lt;- "NEW"</code> would rewrite every row at that level. Every Bioconductor maintainer carries this scar.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 6: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="決策樹" data-en="DECISION TREE">決策樹</div>
+<h2 data-zh="五、決策樹：我該選哪一個容器？" data-en="V. Decision Tree: Which Container Should I Pick?">五、決策樹：我該選哪一個容器？</h2>
+
+<div class="decision-tree">
+<h4 data-zh="從任務形狀反推容器" data-en="Pick container from task shape">從任務形狀反推容器</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">你需要<strong>用一個 ID 立刻拿到對應資料</strong>嗎？</span><span data-lang="en">Do you need <strong>O(1) lookup by an ID</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">是 → <strong>dict (Py)</strong> 或 <strong>named vector / named list (R)</strong>。</span><span data-lang="en">Yes → <strong>dict (Py)</strong> or <strong>named vector / named list (R)</strong>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">你需要對兩個清單做<strong>交集 / 聯集 / 差集</strong>嗎？</span><span data-lang="en">Need <strong>intersection / union / difference</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">是 → <strong>set (Py)</strong> 或 <strong>intersect/union/setdiff (R)</strong>。</span><span data-lang="en">Yes → <strong>set (Py)</strong> or <strong>intersect/union/setdiff (R)</strong>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">你的資料是<strong>有列有欄的表格</strong>嗎？</span><span data-lang="en">Is it a <strong>rows-and-columns table</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">是 → <strong>pandas DataFrame (Py)</strong> 或 <strong>tibble / data.frame (R)</strong>。</span><span data-lang="en">Yes → <strong>pandas DataFrame (Py)</strong> or <strong>tibble / data.frame (R)</strong>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">你需要把<strong>一組值當作整體傳遞或當 dict key</strong> 嗎？</span><span data-lang="en">Pass a <strong>group of values together / use as dict key</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">是 → <strong>tuple (Py)</strong>，或 R 的 <strong>list / paste()</strong> 組合。</span><span data-lang="en">Yes → <strong>tuple (Py)</strong>, or R <strong>list / paste()</strong>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">類別變數需要<strong>固定 level 順序</strong> 嗎 (chrom / treatment) ？</span><span data-lang="en">Categorical needing <strong>fixed level order</strong> (chrom / treatment)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">是 → <strong>factor (R)</strong>，或 pandas <code>Categorical(ordered=True)</code>。</span><span data-lang="en">Yes → <strong>factor (R)</strong>, or pandas <code>Categorical(ordered=True)</code>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q6" data-en="Q6">Q6</span><span data-lang="zh">其餘情況——<strong>按順序處理一批東西</strong>？</span><span data-lang="en">Otherwise — <strong>iterate a sequence</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>list (Py)</strong> 或 <strong>vector / list (R)</strong>。</span><span data-lang="en"><strong>list (Py)</strong> or <strong>vector / list (R)</strong>.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 7: Three killer patterns ===== -->
+<section class="section">
+<div class="section-label" data-zh="實戰套路" data-en="PATTERNS">實戰套路</div>
+<h2 data-zh="六、三個你會用一輩子的套路" data-en="VI. Three Patterns You'll Use Forever">六、三個你會用一輩子的套路</h2>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">🔍</div>
+  <h4 data-zh="ID 對照表 (dict)" data-en="ID lookup map (dict)">ID 對照表 (dict)</h4>
+  <p data-lang="zh">所有「ID → 註解」對照都用 dict / named vector。Ensembl / RefSeq / UniProt 互轉就是這個套路。</p>
+  <p data-lang="en">Every "ID → annotation" map uses dict / named vector. Ensembl ↔ RefSeq ↔ UniProt conversions are this pattern.</p></div>
+
+  <div class="card"><div class="card-icon">🎯</div>
+  <h4 data-zh="GO term 富集 (set)" data-en="GO term enrichment (set)">GO term 富集 (set)</h4>
+  <p data-lang="zh">你的 DE 基因 ∩ GO term 基因 / 全基因組 → 超幾何檢定。<code>set</code> 是這個分析的骨架。</p>
+  <p data-lang="en">Your DE genes ∩ GO term genes / all genes → hypergeometric test. <code>set</code> is the backbone.</p></div>
+
+  <div class="card"><div class="card-icon">📊</div>
+  <h4 data-zh="樣本表 (data.frame)" data-en="Sample sheet (data.frame)">樣本表 (data.frame)</h4>
+  <p data-lang="zh">DESeq2 的 colData、Seurat 的 metadata、scanpy 的 obs——全是同一個概念：行=樣本/細胞，欄=屬性。</p>
+  <p data-lang="en">DESeq2 colData, Seurat metadata, scanpy obs — same concept: rows = samples/cells, columns = attributes.</p></div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>內化口訣：</strong>「<em>查找用 dict、集合用 set、表格用 data.frame、座標用 tuple、類別用 factor</em>」——把這 25 字背下來，你的分析速度立刻提升一個量級。</span>
+<span data-lang="en"><strong>Mantra:</strong> "<em>lookup → dict, set ops → set, tables → data.frame, coords → tuple, categories → factor</em>" — memorize this and your analyses get an order of magnitude faster.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 你要在 100 萬個基因 ID 中反覆查找某個 ENSG 是否存在，下列哪個結構最快？" data-en="Q1: Repeatedly check whether an ENSG ID exists in 1 M IDs — which is fastest?">Q1: 100 萬個 ENSG ID 反覆查找存在性，下列哪個最快？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) list" data-en="(A) list">(A) list</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) tuple" data-en="(B) tuple">(B) tuple</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) set 或 dict" data-en="(C) set or dict">(C) set 或 dict</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) data.frame" data-en="(D) data.frame">(D) data.frame</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>set / dict 是 hash 結構，查找 O(1)；list / tuple 的 <code>in</code> 是 O(n) 線性掃描。在 100 萬筆下差距可達 <strong>百萬倍</strong>。</span>
+<span data-lang="en"><strong>Explanation:</strong> set / dict are hashes with O(1) lookup; list / tuple <code>in</code> is O(n) linear scan. At 1 M records the gap reaches <strong>~1,000,000×</strong>.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 下列哪一項是 R factor 的特色，且 list 與 vector 都沒有？" data-en="Q2: Which feature is unique to R factor, not in list or vector?">Q2: 下列哪一項是 R factor 才有的特色？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 可放任意型別資料" data-en="(A) Holds any type">(A) 可放任意型別資料</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 內建 level 順序，sort 不會字母序" data-en="(B) Built-in level order, sort isn't alphabetic">(B) 內建 level 順序，sort 不會用字母序</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 不能有重複值" data-en="(C) No duplicates allowed">(C) 不能有重複值</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 只能放數字" data-en="(D) Numeric only">(D) 只能放數字</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>factor 把類別值編碼為「整數 + level 標籤」，level 可指定順序。這正是 <code>chr1 &lt; chr2 &lt; ... &lt; chrX</code>、treatment 對照組設定能成立的根本。</span>
+<span data-lang="en"><strong>Explanation:</strong> factor encodes categoricals as "integer + level labels" with explicit ordering. That's what makes <code>chr1 &lt; chr2 &lt; ... &lt; chrX</code> and treatment-reference contrasts work.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 想把基因組座標 (chrom, start, end) 當作 dict 的 key，下列哪個結構是正確選擇？" data-en="Q3: To use (chrom, start, end) as a dict key, which structure works?">Q3: 想把座標 (chrom, start, end) 當 dict key，下列何者正確？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) list" data-en="(A) list">(A) list</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) set" data-en="(B) set">(B) set</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) tuple" data-en="(C) tuple">(C) tuple</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) dict" data-en="(D) dict">(D) dict</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>dict 的 key 必須是 <em>不可變且可雜湊</em> 的物件。tuple 不可變，list / set / dict 本身可變——所以只能用 tuple。這就是為什麼 BED 區間多以 <code>(chrom, start, end)</code> 表示。</span>
+<span data-lang="en"><strong>Explanation:</strong> dict keys must be <em>immutable and hashable</em>. Only tuple qualifies; list / set / dict are themselves mutable. That's why BED intervals are typically <code>(chrom, start, end)</code> tuples.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="r-basics.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Prev">上一章</span></span><span class="nav-title" data-zh="A4 R 基礎" data-en="A4 R Basics">A4 R 基礎</span></a>
+<a href="bio-file-formats.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="B2 生物資料格式" data-en="B2 Biological File Formats">B2 生物資料格式</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

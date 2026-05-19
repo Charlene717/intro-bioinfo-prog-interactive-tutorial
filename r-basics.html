@@ -1,0 +1,516 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>A4: R 基礎與 tidyverse · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html" class="active">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK A · CHAPTER 4 / 24</div>
+<h1 data-zh="R 基礎與 tidyverse：向量、tibble、五動詞" data-en="R Basics &amp; tidyverse: Vectors, tibbles, Five Verbs">R 基礎與 tidyverse：向量、tibble、五動詞</h1>
+<p class="subtitle" data-lang="zh">R 為統計而生——向量化、factor、tidy data 都是它的母語。本章帶你從 c() 走到 dplyr 五動詞，並認識 R 4.1+ 的原生管線 |&gt; 與 Bioconductor 安裝流程。</p>
+<p class="subtitle" data-lang="en">R was born for statistics — vectorization, factors, tidy data are its mother tongue. This chapter walks from c() to dplyr's five verbs, including R 4.1+ native pipe |&gt; and the Bioconductor install workflow.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Overview ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="R 是統計學家的母語" data-en="R Is the Statistician's Mother Tongue">R 是統計學家的母語</h2>
+<div data-lang="zh">
+<p>R 由 Ross Ihaka 與 Robert Gentleman 1993 年在紐西蘭奧克蘭大學創造，繼承 1976 年 Bell Labs 的 S 語言。它是<strong>為統計與資料分析設計的語言</strong>，從第一行起就把「資料」當第一公民——而不是把資料硬塞進通用語言裡。</p>
+
+<p>R 在生物資訊的核心地位來自三件事：</p>
+<ul>
+<li><strong>Bioconductor (2002 至今)：</strong>Gentleman 等 2004 <em>Genome Biology</em> (DOI <a href="https://doi.org/10.1186/gb-2004-5-10-r80">10.1186/gb-2004-5-10-r80</a>) 創立，含 2,300+ 基因組學套件——DESeq2、edgeR、limma、GenomicRanges、Seurat。差異表現分析的事實標準。</li>
+<li><strong>tidyverse (Wickham 等 2019, JOSS DOI <a href="https://doi.org/10.21105/joss.01686">10.21105/joss.01686</a>)：</strong>一致的 API 哲學，讓資料處理像寫英文句子。</li>
+<li><strong>ggplot2 (Wickham 2009, 2016)：</strong>圖像文法 (Grammar of Graphics) 的 R 實作，是科學論文圖的事實標準。</li>
+</ul>
+
+<p>R 與 Python 的核心差異：</p>
+<ul>
+<li><strong>R 是向量化先行：</strong>所有運算預設對整個向量做，<code>x + 1</code> 就是把 1 加到每個元素。Python 必須靠 NumPy 才能做到這件事。</li>
+<li><strong>R 的 indexing 從 1 起：</strong><code>x[1]</code> 是第一個元素 (Python 是 <code>x[0]</code>)。剛轉的人一定踩到。</li>
+<li><strong>R 把缺失值內建：</strong><code>NA</code> 是語言的一級公民，所有函數都可以指定 <code>na.rm = TRUE</code>。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>R was created in 1993 by Ross Ihaka and Robert Gentleman at the University of Auckland (NZ), inheriting from Bell Labs' S language (1976). It was <strong>designed for statistics and data analysis</strong> — data is a first-class citizen, not something stuffed into a general-purpose language.</p>
+
+<p>R's central role in bioinformatics rests on three pillars:</p>
+<ul>
+<li><strong>Bioconductor (2002–present):</strong> founded by Gentleman et al. 2004 <em>Genome Biology</em> (DOI <a href="https://doi.org/10.1186/gb-2004-5-10-r80">10.1186/gb-2004-5-10-r80</a>). 2,300+ genomics packages — DESeq2, edgeR, limma, GenomicRanges, Seurat. The de-facto standard for differential expression.</li>
+<li><strong>tidyverse (Wickham et al. 2019, JOSS DOI <a href="https://doi.org/10.21105/joss.01686">10.21105/joss.01686</a>):</strong> a consistent API philosophy that makes data work read like English.</li>
+<li><strong>ggplot2 (Wickham 2009, 2016):</strong> the R implementation of the Grammar of Graphics — the de-facto standard for scientific paper figures.</li>
+</ul>
+
+<p>Core differences from Python:</p>
+<ul>
+<li><strong>R is vectorized-first:</strong> operations apply elementwise by default — <code>x + 1</code> adds 1 to every element. Python needs NumPy for this.</li>
+<li><strong>R indexes from 1:</strong> <code>x[1]</code> is the first element (Python: <code>x[0]</code>). Every new arrival gets bitten by this once.</li>
+<li><strong>Missing values are built in:</strong> <code>NA</code> is first-class; nearly every function supports <code>na.rm = TRUE</code>.</li>
+</ul>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>核心心法：</strong>學 R 不是學「for 迴圈」——是學「不寫 for 迴圈」。R 的力量在向量化 + tidy data + ggplot 三件事，能用這三套思考，比學 100 個函數還重要。</span>
+<span data-lang="en"><strong>Mental model:</strong> learning R is NOT learning to write for-loops — it's learning <em>how to not</em>. R's power lies in vectorization + tidy data + ggplot. Thinking that way is worth more than memorizing 100 functions.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Vectors ===== -->
+<section class="section">
+<div class="section-label" data-zh="原子層" data-en="ATOMIC LAYER">原子層</div>
+<h2 data-zh="一、向量、recycling、factor" data-en="I. Vectors, Recycling, Factor">一、向量、recycling、factor</h2>
+<div data-lang="zh">
+<p><strong>R 的最基本資料結構不是「變數」，是「向量」(vector)。</strong>連單一純量 <code>3.14</code> 在 R 內部都是長度為 1 的數值向量。理解這一點，R 的一切才會合理。</p>
+
+<h3>建立向量</h3>
+<ul>
+<li><code>c(1, 2, 3)</code> — combine 任意元素成向量。混型別會自動 coerce (logical → integer → double → character)。</li>
+<li><code>1:10</code> — 從 1 到 10 的整數序列。</li>
+<li><code>seq(0, 1, by = 0.1)</code> — 0 到 1，間隔 0.1。</li>
+<li><code>seq_len(n)</code> 與 <code>seq_along(x)</code> — 寫 for 迴圈時的安全替代。</li>
+<li><code>rep(c("A","B"), times=3)</code> — 重複。</li>
+</ul>
+
+<h3>Recycling (循環使用)</h3>
+<p>R 的「神奇」行為：當兩個向量長度不同，短的會被「循環使用」對齊到長的：</p>
+<pre style="background:#f0f6f5;padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">c(1,2,3,4) + c(10,20)   # → c(11, 22, 13, 24)</pre>
+<p>長度可整除時不發出警告，否則發出 <em>longer object length is not a multiple of shorter</em> 警告。這是 R 強大的向量化基礎，也是新手常見的隱形 bug。</p>
+
+<h3>factor (有限類別)</h3>
+<p>R 的 <code>factor</code> 是「類別型變數」的內建型別——遠比 Python 在 pandas 才有 <code>category</code> 更早內建。對基因組學特別重要：</p>
+<ul>
+<li>染色體名 <code>chr1, chr2, ..., chrX, chrY, chrM</code>——應該是 ordered factor，而不是 character。</li>
+<li>實驗組別 <code>control, treated</code>——統計建模時要明確設「baseline」是哪一個 (<code>relevel()</code>)。</li>
+<li>樣本批次 <code>Batch1, Batch2</code>——無序 factor。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p><strong>R's most basic data structure isn't the variable — it's the vector.</strong> Even a scalar <code>3.14</code> is internally a numeric vector of length 1. Once you accept this, R starts to make sense.</p>
+
+<h3>Creating vectors</h3>
+<ul>
+<li><code>c(1, 2, 3)</code> — combine. Mixed types auto-coerce (logical → integer → double → character).</li>
+<li><code>1:10</code> — integer sequence.</li>
+<li><code>seq(0, 1, by = 0.1)</code> — 0 to 1 in steps of 0.1.</li>
+<li><code>seq_len(n)</code> and <code>seq_along(x)</code> — safe alternatives in for-loops.</li>
+<li><code>rep(c("A","B"), times=3)</code> — repetition.</li>
+</ul>
+
+<h3>Recycling</h3>
+<p>R's "magic" behavior: when two vectors differ in length, the shorter one is recycled to match:</p>
+<pre style="background:#f0f6f5;padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">c(1,2,3,4) + c(10,20)   # → c(11, 22, 13, 24)</pre>
+<p>Silent when lengths divide evenly; warns <em>longer object length is not a multiple of shorter</em> otherwise. This is the engine of vectorization — and a classic hidden bug.</p>
+
+<h3>factor (finite categories)</h3>
+<p>R's <code>factor</code> is a built-in categorical type — predating pandas' <code>category</code> by years. Crucial in genomics:</p>
+<ul>
+<li>Chromosome names <code>chr1, chr2, ..., chrX, chrY, chrM</code> — should be an ordered factor, not character.</li>
+<li>Experimental groups <code>control, treated</code> — pick a baseline level for modeling (<code>relevel()</code>).</li>
+<li>Sample batches <code>Batch1, Batch2</code> — unordered factor.</li>
+</ul>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>R 新手三大坑：</strong>(1) <code>x[1]</code> 是第一個 (從 Python 來會直覺寫 0)；(2) 向量混型別會悄悄 coerce——<code>c(1, "a")</code> 變 character；(3) <code>NA</code> 傳染——<code>1 + NA</code> 是 <code>NA</code>，<code>mean(x)</code> 若 x 含 NA 也是 NA，要寫 <code>mean(x, na.rm = TRUE)</code>。</span>
+<span data-lang="en"><strong>Three classic R traps:</strong> (1) <code>x[1]</code> is the first element (Pythonistas instinctively type 0); (2) mixed-type vectors silently coerce — <code>c(1, "a")</code> becomes character; (3) <code>NA</code> propagates — <code>1 + NA</code> is <code>NA</code>, and <code>mean(x)</code> with any NA returns NA. Use <code>mean(x, na.rm = TRUE)</code>.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: data.frame & tibble ===== -->
+<section class="section">
+<div class="section-label" data-zh="表格層" data-en="TABLE LAYER">表格層</div>
+<h2 data-zh="二、list、data.frame、tibble、data.table" data-en="II. list, data.frame, tibble, data.table">二、list、data.frame、tibble、data.table</h2>
+<div data-lang="zh">
+<p>R 的「資料」幾乎都長成表格——<strong>列是觀測值，欄是變數</strong>。但「表格」這件事在 R 有四個層級的物件：</p>
+
+<ul>
+<li><strong>list：</strong>異質容器，每元素可以是任何東西 (向量、表格、模型、函數)。Bioconductor 的 <code>SummarizedExperiment</code>、Seurat 物件本質都是 list。</li>
+<li><strong>data.frame：</strong>R 原生表格。每欄是長度相等的向量。<code>data.frame()</code> 預設會把字串轉成 factor (R 4.0 之前)，4.0 起預設 <code>stringsAsFactors = FALSE</code>。</li>
+<li><strong>tibble (tidyverse)：</strong>「現代化的 data.frame」。印出時只顯示前 10 列、欄會顯示型別、絕不轉 factor、絕不部分比對欄名 (<code>df$Sp</code> 在 data.frame 會匹配 <code>Species</code>，在 tibble 會報錯)。tidyverse 函數的回傳值都是 tibble。</li>
+<li><strong>data.table：</strong>另一支系——Matt Dowle 2008 起開發。語法 <code>DT[i, j, by]</code> 極簡，C 寫的 in-place 操作。對 GB 級別資料速度與記憶體都比 dplyr 強。</li>
+</ul>
+
+<h3>該用哪個？</h3>
+</div>
+
+<div data-lang="en">
+<p>R "data" is almost always tabular — <strong>rows = observations, columns = variables</strong>. But there are four tiers of table objects:</p>
+
+<ul>
+<li><strong>list:</strong> heterogeneous container — each slot can be anything (vector, table, model, function). Bioconductor's <code>SummarizedExperiment</code> and Seurat objects are lists under the hood.</li>
+<li><strong>data.frame:</strong> R's native table. Each column is a vector of equal length. <code>data.frame()</code> auto-converted strings to factors pre-R-4.0; since R 4.0, <code>stringsAsFactors = FALSE</code> is the default.</li>
+<li><strong>tibble (tidyverse):</strong> the modern data.frame. Prints only the first 10 rows, shows types, never converts to factor, never partial-matches columns (<code>df$Sp</code> matches <code>Species</code> on data.frame but errors on tibble). All tidyverse functions return tibbles.</li>
+<li><strong>data.table:</strong> a parallel lineage — Matt Dowle, since 2008. <code>DT[i, j, by]</code> is the entire grammar, with C-level in-place ops. At GB scale, faster and lighter than dplyr.</li>
+</ul>
+
+<h3>Which one?</h3>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="data.frame vs tibble vs data.table" data-en="data.frame vs tibble vs data.table">data.frame vs tibble vs data.table</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">你的資料量<strong>小於 100 萬列</strong>，且你用 tidyverse / ggplot2？</span><span data-lang="en">Data is <strong>under 1M rows</strong> and you live in tidyverse / ggplot2?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>tibble</strong>。語意清楚、印出友善、tidyverse 原生。</span><span data-lang="en">Use <strong>tibble</strong>. Clear semantics, friendly print, tidyverse-native.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">資料量 <strong>100 萬到上億列</strong>，記憶體吃緊、速度第一？</span><span data-lang="en">Data is <strong>1M–100M+ rows</strong>, memory tight, speed first?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>data.table</strong>。in-place 修改、最快聚合、輕量 <code>fread()</code>。</span><span data-lang="en">Use <strong>data.table</strong>. In-place updates, fastest aggregation, lightweight <code>fread()</code>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">與舊套件 (Bioconductor 早期、base R 函數) 互動？</span><span data-lang="en">Interoperating with legacy packages (early Bioconductor, base R)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>data.frame</strong>。tibble / data.table 都繼承 data.frame，但有些舊函數只認原生 data.frame。</span><span data-lang="en">Use <strong>data.frame</strong>. tibble / data.table inherit from it, but some legacy functions accept only the native class.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">資料超出單機記憶體 (>16 GB)？</span><span data-lang="en">Data exceeds RAM (&gt;16 GB)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>arrow / duckdb / dbplyr</strong>——把資料留在 Parquet / DuckDB，dplyr 語法照寫不誤。</span><span data-lang="en">Use <strong>arrow / duckdb / dbplyr</strong> — keep data in Parquet / DuckDB and write dplyr syntax against them.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 4: Pipe + dplyr ===== -->
+<section class="section">
+<div class="section-label" data-zh="動詞層" data-en="VERB LAYER">動詞層</div>
+<h2 data-zh="三、|&gt; 與 dplyr 五動詞" data-en="III. |&gt; and the Five dplyr Verbs">三、|&gt; 與 dplyr 五動詞</h2>
+<div data-lang="zh">
+<p><strong>2021 年 5 月 R 4.1.0 加入原生管線運算子 <code>|&gt;</code></strong>，自此 R 不再需要載入 magrittr 就能用管線。<code>x |&gt; f()</code> 等同 <code>f(x)</code>，把左邊的東西當第一個參數塞給右邊的函數。比舊版的 <code>%&gt;%</code> 快、語法更純淨——但兩者長期共存，舊程式碼仍合法。</p>
+
+<h3>dplyr 五動詞 (Wickham 2014)</h3>
+<p>tidyverse 把 95% 的資料處理動作收斂到 <strong>5 個動詞</strong>，學會就能讀懂 9 成的 R 資料分析腳本：</p>
+<ul>
+<li><code><strong>filter()</strong></code> — 保留符合條件的<strong>列</strong> (subset rows)。</li>
+<li><code><strong>select()</strong></code> — 保留指定的<strong>欄</strong> (subset columns)。</li>
+<li><code><strong>mutate()</strong></code> — 新增 / 修改<strong>欄</strong> (add/transform columns)。</li>
+<li><code><strong>group_by() + summarise()</strong></code> — <strong>分組摘要</strong> (split-apply-combine)。</li>
+<li><code><strong>arrange()</strong></code> — 重新排序 (sort rows)。</li>
+</ul>
+<p>這 5 個動詞背後是 Wickham 2014 <em>JSS</em> 的 <strong>Tidy Data</strong> 哲學 (DOI <a href="https://doi.org/10.18637/jss.v059.i10">10.18637/jss.v059.i10</a>)：每列是一個觀測、每欄是一個變數、每張表是一種觀測單位。</p>
+</div>
+
+<div data-lang="en">
+<p><strong>R 4.1.0 (May 2021) added the native pipe <code>|&gt;</code></strong>, so R no longer needs magrittr just for pipes. <code>x |&gt; f()</code> equals <code>f(x)</code> — left-hand side becomes the first argument. Faster and syntactically cleaner than the legacy <code>%&gt;%</code>, but both coexist; older code keeps working.</p>
+
+<h3>The five dplyr verbs (Wickham 2014)</h3>
+<p>tidyverse condenses 95% of data wrangling into <strong>five verbs</strong> — learn these and you'll read 90% of R analysis scripts:</p>
+<ul>
+<li><code><strong>filter()</strong></code> — keep <strong>rows</strong> matching conditions.</li>
+<li><code><strong>select()</strong></code> — keep specified <strong>columns</strong>.</li>
+<li><code><strong>mutate()</strong></code> — add / transform <strong>columns</strong>.</li>
+<li><code><strong>group_by() + summarise()</strong></code> — <strong>grouped summaries</strong> (split-apply-combine).</li>
+<li><code><strong>arrange()</strong></code> — sort rows.</li>
+</ul>
+<p>Behind the verbs sits Wickham 2014 <em>JSS</em>'s <strong>Tidy Data</strong> doctrine (DOI <a href="https://doi.org/10.18637/jss.v059.i10">10.18637/jss.v059.i10</a>): one row per observation, one column per variable, one table per observation type.</p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="操作" data-en="Operation">操作</th>
+<th data-zh="Base R" data-en="Base R">Base R</th>
+<th data-zh="tidyverse (dplyr)" data-en="tidyverse (dplyr)">tidyverse (dplyr)</th>
+</tr></thead><tbody>
+<tr><td data-zh="篩選列：chr == &quot;chr1&quot;" data-en="Filter rows: chr == &quot;chr1&quot;">篩選列：chr == "chr1"</td><td><code>g[g$chr == "chr1", ]</code></td><td><code>g |&gt; filter(chr == "chr1")</code></td></tr>
+<tr><td data-zh="選欄：gene_id, length" data-en="Select cols: gene_id, length">選欄：gene_id, length</td><td><code>g[, c("gene_id","length")]</code></td><td><code>g |&gt; select(gene_id, length)</code></td></tr>
+<tr><td data-zh="新增欄：log2(expression)" data-en="New column: log2(expression)">新增欄：log2(expression)</td><td><code>g$log_e &lt;- log2(g$expression)</code></td><td><code>g |&gt; mutate(log_e = log2(expression))</code></td></tr>
+<tr><td data-zh="分組摘要：每染色體平均" data-en="Group summary: mean per chr">分組摘要：每染色體平均</td><td><code>aggregate(expression ~ chr, g, mean)</code></td><td><code>g |&gt; group_by(chr) |&gt; summarise(m = mean(expression))</code></td></tr>
+<tr><td data-zh="排序：依 length 由大到小" data-en="Sort: length descending">排序：依 length 由大到小</td><td><code>g[order(-g$length), ]</code></td><td><code>g |&gt; arrange(desc(length))</code></td></tr>
+<tr><td data-zh="讀 CSV" data-en="Read CSV">讀 CSV</td><td><code>read.csv("g.csv")</code></td><td><code>readr::read_csv("g.csv")</code></td></tr>
+</tbody></table>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>引用清單：</strong>Wickham H. (2014) <em>Tidy Data</em>. J Stat Softw 59(10). DOI <a href="https://doi.org/10.18637/jss.v059.i10">10.18637/jss.v059.i10</a>｜Wickham H. et al. (2019) <em>Welcome to the tidyverse</em>. JOSS. DOI <a href="https://doi.org/10.21105/joss.01686">10.21105/joss.01686</a>｜Gentleman R. et al. (2004) <em>Bioconductor: open software development for computational biology and bioinformatics</em>. Genome Biology. DOI <a href="https://doi.org/10.1186/gb-2004-5-10-r80">10.1186/gb-2004-5-10-r80</a>。</span>
+<span data-lang="en"><strong>Citations:</strong> Wickham H. (2014) <em>Tidy Data</em>. J Stat Softw 59(10). DOI <a href="https://doi.org/10.18637/jss.v059.i10">10.18637/jss.v059.i10</a> | Wickham H. et al. (2019) <em>Welcome to the tidyverse</em>. JOSS. DOI <a href="https://doi.org/10.21105/joss.01686">10.21105/joss.01686</a> | Gentleman R. et al. (2004) <em>Bioconductor</em>. Genome Biology. DOI <a href="https://doi.org/10.1186/gb-2004-5-10-r80">10.1186/gb-2004-5-10-r80</a>.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="四、四段範例：把 R 的核心跑一遍" data-en="IV. Four Snippets: R Core in Action">四、四段範例：把 R 的核心跑一遍</h2>
+<div data-lang="zh">
+<p>底下四個分頁用同一筆小資料 <code>genes</code> (5 個基因，含 gene_id / chr / length / expression)，從向量到 ggplot 完整走一輪。建議在 Positron 或 RStudio 開新檔逐段執行。</p>
+</div>
+<div data-lang="en">
+<p>Four tabs on a single tiny dataset <code>genes</code> (5 genes with gene_id / chr / length / expression), from vectors all the way to ggplot. Open Positron or RStudio and run each chunk.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">vectors.R</button>
+<button class="code-tab-btn" onclick="ct(this,1)">data-frame.R</button>
+<button class="code-tab-btn" onclick="ct(this,2)">tidyverse-verbs.R</button>
+<button class="code-tab-btn" onclick="ct(this,3)">ggplot-basics.R</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">vectors.R</span><pre><span class="comment"># ─── R is vector-first ───</span>
+x &lt;- <span class="func">c</span>(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>)        <span class="comment"># numeric vector, length 5</span>
+x + <span class="num">10</span>                            <span class="comment"># 11 12 13 14 15  (vectorized!)</span>
+x * <span class="num">2</span>                             <span class="comment"># 2  4  6  8 10</span>
+<span class="func">log2</span>(x)                          <span class="comment"># elementwise log2</span>
+
+<span class="comment"># Sequences and repeats</span>
+<span class="num">1</span>:<span class="num">10</span>                            <span class="comment"># 1 2 ... 10  (integer)</span>
+<span class="func">seq</span>(<span class="num">0</span>, <span class="num">1</span>, by = <span class="num">0.25</span>)            <span class="comment"># 0.00 0.25 0.50 0.75 1.00</span>
+<span class="func">rep</span>(<span class="func">c</span>(<span class="str">"A"</span>, <span class="str">"B"</span>), times = <span class="num">3</span>)      <span class="comment"># "A" "B" "A" "B" "A" "B"</span>
+
+<span class="comment"># Recycling — short vector is reused</span>
+<span class="func">c</span>(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>) + <span class="func">c</span>(<span class="num">10</span>, <span class="num">20</span>)      <span class="comment"># 11 22 13 24  (silent; lengths divisible)</span>
+<span class="func">c</span>(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>) + <span class="func">c</span>(<span class="num">10</span>, <span class="num">20</span>)         <span class="comment"># 11 22 13  +  warning (3 not multiple of 2)</span>
+
+<span class="comment"># Indexing — 1-based, supports negative ("exclude")</span>
+x[<span class="num">1</span>]                            <span class="comment"># first element: 1</span>
+x[<span class="num">2</span>:<span class="num">4</span>]                          <span class="comment"># 2 3 4</span>
+x[-<span class="num">1</span>]                           <span class="comment"># drop first: 2 3 4 5</span>
+x[x &gt; <span class="num">3</span>]                         <span class="comment"># 4 5  (logical indexing)</span>
+
+<span class="comment"># NA propagates</span>
+y &lt;- <span class="func">c</span>(<span class="num">1</span>, <span class="kw">NA</span>, <span class="num">3</span>)
+<span class="func">mean</span>(y)                          <span class="comment"># NA</span>
+<span class="func">mean</span>(y, na.rm = <span class="kw">TRUE</span>)            <span class="comment"># 2</span>
+
+<span class="comment"># Factor — categorical, ORDERED</span>
+chr &lt;- <span class="func">factor</span>(<span class="func">c</span>(<span class="str">"chr1"</span>, <span class="str">"chrX"</span>, <span class="str">"chr1"</span>, <span class="str">"chr2"</span>),
+              levels = <span class="func">c</span>(<span class="str">"chr1"</span>, <span class="str">"chr2"</span>, <span class="str">"chrX"</span>),
+              ordered = <span class="kw">TRUE</span>)
+<span class="func">levels</span>(chr)                     <span class="comment"># "chr1" "chr2" "chrX"</span>
+<span class="func">table</span>(chr)                      <span class="comment"># quick frequency table</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">data-frame.R</span><pre><span class="comment"># ─── data.frame vs tibble ───</span>
+<span class="comment"># Base R data.frame</span>
+genes_df &lt;- <span class="func">data.frame</span>(
+  gene_id    = <span class="func">c</span>(<span class="str">"BRCA1"</span>, <span class="str">"TP53"</span>, <span class="str">"MYC"</span>, <span class="str">"EGFR"</span>, <span class="str">"KRAS"</span>),
+  chr        = <span class="func">c</span>(<span class="str">"chr17"</span>, <span class="str">"chr17"</span>, <span class="str">"chr8"</span>, <span class="str">"chr7"</span>, <span class="str">"chr12"</span>),
+  length     = <span class="func">c</span>(<span class="num">81189</span>, <span class="num">19149</span>, <span class="num">5413</span>, <span class="num">188307</span>, <span class="num">45674</span>),
+  expression = <span class="func">c</span>(<span class="num">12.4</span>, <span class="num">8.7</span>, <span class="num">23.1</span>, <span class="num">15.6</span>, <span class="num">9.2</span>)
+)
+<span class="func">str</span>(genes_df)                    <span class="comment"># 'data.frame': 5 obs of 4 variables</span>
+genes_df$gene_id                 <span class="comment"># access column with $</span>
+genes_df[, <span class="str">"length"</span>]              <span class="comment"># same thing</span>
+genes_df[<span class="num">1</span>:<span class="num">2</span>, ]                    <span class="comment"># first 2 rows</span>
+
+<span class="comment"># Same data as a tibble (modern)</span>
+<span class="func">library</span>(tibble)
+genes &lt;- <span class="func">tibble</span>(
+  gene_id    = <span class="func">c</span>(<span class="str">"BRCA1"</span>, <span class="str">"TP53"</span>, <span class="str">"MYC"</span>, <span class="str">"EGFR"</span>, <span class="str">"KRAS"</span>),
+  chr        = <span class="func">c</span>(<span class="str">"chr17"</span>, <span class="str">"chr17"</span>, <span class="str">"chr8"</span>, <span class="str">"chr7"</span>, <span class="str">"chr12"</span>),
+  length     = <span class="func">c</span>(<span class="num">81189</span>, <span class="num">19149</span>, <span class="num">5413</span>, <span class="num">188307</span>, <span class="num">45674</span>),
+  expression = <span class="func">c</span>(<span class="num">12.4</span>, <span class="num">8.7</span>, <span class="num">23.1</span>, <span class="num">15.6</span>, <span class="num">9.2</span>)
+)
+genes
+<span class="comment"># # A tibble: 5 × 4
+#   gene_id chr   length expression
+#   &lt;chr&gt;   &lt;chr&gt;  &lt;dbl&gt;      &lt;dbl&gt;
+# 1 BRCA1   chr17  81189       12.4
+# 2 TP53    chr17  19149        8.7
+# ...</span>
+
+<span class="comment"># Reading data — readr + readxl</span>
+<span class="comment"># library(readr);  genes &lt;- read_csv("data/genes.csv")</span>
+<span class="comment"># library(readxl); genes &lt;- read_excel("data/genes.xlsx", sheet = 1)</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">tidyverse-verbs.R</span><pre><span class="comment"># ─── tidyverse five verbs + native pipe |&gt; ───</span>
+<span class="func">library</span>(dplyr)
+
+<span class="comment"># 1. filter — keep rows matching a condition</span>
+genes |&gt;
+  <span class="func">filter</span>(chr == <span class="str">"chr17"</span>)
+
+<span class="comment"># 2. select — keep / reorder columns</span>
+genes |&gt;
+  <span class="func">select</span>(gene_id, expression)
+
+<span class="comment"># 3. mutate — add or transform columns</span>
+genes |&gt;
+  <span class="func">mutate</span>(
+    log_expr = <span class="func">log2</span>(expression + <span class="num">1</span>),
+    kb       = length / <span class="num">1000</span>,
+    is_long  = length &gt; <span class="num">50000</span>
+  )
+
+<span class="comment"># 4. group_by + summarise — grouped aggregation</span>
+genes |&gt;
+  <span class="func">group_by</span>(chr) |&gt;
+  <span class="func">summarise</span>(
+    n_genes  = <span class="func">n</span>(),
+    mean_len = <span class="func">mean</span>(length),
+    max_expr = <span class="func">max</span>(expression),
+    .groups  = <span class="str">"drop"</span>
+  )
+
+<span class="comment"># 5. arrange — reorder rows</span>
+genes |&gt;
+  <span class="func">arrange</span>(<span class="func">desc</span>(expression))
+
+<span class="comment"># Chain them all together — like writing a sentence</span>
+genes |&gt;
+  <span class="func">filter</span>(expression &gt; <span class="num">10</span>) |&gt;
+  <span class="func">mutate</span>(log_expr = <span class="func">log2</span>(expression)) |&gt;
+  <span class="func">select</span>(gene_id, chr, log_expr) |&gt;
+  <span class="func">arrange</span>(<span class="func">desc</span>(log_expr))
+
+<span class="comment"># Old-school magrittr %&gt;% is still legal (and identical for these cases)</span>
+<span class="comment"># library(magrittr); genes %&gt;% filter(chr == "chr17")</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">ggplot-basics.R</span><pre><span class="comment"># ─── ggplot2: Grammar of Graphics ───</span>
+<span class="func">library</span>(ggplot2)
+
+<span class="comment"># Anatomy: data + aesthetic mapping + geom + scales + theme</span>
+<span class="func">ggplot</span>(genes, <span class="func">aes</span>(x = length, y = expression, colour = chr)) +
+  <span class="func">geom_point</span>(size = <span class="num">3</span>) +
+  <span class="func">scale_x_log10</span>() +
+  <span class="func">labs</span>(
+    title    = <span class="str">"Gene length vs expression"</span>,
+    subtitle = <span class="str">"5 example genes (toy data)"</span>,
+    x        = <span class="str">"Gene length (bp, log10)"</span>,
+    y        = <span class="str">"Expression (TPM)"</span>,
+    colour   = <span class="str">"Chromosome"</span>
+  ) +
+  <span class="func">theme_minimal</span>(base_size = <span class="num">13</span>)
+
+<span class="comment"># Add a label per point</span>
+<span class="func">ggplot</span>(genes, <span class="func">aes</span>(length, expression, label = gene_id)) +
+  <span class="func">geom_point</span>(size = <span class="num">3</span>, colour = <span class="str">"#0e7490"</span>) +
+  <span class="func">geom_text</span>(vjust = -<span class="num">1</span>, size = <span class="num">3.2</span>) +
+  <span class="func">scale_x_log10</span>() +
+  <span class="func">theme_minimal</span>()
+
+<span class="comment"># ─── Installing Bioconductor packages (R 4.4 ↔ Bioconductor 3.19) ───</span>
+<span class="comment"># install.packages("BiocManager")</span>
+<span class="comment"># BiocManager::install(version = "3.19")</span>
+<span class="comment"># BiocManager::install(c("DESeq2", "edgeR", "limma", "GenomicRanges"))</span>
+<span class="comment">#</span>
+<span class="comment"># Or with pak (faster, recognises bioc:: prefix):</span>
+<span class="comment"># install.packages("pak")</span>
+<span class="comment"># pak::pkg_install("bioc::DESeq2")</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 6: Bioconductor ===== -->
+<section class="section">
+<div class="section-label" data-zh="基因組學" data-en="GENOMICS">基因組學</div>
+<h2 data-zh="五、Bioconductor：R 之所以無法被取代" data-en="V. Bioconductor: Why R Is Irreplaceable">五、Bioconductor：R 之所以無法被取代</h2>
+<div data-lang="zh">
+<p>Python 在通用程式 / ML 領先，但只要一進到「基因組學分析」這個泥淖，R 仍是事實標準——關鍵就在 <strong>Bioconductor</strong>。Gentleman 等 2004 創立至今，已累積 2,300+ 套件，是基因組學最完整、最活躍的套件庫：</p>
+
+<ul>
+<li><strong>差異表現分析：</strong>DESeq2 (Love 等 2014)、edgeR (Robinson 等 2010)、limma (Smyth 2005)——bulk RNA-seq 三大標準。</li>
+<li><strong>單細胞：</strong>Seurat (Satija 等 2015) 在 CRAN，Bioconductor 配合的有 SingleCellExperiment、scran、scater、DropletUtils。</li>
+<li><strong>基因組座標：</strong>GenomicRanges (Lawrence 等 2013) 是處理 BED / GFF / VCF 座標的核心物件。</li>
+<li><strong>FASTQ / BAM 進階處理：</strong>ShortRead、Rsamtools、GenomicAlignments。</li>
+<li><strong>表觀基因組：</strong>ChIPseeker、methylKit、minfi (Illumina 甲基化)。</li>
+</ul>
+
+<p>每個 Bioconductor 套件都會清楚標出與 R 版本的配對 (R 4.4 配 Bioconductor 3.19)。<strong>用 <code>BiocManager::install()</code> 或 <code>pak::pkg_install("bioc::...")</code> 才能保證版本正確</strong>——不要用 <code>install.packages()</code>。</p>
+</div>
+
+<div data-lang="en">
+<p>Python leads in general-purpose code and ML, but the moment you step into genomics, R is still the de-facto standard — thanks to <strong>Bioconductor</strong>. Founded by Gentleman et al. 2004, now 2,300+ packages, the most complete and active genomics ecosystem:</p>
+
+<ul>
+<li><strong>Differential expression:</strong> DESeq2 (Love et al. 2014), edgeR (Robinson et al. 2010), limma (Smyth 2005) — the three bulk RNA-seq standards.</li>
+<li><strong>Single-cell:</strong> Seurat (Satija et al. 2015) on CRAN; Bioconductor adds SingleCellExperiment, scran, scater, DropletUtils.</li>
+<li><strong>Genomic coordinates:</strong> GenomicRanges (Lawrence et al. 2013) is the core object for BED/GFF/VCF coordinates.</li>
+<li><strong>FASTQ / BAM advanced:</strong> ShortRead, Rsamtools, GenomicAlignments.</li>
+<li><strong>Epigenomics:</strong> ChIPseeker, methylKit, minfi (Illumina methylation arrays).</li>
+</ul>
+
+<p>Every Bioconductor package is pinned to an R version (R 4.4 ↔ Bioconductor 3.19). <strong>Use <code>BiocManager::install()</code> or <code>pak::pkg_install("bioc::...")</code> for correct versions</strong> — never plain <code>install.packages()</code>.</p>
+</div>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">🧬</div>
+  <h4>DESeq2</h4>
+  <p data-lang="zh">Love, Huber, Anders 2014 <em>Genome Biology</em>——RNA-seq 差異表現的 #1 引用工具，被引超過 50,000 次。</p>
+  <p data-lang="en">Love, Huber, Anders 2014 <em>Genome Biology</em> — the #1 cited RNA-seq DE tool, 50,000+ citations.</p></div>
+
+  <div class="card"><div class="card-icon">🔬</div>
+  <h4>Seurat</h4>
+  <p data-lang="zh">Satija lab 2015 起。single-cell RNA-seq 的 R 端龍頭，與 Python 的 scanpy 雙標準並立。</p>
+  <p data-lang="en">Satija lab, since 2015. The R-side champion for single-cell RNA-seq, twin standard to Python's scanpy.</p></div>
+
+  <div class="card"><div class="card-icon">📍</div>
+  <h4>GenomicRanges</h4>
+  <p data-lang="zh">Lawrence 等 2013 PLoS Comp Bio。基因組座標代數運算 (intersect / overlap) 的核心物件。</p>
+  <p data-lang="en">Lawrence et al. 2013 PLoS Comp Bio. The core object for genomic coordinate algebra (intersect / overlap).</p></div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>今天的功課：</strong>(1) 開 Positron / RStudio；(2) 跑 <code>install.packages(c("tibble", "dplyr", "ggplot2"))</code>；(3) 把 <code>tidyverse-verbs.R</code> 內的 5 個動詞一段段執行；(4) 額外挑戰：<code>BiocManager::install("airway")</code>，<code>library(airway); data(airway); airway</code>——這是 RNA-seq 教學用的小型 SummarizedExperiment 物件，下一個 block 會用到。</span>
+<span data-lang="en"><strong>Homework:</strong> (1) open Positron / RStudio; (2) run <code>install.packages(c("tibble", "dplyr", "ggplot2"))</code>; (3) execute the five verbs in <code>tidyverse-verbs.R</code>; (4) bonus: <code>BiocManager::install("airway")</code>, then <code>library(airway); data(airway); airway</code> — a tiny RNA-seq SummarizedExperiment used in the next block.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 在 R 中執行 c(1, 2, 3) + c(10, 20) 會得到什麼？" data-en="Q1: What does c(1, 2, 3) + c(10, 20) return in R?">Q1: 在 R 中執行 c(1, 2, 3) + c(10, 20) 會得到什麼？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 錯誤訊息：長度不同" data-en="(A) Error: lengths differ">(A) 錯誤訊息：長度不同</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) c(11, 22, 13)，並附 warning「長度非整數倍」" data-en="(B) c(11, 22, 13) plus a warning about non-multiple lengths">(B) c(11, 22, 13)，並附 warning「長度非整數倍」</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) c(11, 22, 33)，無警告" data-en="(C) c(11, 22, 33), no warning">(C) c(11, 22, 33)，無警告</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) NA, NA, NA" data-en="(D) NA, NA, NA">(D) NA, NA, NA</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>R 對長度不同的向量做 <em>recycling</em>：短的會被循環使用對齊到長的——所以 c(10, 20) 變成 c(10, 20, 10)，加上 c(1, 2, 3) 得到 c(11, 22, 13)。<strong>因為 3 不是 2 的整數倍，R 會發出警告</strong>。若長度為整數倍 (如 4 + 2)，回收沉默。這個「沉默式 recycling」是 R 隱形 bug 的常見來源。</span>
+<span data-lang="en"><strong>Explanation:</strong> R applies <em>recycling</em>: the shorter vector is reused. c(10, 20) becomes c(10, 20, 10), giving c(11, 22, 13). <strong>Because 3 isn't a multiple of 2, R issues a warning.</strong> When lengths are exact multiples (e.g. 4 and 2), recycling is silent — a classic source of hidden bugs in R.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 下列哪個流程是「篩選 chr17 上 expression > 10 的基因，按表現量排序」的最 idiomatic 寫法？" data-en="Q2: Which is the most idiomatic way to 'filter genes on chr17 with expression > 10, sorted by expression'?">Q2: 哪個是「篩選 chr17 上 expression > 10 的基因、按表現量排序」最 idiomatic 寫法？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) genes[genes$chr=='chr17' & genes$expression>10, ][order(-...), ]" data-en="(A) genes[genes$chr=='chr17' & genes$expression>10, ][order(-...), ]">(A) genes[genes$chr=='chr17' &amp; genes$expression>10, ][order(-...), ]</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) genes |> filter(chr=='chr17', expression>10) |> arrange(desc(expression))" data-en="(B) genes |> filter(chr=='chr17', expression>10) |> arrange(desc(expression))">(B) genes |&gt; filter(chr=='chr17', expression&gt;10) |&gt; arrange(desc(expression))</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) for 迴圈逐列檢查再 append" data-en="(C) for-loop checking each row and appending">(C) for 迴圈逐列檢查再 append</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 把資料轉成 list 再 sapply()" data-en="(D) Convert to list and sapply()">(D) 把資料轉成 list 再 sapply()</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) 是 tidyverse + 原生管線的典型寫法——讀起來像英文句子，每一步只做一件事。(A) base R 寫得出來但難讀；(C) for 迴圈在 R 是反模式 (anti-pattern)，且失去向量化好處；(D) 過度工程。Wickham 2014 Tidy Data 的核心精神就是讓資料動作可被「敘述」。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B) is the canonical tidyverse + native-pipe form — reads like English, one step per verb. (A) is technically correct base R but hard to read; (C) for-loops are an R anti-pattern that forfeits vectorization; (D) over-engineered. Wickham's Tidy Data philosophy makes data operations <em>narratable</em>.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 在 R 4.4 上要安裝 Bioconductor 的 DESeq2，最正確的指令是？" data-en="Q3: On R 4.4, which is the correct way to install Bioconductor's DESeq2?">Q3: 在 R 4.4 上要安裝 Bioconductor 的 DESeq2，最正確的指令是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) install.packages('DESeq2')" data-en="(A) install.packages('DESeq2')">(A) install.packages('DESeq2')</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) BiocManager::install('DESeq2') 或 pak::pkg_install('bioc::DESeq2')，會自動配對 Bioconductor 3.19" data-en="(B) BiocManager::install('DESeq2') or pak::pkg_install('bioc::DESeq2') — auto-pairs Bioconductor 3.19">(B) BiocManager::install('DESeq2') 或 pak::pkg_install('bioc::DESeq2')</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) devtools::install_github('mikelove/DESeq2')" data-en="(C) devtools::install_github('mikelove/DESeq2')">(C) devtools::install_github('mikelove/DESeq2')</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) conda install r-deseq2" data-en="(D) conda install r-deseq2">(D) conda install r-deseq2</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>DESeq2 是 Bioconductor 套件，不在 CRAN。(A) 會找不到；(C) 可裝到開發版但繞過版本對齊；(D) 只在用 conda env 時才合適。最佳作法是 (B)：BiocManager 或 pak 都能自動把 R 4.4 配上 Bioconductor 3.19 的套件版本。</span>
+<span data-lang="en"><strong>Explanation:</strong> DESeq2 lives on Bioconductor, not CRAN. (A) won't find it; (C) installs the dev branch but bypasses version pairing; (D) only fits a conda workflow. The right move is (B): BiocManager or pak auto-pair R 4.4 with Bioconductor 3.19.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="python-basics.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="A3 Python 基礎語法" data-en="A3 Python Basics">A3 Python 基礎語法</span></a>
+<a href="data-structures.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="B1 資料結構 / Data Structures" data-en="B1 Data Structures">B1 資料結構 / Data Structures</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

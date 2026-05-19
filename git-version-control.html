@@ -1,0 +1,559 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>C3: Git 與版本控制 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html" class="active">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK C · CHAPTER 11 / 24</div>
+<h1 data-zh="Git 與版本控制：你的研究的時光機" data-en="Git & Version Control: A Time Machine for Your Research">Git 與版本控制：你的研究的時光機</h1>
+<p class="subtitle" data-lang="zh">沒有 Git 的研究員，就像沒有實驗紀錄簿的化學家。本章帶你從 Linus 2005 年的兩週原型，走到 2026 年的 GitHub Flow 與生物資訊專案結構。</p>
+<p class="subtitle" data-lang="en">A researcher without Git is like a chemist without a lab notebook. From Linus's two-week 2005 prototype to 2026's GitHub Flow and bioinformatics project layouts — all in one chapter.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Why ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="為什麼研究員必須學 Git" data-en="Why Researchers Must Learn Git">為什麼研究員必須學 Git</h2>
+<div data-lang="zh">
+<p>每位用過 <code>analysis_FINAL_v3_REAL_final.xlsx</code> 命名法的人都知道，自製版本控制不可靠。Git 解決四個科研痛點：</p>
+<ul>
+<li><strong>歷史不可逆地保留：</strong>每次 <code>git commit</code> 都產生一個 SHA-1 (40 字元雜湊) 永遠存在；三年後審稿人問「你 2024 年 5 月版本怎麼算的？」一行 <code>git checkout</code> 就回到當時。</li>
+<li><strong>多人協作不互覆：</strong>分支 (branch) 讓三位合作者同時改同一份程式碼，最後合併 (merge) 自動處理衝突。</li>
+<li><strong>分散式：</strong>每個人電腦都有完整 repo，不像 SVN 中心化——GitHub 掛點時你的 commit 仍能本機進行。</li>
+<li><strong>論文補充材料黃金標準：</strong>2026 年的 Nature / Science / Cell 投稿，<strong>Methods 章節要附 GitHub repo + commit SHA + lock 檔</strong>。</li>
+</ul>
+</div>
+<div data-lang="en">
+<p>Anyone who has named a file <code>analysis_FINAL_v3_REAL_final.xlsx</code> knows DIY version control fails. Git addresses four pains of research:</p>
+<ul>
+<li><strong>Immutable history:</strong> every <code>git commit</code> mints a 40-char SHA-1 hash that exists forever; three years later when reviewer #2 asks "what was your May-2024 version?" one <code>git checkout</code> restores it.</li>
+<li><strong>Concurrent collaboration without overwrites:</strong> branches let three collaborators edit the same file in parallel; merging auto-resolves much of it.</li>
+<li><strong>Distributed:</strong> every clone is a full repo — unlike centralized SVN. GitHub outage? Your local commits keep working.</li>
+<li><strong>Supplementary-material gold standard:</strong> 2026 Nature / Science / Cell submissions <strong>expect a GitHub repo + commit SHA + lock file in Methods</strong>.</li>
+</ul>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>歷史一瞥：</strong>2005 年 4 月，BitMover 公司收回 BitKeeper 給 Linux kernel 的免費授權。Linus Torvalds 用 <strong>兩週</strong>寫出 Git 雛形 (4/3 動工、4/16 自舉),「Git」一詞英國俗語意為「討厭鬼」——Linus 開玩笑說「我把工具都用我命名」。2008 年 GitHub 創立，把 Git 從工具變成社群。2025 年 GitHub 全球用戶超過 1.5 億人。</span>
+<span data-lang="en"><strong>Quick history:</strong> April 2005, BitMover Inc. revoked the free BitKeeper license used by the Linux kernel. Linus Torvalds wrote the first Git prototype in <strong>two weeks</strong> (started 3 Apr, self-hosting 16 Apr). "Git" is British slang for "unpleasant person" — Linus quipped he names tools after himself. GitHub launched in 2008, turning Git from a tool into a community. As of 2025, GitHub has 150M+ users worldwide.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Three states ===== -->
+<section class="section">
+<div class="section-label" data-zh="心智模型" data-en="MENTAL MODEL">心智模型</div>
+<h2 data-zh="一、三個區域、五個動詞" data-en="I. Three Areas, Five Verbs">一、三個區域、五個動詞</h2>
+<div data-lang="zh">
+<p>Git 的核心模型不複雜：<strong>檔案在三個區域間流動</strong>。</p>
+<ul>
+<li><strong>工作目錄 (Working Directory)：</strong>你正在編輯的檔案，肉眼看到的版本。</li>
+<li><strong>暫存區 (Staging / Index)：</strong>用 <code>git add</code> 標記「下次 commit 要包含」的檔案。</li>
+<li><strong>repository (本機 .git 目錄)：</strong><code>git commit</code> 把暫存區的內容封印成不可變的快照 (commit object)，賦予 SHA-1 雜湊。</li>
+</ul>
+<p>五個動詞讓檔案流動：</p>
+<ol>
+<li><code>git add file.py</code> — 工作目錄 → 暫存區</li>
+<li><code>git commit -m "..."</code> — 暫存區 → 本機 repo</li>
+<li><code>git push</code> — 本機 repo → 遠端 (GitHub)</li>
+<li><code>git pull</code> = <code>fetch + merge</code> — 遠端 → 本機 + 工作目錄</li>
+<li><code>git checkout / switch</code> — 換到另一個 commit 或 branch</li>
+</ol>
+<p>常用查看：<code>git status</code> (哪些檔被改/暫存)、<code>git log --oneline --graph</code> (歷史圖)、<code>git diff</code> (尚未 stage 的改動)、<code>git diff --staged</code> (已 stage 的改動)。</p>
+</div>
+<div data-lang="en">
+<p>Git's core model is simple: <strong>files flow between three areas</strong>.</p>
+<ul>
+<li><strong>Working Directory:</strong> the files you're editing — what your eyes see.</li>
+<li><strong>Staging area (Index):</strong> mark via <code>git add</code> what "the next commit should include."</li>
+<li><strong>Repository (local <code>.git</code>):</strong> <code>git commit</code> seals staged content into an immutable snapshot (commit object) with a SHA-1 hash.</li>
+</ul>
+<p>Five verbs move files:</p>
+<ol>
+<li><code>git add file.py</code> — working → staging</li>
+<li><code>git commit -m "..."</code> — staging → local repo</li>
+<li><code>git push</code> — local repo → remote (GitHub)</li>
+<li><code>git pull</code> = <code>fetch + merge</code> — remote → local + working</li>
+<li><code>git checkout / switch</code> — jump to another commit or branch</li>
+</ol>
+<p>Inspection: <code>git status</code> (what's modified / staged), <code>git log --oneline --graph</code> (history graph), <code>git diff</code> (unstaged changes), <code>git diff --staged</code> (staged changes).</p>
+</div>
+
+<div class="workflow">
+<div class="workflow-step" data-step="1"><h4 data-zh="git init / clone" data-en="git init / clone">git init / clone</h4>
+<p data-lang="zh">建立新 repo 或從遠端拷一份；<code>.git/</code> 目錄誕生。</p>
+<p data-lang="en">Create a new repo or clone an existing one; the <code>.git/</code> dir is born.</p></div>
+
+<div class="workflow-step" data-step="2"><h4 data-zh="編輯 + git add" data-en="Edit + git add">編輯 + git add</h4>
+<p data-lang="zh">改完檔案後 <code>git add</code> 進暫存區；可以分批 stage 不同檔。</p>
+<p data-lang="en">After edits, <code>git add</code> moves files into staging; you can stage subsets separately.</p></div>
+
+<div class="workflow-step" data-step="3"><h4 data-zh="git commit -m" data-en="git commit -m">git commit -m</h4>
+<p data-lang="zh">封印一個快照 + 訊息；產生 SHA-1。寫好的 commit message 是給未來的自己看。</p>
+<p data-lang="en">Seal a snapshot with a message; mints a SHA-1. A good commit message is for your future self.</p></div>
+
+<div class="workflow-step" data-step="4"><h4 data-zh="git branch + 開 PR" data-en="git branch + open PR">git branch + 開 PR</h4>
+<p data-lang="zh">在 feature branch 上做實驗，完成後在 GitHub 開 pull request 邀請 review。</p>
+<p data-lang="en">Experiment on a feature branch; once done, open a pull request on GitHub for review.</p></div>
+
+<div class="workflow-step" data-step="5"><h4 data-zh="git push / merge" data-en="git push / merge">git push / merge</h4>
+<p data-lang="zh">合進 main 後同步到遠端；CI 自動跑測試與 lint；同事 <code>git pull</code> 即可拿到。</p>
+<p data-lang="en">Merge into main and sync to the remote; CI runs tests and lints; teammates fetch via <code>git pull</code>.</p></div>
+</div>
+</section>
+
+<!-- ===== Section 3: .gitignore ===== -->
+<section class="section">
+<div class="section-label" data-zh="不要進版控的東西" data-en="WHAT NOT TO COMMIT">不要進版控</div>
+<h2 data-zh="二、.gitignore：版控的反面清單" data-en="II. .gitignore: What Stays Out">二、.gitignore：版控的反面清單</h2>
+<div data-lang="zh">
+<p>Git 設計給「文字 + 小檔」用，<strong>幾類東西絕不能進 repo</strong>：(1) 大資料 (BAM / FASTQ / VCF 動輒 GB)；(2) 編譯產物 (.pyc, __pycache__)；(3) 環境資料夾 (.venv, renv/library)；(4) 機密 (API key, password)；(5) OS 噪音 (.DS_Store, Thumbs.db)。</p>
+<p>把這些寫進專案根目錄的 <code>.gitignore</code>。Git 會跳過。範例：</p>
+<pre style="background:var(--c-code-bg);color:var(--c-code-text);padding:16px;border-radius:8px;font-family:var(--font-mono);font-size:.85rem;line-height:1.6;overflow-x:auto"><span class="comment"># === R ===</span>
+.Rproj.user/
+.Rhistory
+.Renviron
+*.RData
+renv/library/
+renv/local/
+renv/staging/
+
+<span class="comment"># === Python ===</span>
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.ipynb_checkpoints/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+<span class="comment"># === Bioinformatics big data ===</span>
+*.bam
+*.bai
+*.cram
+*.fastq
+*.fastq.gz
+*.fq.gz
+*.vcf.gz
+*.tbi
+data/raw/
+data/processed/
+results/large/
+
+<span class="comment"># === Secrets ===</span>
+.env
+.env.local
+*.pem
+config/secrets.yaml
+
+<span class="comment"># === OS / Editor ===</span>
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/settings.json</pre>
+<p><strong>規則：</strong>(1) lock 檔 (renv.lock, uv.lock, pixi.lock) <strong>要進 Git</strong>；(2) 環境資料夾 (.venv, renv/library) <strong>不進</strong>；(3) <strong>data 一律不進</strong>，改用 DVC / Git LFS / 外部儲存。</p>
+</div>
+<div data-lang="en">
+<p>Git was designed for "text + small files." <strong>Several categories must never enter a repo:</strong> (1) big data (BAM / FASTQ / VCF, often GB); (2) build artifacts (.pyc, __pycache__); (3) env folders (.venv, renv/library); (4) secrets (API keys, passwords); (5) OS noise (.DS_Store, Thumbs.db).</p>
+<p>Put these into a project-root <code>.gitignore</code>; Git will ignore them. Example above.</p>
+<p><strong>Rules:</strong> (1) lock files (renv.lock, uv.lock, pixi.lock) <strong>do</strong> go into Git; (2) env folders (.venv, renv/library) <strong>don't</strong>; (3) <strong>data never goes in</strong> — use DVC / Git LFS / external storage instead.</p>
+</div>
+</section>
+
+<!-- ===== Section 4: Branching strategy ===== -->
+<section class="section">
+<div class="section-label" data-zh="分支策略" data-en="BRANCHING STRATEGY">分支策略</div>
+<h2 data-zh="三、GitHub Flow vs Git Flow" data-en="III. GitHub Flow vs Git Flow">三、GitHub Flow vs Git Flow</h2>
+<div data-lang="zh">
+<p>分支策略決定團隊怎麼把改動匯流。兩派最有名：</p>
+<ul>
+<li><strong>GitHub Flow (2011, Scott Chacon)：</strong>只有一條長壽分支 <code>main</code>，所有改動都從 <code>main</code> 開 feature branch，PR 合回 main 後立即釋出。<strong>適合 SaaS / 一般研究專案 / 大多數實驗室</strong>。</li>
+<li><strong>Git Flow (2010, Vincent Driessen)：</strong>同時存在 <code>main</code>、<code>develop</code>、<code>release/*</code>、<code>hotfix/*</code>、<code>feature/*</code> 五類分支。<strong>適合有正式版本發布週期的軟體 (n.0/n.1)，對實驗室通常過度</strong>。</li>
+</ul>
+</div>
+<div data-lang="en">
+<p>Branching strategy decides how a team converges changes. Two famous flavors:</p>
+<ul>
+<li><strong>GitHub Flow (Scott Chacon, 2011):</strong> single long-lived <code>main</code>; every change starts a feature branch off main; merge via PR triggers release. <strong>Good for SaaS / typical research projects / most labs.</strong></li>
+<li><strong>Git Flow (Vincent Driessen, 2010):</strong> simultaneous <code>main</code>, <code>develop</code>, <code>release/*</code>, <code>hotfix/*</code>, <code>feature/*</code>. <strong>Suits formal release cycles (n.0/n.1) — overkill for most labs.</strong></li>
+</ul>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="維度" data-en="Dimension">維度</th>
+<th>GitHub Flow</th>
+<th>Git Flow</th>
+</tr></thead><tbody>
+<tr><td data-zh="長壽分支" data-en="Long-lived branches">長壽分支</td>
+<td><code>main</code> 一條</td>
+<td><code>main</code> + <code>develop</code></td></tr>
+<tr><td data-zh="短壽分支類型" data-en="Short-lived branch types">短壽分支類型</td>
+<td><code>feature/*</code></td>
+<td><code>feature/*</code>, <code>release/*</code>, <code>hotfix/*</code></td></tr>
+<tr><td data-zh="複雜度" data-en="Complexity">複雜度</td>
+<td data-zh="低 (3 步)" data-en="Low (3 steps)">低</td>
+<td data-zh="高 (5+ 步)" data-en="High (5+ steps)">高</td></tr>
+<tr><td data-zh="發布頻率" data-en="Release frequency">發布頻率</td>
+<td data-zh="連續部署 (CI/CD)" data-en="Continuous deploy (CI/CD)">連續</td>
+<td data-zh="週期性 (semver)" data-en="Periodic (semver)">週期</td></tr>
+<tr><td data-zh="適合場景" data-en="Best for">適合場景</td>
+<td data-zh="研究專案、論文 repo、SaaS" data-en="Research, paper repos, SaaS">研究 / 論文</td>
+<td data-zh="商業軟體、需 LTS 版" data-en="Commercial sw needing LTS">商業套裝軟體</td></tr>
+</tbody></table>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>實驗室建議：</strong>幾乎所有研究專案用 <strong>GitHub Flow</strong> 就夠。<code>main</code> 上常駐穩定可重跑的程式，每個分析新增功能開一條 <code>feat/scrna-clustering</code>、改完 PR 合併。期刊投稿時用 <code>git tag v1.0</code> 釘住「投稿版本」，審稿意見回覆後 <code>v1.1</code>，這就足夠。</span>
+<span data-lang="en"><strong>Lab recommendation:</strong> <strong>GitHub Flow</strong> is enough for almost any research project. Keep <code>main</code> as the always-runnable baseline; spawn <code>feat/scrna-clustering</code> per feature, merge via PR. At journal submission, <code>git tag v1.0</code> pins the submitted version; revisions yield <code>v1.1</code>. That covers it.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="決策樹" data-en="DECISION TREE">決策樹</div>
+<h2 data-zh="四、決策樹：分支還是新 repo？" data-en="IV. Decision Tree: Branch or New Repo?">四、決策樹：分支還是新 repo？</h2>
+
+<div class="decision-tree">
+<h4 data-zh="新工作該怎麼放？" data-en="Where to put this new work?">新工作該怎麼放？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">這份工作是<strong>同一論文 / 同一資料集</strong>的一個分析步驟嗎？</span><span data-lang="en">Is this work an <strong>analysis step of the same paper / dataset</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>新 branch</strong>。例如 <code>feat/de-analysis</code>，完成後 PR 合進 main。</span><span data-lang="en"><strong>New branch.</strong> e.g. <code>feat/de-analysis</code>; merge via PR when done.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">要嘗試一個<strong>可能不會用</strong>的方法 (e.g. 換 aligner、改 normalisation)？</span><span data-lang="en">An <strong>exploratory</strong> attempt that may not pan out (e.g. swap aligner, try a normalisation)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>新 branch</strong>，命名 <code>exp/star-vs-salmon</code>。實驗失敗就刪 branch，main 不受影響。</span><span data-lang="en"><strong>New branch</strong>, named <code>exp/star-vs-salmon</code>. If it fails, just delete the branch — main is untouched.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">是一個<strong>獨立可重用</strong>的工具 / 套件 / Snakemake pipeline？</span><span data-lang="en">A <strong>standalone, reusable</strong> tool / package / Snakemake pipeline?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>新 repo</strong>。讓它能被其他專案 import / clone。</span><span data-lang="en"><strong>New repo.</strong> So other projects can import / clone it.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">是一份<strong>新的論文 / 新的資料</strong>？</span><span data-lang="en">A <strong>new paper / new dataset</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>新 repo</strong>。每篇論文一個 repo 是 FAIR 與審稿便利的最佳實務。</span><span data-lang="en"><strong>New repo.</strong> One repo per paper is the FAIR + review-friendly best practice.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 6: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手寫" data-en="HANDS-ON">動手寫</div>
+<h2 data-zh="五、四個情境：從零到 PR" data-en="V. Four Scenarios: From Zero to PR">五、四個情境：從零到 PR</h2>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" data-tab="init">init-commit.sh</button>
+<button class="code-tab-btn" data-tab="branch">branch-pr.sh</button>
+<button class="code-tab-btn" data-tab="ignore">gitignore-bioinfo</button>
+<button class="code-tab-btn" data-tab="undo">undo-mistakes.sh</button>
+</div>
+
+<div class="code-tab-content active" data-tab="init">
+<span class="filename">init-commit.sh — 從零起步</span>
+<pre><span class="comment"># === 一次性設定 (機器層級) ===</span>
+git config --global user.name <span class="str">"Charlene"</span>
+git config --global user.email <span class="str">"jung.charlix@gmail.com"</span>
+git config --global init.defaultBranch main
+git config --global pull.rebase false      <span class="comment"># 用 merge 而非 rebase</span>
+
+<span class="comment"># === 新專案 ===</span>
+mkdir my_paper &amp;&amp; cd my_paper
+git init                                    <span class="comment"># 產生 .git/</span>
+echo <span class="str">"# scRNA-seq analysis of XYZ"</span> &gt; README.md
+echo <span class="str">"*.bam"</span> &gt; .gitignore
+
+<span class="comment"># === 第一個 commit ===</span>
+git add README.md .gitignore
+git status                                  <span class="comment"># 看哪些已 staged</span>
+git commit -m <span class="str">"chore: initial commit with README and gitignore"</span>
+
+<span class="comment"># === 連到 GitHub ===</span>
+<span class="comment"># 先去 github.com 開一個空 repo, 不勾「Add README」</span>
+git remote add origin git@github.com:user/my_paper.git
+git branch -M main
+git push -u origin main
+
+<span class="comment"># === 從現有 repo clone (另一台機器) ===</span>
+git clone git@github.com:user/my_paper.git
+cd my_paper</pre>
+</div>
+
+<div class="code-tab-content" data-tab="branch">
+<span class="filename">branch-pr.sh — feature branch + Pull Request</span>
+<pre><span class="comment"># === 開新分支 ===</span>
+git switch -c feat/de-analysis    <span class="comment"># Git 2.23+ 用 switch (取代 checkout -b)</span>
+
+<span class="comment"># === 改幾個檔 + commit ===</span>
+vim scripts/deseq2.R
+git add scripts/deseq2.R
+git commit -m <span class="str">"feat: add DESeq2 wrapper with shrinkage estimator"</span>
+
+<span class="comment"># 多個 commit 也可，commit 訊息要寫好</span>
+vim scripts/deseq2.R
+git add -p scripts/deseq2.R       <span class="comment"># -p 一塊一塊互動 stage</span>
+git commit -m <span class="str">"fix: handle zero-count genes in DESeq2"</span>
+
+<span class="comment"># === 同步遠端 main 的最新改動 (避免衝突) ===</span>
+git fetch origin
+git rebase origin/main            <span class="comment"># 或 git merge origin/main</span>
+
+<span class="comment"># === 推上去 ===</span>
+git push -u origin feat/de-analysis
+
+<span class="comment"># === 開 PR (CLI 版, 需要 gh) ===</span>
+gh pr create --base main --title <span class="str">"DESeq2 wrapper"</span> \
+             --body <span class="str">"Adds DESeq2 with apeglm shrinkage. Closes #12."</span>
+
+<span class="comment"># === 同事 review 完, 合進 main ===</span>
+gh pr merge --squash             <span class="comment"># 或 --merge / --rebase</span>
+
+<span class="comment"># === 清理 ===</span>
+git switch main
+git pull
+git branch -d feat/de-analysis    <span class="comment"># 刪掉本機 branch</span></pre>
+</div>
+
+<div class="code-tab-content" data-tab="ignore">
+<span class="filename">.gitignore — 生物資訊版完整模板</span>
+<pre><span class="comment"># =====================================</span>
+<span class="comment"># R</span>
+<span class="comment"># =====================================</span>
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+*.Rcheck/
+renv/library/
+renv/local/
+renv/staging/
+
+<span class="comment"># =====================================</span>
+<span class="comment"># Python</span>
+<span class="comment"># =====================================</span>
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+<span class="comment"># =====================================</span>
+<span class="comment"># Jupyter / Quarto</span>
+<span class="comment"># =====================================</span>
+*.ipynb_checkpoints
+_book/
+_freeze/
+.quarto/
+
+<span class="comment"># =====================================</span>
+<span class="comment"># Bioinfo big data — 一個都不可以進 Git</span>
+<span class="comment"># =====================================</span>
+*.bam
+*.bai
+*.cram
+*.crai
+*.fastq
+*.fq
+*.fastq.gz
+*.fq.gz
+*.vcf
+*.vcf.gz
+*.tbi
+*.bcf
+*.bed.gz
+*.bigWig
+*.bw
+*.h5
+*.h5ad
+*.loom
+data/raw/
+data/processed/
+data/intermediate/
+results/large/
+ref/
+
+<span class="comment"># =====================================</span>
+<span class="comment"># Secrets / Credentials</span>
+<span class="comment"># =====================================</span>
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+config/secrets.yaml
+.aws/
+.gcp/
+
+<span class="comment"># =====================================</span>
+<span class="comment"># OS / Editor</span>
+<span class="comment"># =====================================</span>
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~</pre>
+</div>
+
+<div class="code-tab-content" data-tab="undo">
+<span class="filename">undo-mistakes.sh — 救命四招</span>
+<pre><span class="comment"># === 1) 改錯了，還沒 add — 丟棄工作目錄變動 ===</span>
+git restore scripts/deseq2.R      <span class="comment"># Git 2.23+</span>
+<span class="comment"># 等同舊版: git checkout -- scripts/deseq2.R</span>
+
+<span class="comment"># === 2) 已 add 但還沒 commit — 取消暫存 ===</span>
+git restore --staged scripts/deseq2.R
+<span class="comment"># 等同舊版: git reset HEAD scripts/deseq2.R</span>
+
+<span class="comment"># === 3) 剛 commit 但要修改訊息 / 補檔 ===</span>
+git commit --amend -m <span class="str">"feat: corrected message"</span>
+<span class="comment"># 注意: 已 push 到共享分支後, amend 會改 SHA, 不要 amend 後 push -f 到 main!</span>
+
+<span class="comment"># === 4) commit 後悔了，但不刪歷史 (推薦) ===</span>
+git revert HEAD
+<span class="comment"># 產生一個「反向」commit, 撤銷 HEAD 的改動, 但歷史保留</span>
+
+<span class="comment"># === 5) 不小心 push 了 API key — 嚴重事故 ===</span>
+<span class="comment"># 步驟 1: 立刻去服務商網站把 key revoke / rotate</span>
+<span class="comment"># 步驟 2: 用 git-filter-repo (BFG 也行) 從歷史抹除</span>
+pip install git-filter-repo
+git filter-repo --invert-paths --path config/secrets.yaml
+git push --force-with-lease origin main
+<span class="comment"># 步驟 3: 通知所有 collaborator 重新 clone</span>
+<span class="comment"># GitHub 還會把舊 SHA 保留在 cache; 如有真機密, 必須走 GitHub support 流程</span>
+
+<span class="comment"># === 6) 看歷史 / 找凶手 ===</span>
+git log --oneline --graph --all -<span class="num">20</span>
+git blame scripts/deseq2.R         <span class="comment"># 每一行誰最後改的</span>
+git bisect start                   <span class="comment"># 二分搜尋找 bug 引入點</span></pre>
+</div>
+</div>
+
+<div class="callout danger"><span class="callout-icon">🚨</span><div>
+<span data-lang="zh"><strong>三大事故與救法：</strong>(1) 推 API key/密碼到公開 repo — <strong>馬上去服務商 revoke，然後 git-filter-repo + force push</strong>，否則 GitHub 全文檢索會被 bot 在數分鐘內掃到；(2) 把 30 GB BAM commit 進 repo — clone 變地獄，要 BFG / filter-repo 抹除，並改用 <strong>Git LFS / DVC</strong>；(3) <code>git push --force</code> 到共享分支 — 同事的歷史被覆寫，<strong>永遠用 <code>--force-with-lease</code></strong> 並先告知。</span>
+<span data-lang="en"><strong>Three classic disasters and fixes:</strong> (1) Pushed an API key / password to a public repo — <strong>revoke at the provider, then git-filter-repo + force push</strong>; otherwise GitHub's full-text index gets scraped by bots within minutes; (2) committed a 30 GB BAM — cloning becomes hell; use BFG / filter-repo to wipe and switch to <strong>Git LFS / DVC</strong>; (3) <code>git push --force</code> to a shared branch — teammates' history vanishes; <strong>always use <code>--force-with-lease</code></strong> and announce it first.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 7: Project structure ===== -->
+<section class="section">
+<div class="section-label" data-zh="專案佈局" data-en="PROJECT LAYOUT">專案佈局</div>
+<h2 data-zh="六、生物資訊專案的標準目錄" data-en="VI. Standard Bioinfo Project Layout">六、生物資訊專案的標準目錄</h2>
+<div data-lang="zh">
+<p>個別實驗室有不同習慣，但<strong>最常見、最被 reviewer 接受</strong>的結構大致如下 (Noble 2009 PLoS Comp Biol 提出、Wilson 2017 PLoS Biol "Good Enough Practices in Scientific Computing" 提煉)：</p>
+<pre style="background:var(--c-code-bg);color:var(--c-code-text);padding:16px;border-radius:8px;font-family:var(--font-mono);font-size:.85rem;line-height:1.6;overflow-x:auto">my_paper/
+├── README.md                <span class="comment"># 50 字以內告訴讀者怎麼跑</span>
+├── LICENSE                  <span class="comment"># MIT / CC-BY-4.0 / GPL-3</span>
+├── .gitignore               <span class="comment"># 上面那份</span>
+├── pyproject.toml / pixi.toml / renv.lock   <span class="comment"># env 定義</span>
+├── data/                    <span class="comment"># 全部 .gitignore</span>
+│   ├── raw/                 <span class="comment"># 原始 (read-only, 來自 SRA/GEO)</span>
+│   ├── processed/           <span class="comment"># 可重新生成的中介產物</span>
+│   └── README.md            <span class="comment"># 各檔來源與 DOI</span>
+├── src/                     <span class="comment"># 可重用 Python / R 函式庫</span>
+│   ├── prep.py
+│   └── plotting.R
+├── scripts/                 <span class="comment"># 一次性執行的 driver script</span>
+│   ├── 01_align.sh
+│   ├── 02_count.R
+│   └── 03_de_analysis.R
+├── notebooks/               <span class="comment"># Quarto / Jupyter 探索</span>
+│   └── 01_eda.qmd
+├── workflow/                <span class="comment"># Snakemake / Nextflow</span>
+│   └── Snakefile
+├── results/                 <span class="comment"># 圖、表、報告 (小檔可進 Git)</span>
+│   ├── figures/
+│   └── tables/
+├── tests/                   <span class="comment"># pytest / testthat</span>
+└── docs/                    <span class="comment"># 額外文件、protocol</span></pre>
+<p><strong>命名規矩：</strong>(1) 用 <code>snake_case</code>、不用空白；(2) script 用 <code>NN_動詞.ext</code> (如 <code>03_de_analysis.R</code>) 顯示順序；(3) <code>data/raw/</code> 永遠 read-only。</p>
+</div>
+<div data-lang="en">
+<p>Labs vary, but the <strong>most common reviewer-friendly</strong> layout (proposed by Noble 2009 PLoS Comp Biol; refined by Wilson 2017 PLoS Biol "Good Enough Practices in Scientific Computing") is:</p>
+<p>(See the tree on the Chinese side — same structure.)</p>
+<p><strong>Naming rules:</strong> (1) <code>snake_case</code>, no spaces; (2) scripts use <code>NN_verb.ext</code> (e.g. <code>03_de_analysis.R</code>) for ordering; (3) <code>data/raw/</code> is always read-only.</p>
+</div>
+
+<div class="callout tip"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>託管平台選擇：</strong>(1) <strong>GitHub</strong> (微軟旗下，1.5 億+ 用戶) — 學術圈事實標準、開源論文 repo 首選；(2) <strong>GitLab</strong> (自架選項、含 CI/CD)、歐洲機構 / 公司常用；(3) <strong>Codeberg</strong> (非營利、Forgejo 引擎) — 不被大公司控制的開源派選擇。Bitbucket 2024 起對小團隊收費後份額大幅萎縮。</span>
+<span data-lang="en"><strong>Hosting choice:</strong> (1) <strong>GitHub</strong> (Microsoft, 150M+ users) — academic de facto, the default for paper repos; (2) <strong>GitLab</strong> (self-hostable, built-in CI/CD), common in EU institutions & enterprises; (3) <strong>Codeberg</strong> (non-profit, Forgejo-powered) — the open-source-purist pick. Bitbucket has shrunk sharply since 2024 paid-tier changes for small teams.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: Git 的三個區域是？" data-en="Q1: Git's three areas are?">Q1: Git 的三個區域是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 雲端 / 本機 / 隨身碟" data-en="(A) Cloud / Local / USB">(A) 雲端 / 本機 / 隨身碟</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 工作目錄 / 暫存區 / repository" data-en="(B) Working dir / Staging / Repository">(B) 工作目錄 / 暫存區 / repository</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) main / develop / release" data-en="(C) main / develop / release">(C) main / develop / release</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 公開 / 私有 / 共享" data-en="(D) Public / Private / Shared">(D) 公開 / 私有 / 共享</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>工作目錄 (你看到的) → 用 <code>git add</code> 進 <strong>暫存區</strong> → 用 <code>git commit</code> 進 <strong>本機 repo</strong>。<code>git push</code> 才把 repo 同步到遠端 (GitHub)。理解這個三層流，是學 Git 的核心心智模型。</span>
+<span data-lang="en"><strong>Explanation:</strong> Working dir (what you see) → <code>git add</code> to <strong>staging</strong> → <code>git commit</code> to the <strong>local repo</strong>. <code>git push</code> then syncs the repo to the remote (GitHub). This three-layer flow is the mental model at the heart of Git.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 下列哪一項「應該」進 Git？" data-en="Q2: Which of the following SHOULD go into Git?">Q2: 下列哪一項「應該」進 Git？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 30 GB BAM 檔" data-en="(A) A 30 GB BAM file">(A) 30 GB BAM 檔</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) .venv 環境資料夾" data-en="(B) The .venv env folder">(B) .venv 環境資料夾</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) renv.lock / uv.lock / pixi.lock" data-en="(C) renv.lock / uv.lock / pixi.lock">(C) renv.lock / uv.lock / pixi.lock</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) AWS API key" data-en="(D) AWS API key">(D) AWS API key</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(A) 大檔——用 Git LFS / DVC 或外部儲存；(B) 環境資料夾——讓同事用 lock 還原；(D) 機密 — 絕不！要從歷史抹除。<strong>(C) lock 檔</strong>是必須進 Git 的物件，它定義「同事如何完整重現你的環境」，是科學重現性的物理證據。</span>
+<span data-lang="en"><strong>Explanation:</strong> (A) huge files — use Git LFS / DVC or external storage; (B) env folder — let collaborators restore via the lock; (D) secrets — never! must be scrubbed from history. <strong>(C) lock files</strong> must be committed — they define "how to exactly recreate your env" and are the physical evidence of scientific reproducibility.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 不小心 push 了 AWS API key 到公開 repo，最重要的第一步是？" data-en="Q3: You accidentally pushed an AWS API key to a public repo. The most important first step?">Q3: 不小心 push API key 到公開 repo，第一步是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 馬上 git filter-repo 抹除歷史" data-en="(A) Run git filter-repo to scrub history">(A) git filter-repo 抹除歷史</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 立刻去 AWS console 把該 key revoke / rotate" data-en="(B) Immediately revoke / rotate the key on the AWS console">(B) 馬上去 AWS revoke 那把 key</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 把 repo 改成 private" data-en="(C) Switch the repo to private">(C) repo 改 private</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 刪掉整個 repo" data-en="(D) Delete the repo">(D) 刪掉整個 repo</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>正確順序：<strong>(B) 先 revoke key（幾秒內 bot 就可能掃到）→ (A) 抹除歷史 → 通知 collaborators 重新 clone</strong>。改 private 或刪 repo 都<strong>救不了已經外洩的 key</strong>——GitHub 有全文索引 cache，且攻擊者可能已抓走。<strong>外洩的 key 必須當作已洩漏，立刻 rotate</strong>。</span>
+<span data-lang="en"><strong>Explanation:</strong> Correct order: <strong>(B) revoke the key first (bots may have scraped it within seconds) → (A) scrub history → notify collaborators to re-clone</strong>. Switching to private or deleting the repo <strong>cannot recover an already-exposed key</strong> — GitHub has a full-text index cache, and attackers may have grabbed it. <strong>Treat a leaked key as compromised; rotate immediately.</strong></span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="package-management.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="C2 套件管理" data-en="C2 Package Management">C2 套件管理</span></a>
+<a href="workflow-intro.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="C4 工作流引擎入門" data-en="C4 Workflow Engines Intro">C4 工作流引擎入門</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

@@ -1,0 +1,642 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>F4: 可重現的研究專案 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html" class="active">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK F · CHAPTER 24 / 24</div>
+<h1 data-zh="可重現的研究專案：FAIR、Quarto、Zenodo、ORCID" data-en="Reproducible Projects: FAIR, Quarto, Zenodo, ORCID">可重現的研究專案：FAIR、Quarto、Zenodo</h1>
+<p class="subtitle" data-lang="zh">第 24 章——把前 23 章拼起來。Wilkinson 2016 FAIR、Baker 2016 重現性危機、Quarto 1.6、cookiecutter、targets / Snakemake、Zenodo + DOI、NIH DMS 2023、EU AI Act 2024。讓 5 年後的審稿人能跑出和你今天一樣的結果。</p>
+<p class="subtitle" data-lang="en">Chapter 24 — gluing the first 23 together. Wilkinson 2016 FAIR, Baker 2016's reproducibility crisis, Quarto 1.6, cookiecutter, targets / Snakemake, Zenodo + DOI, NIH DMS 2023, EU AI Act 2024. So a reviewer 5 years from now reproduces what you ran today.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: FAIR + crisis ===== -->
+<section class="section">
+<div class="section-label" data-zh="總綱" data-en="WHY">總綱</div>
+<h2 data-zh="一、為什麼？FAIR 與重現性危機" data-en="I. Why? FAIR and the Reproducibility Crisis">一、為什麼？FAIR 與重現性</h2>
+<div data-lang="zh">
+<p>本系列從 A1 開始就在鋪這一章。讓我們把證據再列一次：</p>
+
+<ul>
+<li><strong>Baker 2016 Nature 522：</strong>調查 1,576 位科學家，<strong>70% 無法重現別人結果、52%</strong> 認為「有顯著重現性危機」。</li>
+<li><strong>Begley &amp; Ellis 2012 Nature 483：</strong>Amgen 試圖重現 53 篇「具開創性」癌症論文，<strong>只有 6 篇成功</strong>。</li>
+<li><strong>Ioannidis 2005 PLoS Med：</strong>「Why Most Published Research Findings Are False」。</li>
+<li><strong>Wilkinson et al. 2016 Sci Data (DOI 10.1038/sdata.2016.18)：</strong>提出 <strong>FAIR Principles</strong>——Findable, Accessible, Interoperable, Reusable——成為 EU Horizon、NIH、Wellcome、ELIXIR 的資料管理基本要求。</li>
+</ul>
+
+<h3>FAIR 四個字母拆解</h3>
+<ul>
+<li><strong>F (Findable) 可發現：</strong>(meta)data 有唯一持久 ID (DOI)、能被搜尋引擎找到 (rich metadata + indexable)。</li>
+<li><strong>A (Accessible) 可取用：</strong>能用標準協議 (HTTPS、FTP) 取得；身份驗證機制清楚 (open / controlled access)。</li>
+<li><strong>I (Interoperable) 可互通：</strong>用社群標準格式 (Parquet、JSON-LD、Zarr、HDF5、VCF 4.x)；用受控詞彙 (Gene Ontology、SNOMED CT)。</li>
+<li><strong>R (Reusable) 可再利用：</strong>授權清楚 (MIT、CC-BY)、提供 provenance (來源)、符合社群 metadata 標準 (MIAME、MINSEQE)。</li>
+</ul>
+
+<h3>政策進展 (2023-2026)</h3>
+<ul>
+<li><strong>NIH Data Management &amp; Sharing Policy</strong> (2023-01-25 生效)：所有 NIH 補助的研究<strong>必須</strong>提交 DMS Plan，公開資料。</li>
+<li><strong>EU AI Act</strong> (Regulation 2024/1689, 2024-08-01 生效)：醫療 AI 為 high-risk，要求 traceability、可解釋性、人工監督——本質上是 FAIR for AI。</li>
+<li><strong>Nature / Science / Cell</strong> 自 2024 起逐步要求補繳<strong>可執行的 code container + 環境 lock</strong>。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>This whole series has been laying groundwork for this chapter. The evidence again:</p>
+
+<ul>
+<li><strong>Baker 2016 Nature 522:</strong> 1,576-scientist survey — <strong>70% can't reproduce others' results, 52%</strong> say there's a "significant crisis."</li>
+<li><strong>Begley &amp; Ellis 2012 Nature 483:</strong> Amgen tried to reproduce 53 "landmark" cancer papers — <strong>only 6 succeeded</strong>.</li>
+<li><strong>Ioannidis 2005 PLoS Med:</strong> "Why Most Published Research Findings Are False."</li>
+<li><strong>Wilkinson et al. 2016 Sci Data (DOI 10.1038/sdata.2016.18):</strong> the <strong>FAIR Principles</strong> — Findable, Accessible, Interoperable, Reusable — the baseline data-management requirement for EU Horizon, NIH, Wellcome, ELIXIR.</li>
+</ul>
+
+<h3>The four letters of FAIR</h3>
+<ul>
+<li><strong>F (Findable):</strong> (meta)data has a persistent unique ID (DOI), discoverable by search engines (rich metadata + indexable).</li>
+<li><strong>A (Accessible):</strong> retrievable via standard protocols (HTTPS, FTP); authentication clear (open / controlled).</li>
+<li><strong>I (Interoperable):</strong> uses community-standard formats (Parquet, JSON-LD, Zarr, HDF5, VCF 4.x); controlled vocabularies (Gene Ontology, SNOMED CT).</li>
+<li><strong>R (Reusable):</strong> clear license (MIT, CC-BY), provenance, community metadata standards (MIAME, MINSEQE).</li>
+</ul>
+
+<h3>Policy momentum (2023-2026)</h3>
+<ul>
+<li><strong>NIH Data Management &amp; Sharing Policy</strong> (effective 2023-01-25): every NIH-funded study <strong>must</strong> submit a DMS Plan and share data.</li>
+<li><strong>EU AI Act</strong> (Regulation 2024/1689, in force 2024-08-01): medical AI is high-risk — traceability, explainability, human oversight required. Effectively FAIR for AI.</li>
+<li><strong>Nature / Science / Cell</strong> increasingly require <strong>executable code containers + lock files</strong> at submission since 2024.</li>
+</ul>
+</div>
+
+<div class="callout danger"><span class="callout-icon">🚨</span><div>
+<span data-lang="zh"><strong>具體影響：</strong>2026 年起，你的補助申請書、論文方法章節若沒有「Code + Data Availability Statement、容器化、lock 檔、Zenodo DOI」，是<strong>會被打回的</strong>。本章就是這份 checklist 的實作指南。</span>
+<span data-lang="en"><strong>Concrete impact:</strong> from 2026, your grant application or paper Methods section without "Code + Data Availability Statement, containerization, lock files, Zenodo DOI" <strong>will be desk-rejected</strong>. This chapter is the implementation checklist.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Layers ===== -->
+<section class="section">
+<div class="section-label" data-zh="分層" data-en="LAYERS">分層</div>
+<h2 data-zh="二、可重現性的五層：從淺到深" data-en="II. Five Layers of Reproducibility: Shallow to Deep">二、可重現性的五層</h2>
+<div data-lang="zh">
+<p>「可重現」不是 0/1，而是分層遞進的：</p>
+</div>
+<div data-lang="en">
+<p>"Reproducible" isn't binary — it's a stack:</p>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="先做哪一層？" data-en="Which layer first?">先做哪一層？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="L1" data-en="L1">L1</span><span data-lang="zh"><strong>程式碼版本控制</strong>——Git + GitHub/GitLab。<strong>沒做這層其他都別談</strong>。每天 commit。本系列 C3 章已教。</span><span data-lang="en"><strong>Code version control</strong> — Git + GitHub/GitLab. <strong>Without this, nothing else matters.</strong> Commit daily. Taught in C3.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="L2" data-en="L2">L2</span><span data-lang="zh"><strong>環境鎖定</strong>——conda <code>environment.yml</code> + <code>conda-lock</code>、R <code>renv.lock</code>、Python <code>pip-tools</code> / <code>uv lock</code>。其他人 5 年後跑同一份 lock 檔，環境一致。</span><span data-lang="en"><strong>Environment lock</strong> — conda <code>environment.yml</code> + <code>conda-lock</code>, R <code>renv.lock</code>, Python <code>pip-tools</code> / <code>uv lock</code>. Others can rebuild your environment 5 years later.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="L3" data-en="L3">L3</span><span data-lang="zh"><strong>專案結構標準化</strong>——cookiecutter / <code>usethis::create_package()</code> / kedro。<code>data/raw</code> 永遠唯讀；<code>data/processed</code>、<code>src/</code>、<code>notebooks/</code>、<code>results/</code> 分得清楚。</span><span data-lang="en"><strong>Standardized project layout</strong> — cookiecutter / <code>usethis::create_package()</code> / kedro. <code>data/raw</code> is always read-only; <code>data/processed</code>, <code>src/</code>, <code>notebooks/</code>, <code>results/</code> cleanly separated.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="L4" data-en="L4">L4</span><span data-lang="zh"><strong>容器化</strong>——Docker / Apptainer + SHA pinning (F3 章教過)。連 OS 與 system libs 都鎖死。</span><span data-lang="en"><strong>Containerization</strong> — Docker / Apptainer + SHA pinning (covered in F3). Lock OS and system libs too.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="L5" data-en="L5">L5</span><span data-lang="zh"><strong>計算工作流引擎</strong>——Snakemake / Nextflow / targets (R)。從 raw FASTQ 到 PDF figure 是<strong>一個指令</strong>可重跑，且只重跑改變的步驟。</span><span data-lang="en"><strong>Computational workflow engine</strong> — Snakemake / Nextflow / targets (R). From raw FASTQ to PDF figure is <strong>one command</strong>; only changed steps re-run.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="L6" data-en="L6">L6</span><span data-lang="zh"><strong>歸檔 + DOI</strong>——release 推到 GitHub → Zenodo 自動產 DOI；compute capsule 推到 Code Ocean / Whole Tale。這是 FAIR-F (Findable) 的最終形式。</span><span data-lang="en"><strong>Archive + DOI</strong> — GitHub release → Zenodo auto-mints DOI; push compute capsule to Code Ocean / Whole Tale. The final FAIR-F step.</span></div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>實務漸進：</strong>不要一次想做完所有六層。從 L1 + L2 開始 (1 週)，到第三篇論文時加 L3 + L4 (1 個月)，PI 階段才大規模搞 L5 + L6。<strong>每往上一層，未來自己也越省力</strong>——這不是給審稿人看的、是給未來的你看的。</span>
+<span data-lang="en"><strong>Pragmatic ladder:</strong> don't try all six at once. Start with L1 + L2 (1 week). Add L3 + L4 by your third paper (1 month). Tackle L5 + L6 at PI scale. <strong>Each layer up saves future-you more time</strong> — this isn't for reviewers, it's for the version of you in 2029.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: Quarto vs others ===== -->
+<section class="section">
+<div class="section-label" data-zh="工具比較" data-en="TOOL">工具比較</div>
+<h2 data-zh="三、Quarto vs RMarkdown vs Jupyter vs Observable" data-en="III. Quarto vs RMarkdown vs Jupyter vs Observable">三、Quarto vs 其他</h2>
+<div data-lang="zh">
+<p><strong>Quarto</strong> (Posit, 2022 釋出，2024 中為 1.6) 是 Yihui Xie 在 RMarkdown 之後的<strong>跨語言下一代</strong>——一份 <code>.qmd</code> 檔可包含 R、Python、Julia、Observable JavaScript，渲染成 HTML / PDF / docx / revealjs / website / book。</p>
+</div>
+<div data-lang="en">
+<p><strong>Quarto</strong> (Posit, 2022; 1.6 by mid-2024) is Yihui Xie's <strong>cross-language successor</strong> to RMarkdown — a single <code>.qmd</code> file can contain R, Python, Julia, Observable JS, rendered to HTML / PDF / docx / revealjs / website / book.</p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="維度" data-en="Dim">維度</th>
+<th>Quarto</th>
+<th>RMarkdown</th>
+<th>Jupyter</th>
+<th>Observable</th>
+</tr></thead><tbody>
+<tr><td data-zh="多語言" data-en="Multi-lang">多語言</td><td>R + Py + Julia + JS</td><td data-zh="R 為主、Py 受限" data-en="R-first, Py limited">R 為主</td><td>Py / R / Julia (kernel)</td><td>JS only</td></tr>
+<tr><td data-zh="輸出格式" data-en="Outputs">輸出</td><td>HTML / PDF / docx / revealjs / website / book / blog</td><td>HTML / PDF / docx</td><td data-zh=".ipynb / HTML / 不易 PDF" data-en=".ipynb / HTML / awkward PDF">.ipynb 為主</td><td data-zh="互動 web only" data-en="Interactive web only">互動 web</td></tr>
+<tr><td data-zh="版本控制" data-en="VCS">版本控制</td><td data-zh="純文字易 diff" data-en="Plain text, easy diff">✅ 純文字</td><td>✅ 純文字</td><td data-zh="JSON 難 diff" data-en="JSON, hard to diff">⚠️ JSON</td><td data-zh="雲端為主" data-en="Cloud-first">雲端</td></tr>
+<tr><td data-zh="執行順序" data-en="Exec order">執行順序</td><td data-zh="由上到下，重現容易" data-en="Top-to-bottom, reproducible">✅ 上至下</td><td>✅ 上至下</td><td data-zh="任意順序 = 重現坑" data-en="Arbitrary, repro footgun">⚠️ 任意</td><td data-zh="reactive DAG" data-en="Reactive DAG">reactive</td></tr>
+<tr><td data-zh="期刊投稿" data-en="Journal sub">期刊投稿</td><td data-zh="Quarto 模板 + JOSS" data-en="Quarto templates + JOSS">Nature / JOSS 模板</td><td data-zh="少數" data-en="A few">少</td><td data-zh="需 papermill 補強" data-en="Needs papermill">papermill</td><td data-zh="互動補充材料" data-en="Interactive supplement">supplement</td></tr>
+<tr><td data-zh="VS Code 整合" data-en="VS Code">VS Code</td><td>✅ 官方插件</td><td>⚠️</td><td>✅ 原生</td><td>⚠️</td></tr>
+<tr><td data-zh="主要對象" data-en="Audience">主要對象</td><td data-zh="新計畫、跨語言團隊" data-en="New projects, multi-lang teams">新計畫、跨語言</td><td data-zh="既有 R 使用者" data-en="Existing R users">既有 R</td><td data-zh="ML / DS 互動探索" data-en="ML / DS interactive">ML 探索</td><td data-zh="互動視覺化網頁" data-en="Interactive web viz">網頁視覺</td></tr>
+</tbody></table>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>Jupyter 的「執行順序」陷阱：</strong>Pimentel et al. 2019 MSR 分析 1,159,761 個 GitHub 上的 Jupyter notebook，<strong>只有 24% 能順序執行成功</strong>。原因：使用者跳著跑 cell、用 <code>%pip install</code> 改變 kernel、隱性依賴 (cell 17 依賴只在 cell 4 定義的變數但 cell 4 已被覆蓋)。<strong>2026 建議：</strong>互動探索用 Jupyter / Quarto 都可，但<strong>論文補充材料、可重現分析</strong>用 Quarto 或 <code>papermill nbconvert</code> 強制由上而下執行。</span>
+<span data-lang="en"><strong>Jupyter's execution-order pitfall:</strong> Pimentel et al. 2019 MSR analyzed 1,159,761 Jupyter notebooks on GitHub — <strong>only 24% executed top-to-bottom without error</strong>. Causes: out-of-order cells, <code>%pip install</code> mutating the kernel, hidden deps (cell 17 needs a var only defined in cell 4, which was then overwritten). <strong>2026 advice:</strong> interactive EDA in Jupyter / Quarto is fine, but for <strong>paper supplements and reproducible analyses</strong> use Quarto, or papermill / nbconvert to force top-to-bottom execution.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Project structure ===== -->
+<section class="section">
+<div class="section-label" data-zh="結構" data-en="LAYOUT">結構</div>
+<h2 data-zh="四、標準專案結構：cookiecutter / kedro / usethis" data-en="IV. Standard Project Layout: cookiecutter / kedro / usethis">四、標準專案結構</h2>
+<div data-lang="zh">
+<p>Wilson et al. 2017 PLoS Comp Bio「Good enough practices in scientific computing」是被引用最多的「實務指南」。簡化版專案骨架：</p>
+</div>
+<div data-lang="en">
+<p>Wilson et al. 2017 PLoS Comp Bio "Good enough practices in scientific computing" is the most-cited practice guide. The skeleton:</p>
+</div>
+
+<div class="workflow">
+<div class="workflow-step" data-step="1"><h4>data/</h4>
+<p data-lang="zh"><code>raw/</code> 永遠唯讀 (chmod -w)，原始 FASTQ / BAM / CSV 放這。<code>processed/</code> 是腳本產生的中間檔，<strong>可被刪除重生</strong>。<code>external/</code> 是第三方資料 (Ensembl GTF, dbSNP)。</p>
+<p data-lang="en"><code>raw/</code> read-only (chmod -w) — FASTQ / BAM / CSV originals. <code>processed/</code> intermediates from scripts — <strong>safe to delete and regenerate</strong>. <code>external/</code> third-party data (Ensembl GTF, dbSNP).</p></div>
+
+<div class="workflow-step" data-step="2"><h4>src/ &amp; R/</h4>
+<p data-lang="zh">可呼叫的函式庫：<code>src/myproject/io.py</code>、<code>R/clean.R</code>。寫成可 <code>import</code>、可 unit test 的模組，不是巨型 script。</p>
+<p data-lang="en">Reusable library: <code>src/myproject/io.py</code>, <code>R/clean.R</code>. Write as importable, unit-testable modules — not a giant script.</p></div>
+
+<div class="workflow-step" data-step="3"><h4>notebooks/</h4>
+<p data-lang="zh">探索性 Quarto / Jupyter——日期 + 主題命名 (<code>2026-05-17_qc_eda.qmd</code>)。不要在 notebook 寫 production code。</p>
+<p data-lang="en">Exploratory Quarto / Jupyter — date + topic name (<code>2026-05-17_qc_eda.qmd</code>). No production code in notebooks.</p></div>
+
+<div class="workflow-step" data-step="4"><h4>results/ &amp; figures/</h4>
+<p data-lang="zh">最終 figure (PDF/PNG)、表格 (CSV/TSV)、Quarto 渲染後的 HTML。也是<strong>可重生</strong>的。Git 上不放，<code>.gitignore</code>。</p>
+<p data-lang="en">Final figures (PDF/PNG), tables (CSV/TSV), rendered HTML. Also <strong>regeneratable</strong>. Not in Git — add to <code>.gitignore</code>.</p></div>
+
+<div class="workflow-step" data-step="5"><h4>workflows/</h4>
+<p data-lang="zh">Snakemake <code>Snakefile</code> 或 Nextflow <code>main.nf</code>，定義 raw → processed → results 的 DAG。一個 <code>snakemake --cores 8</code> 跑完整條。</p>
+<p data-lang="en">Snakemake <code>Snakefile</code> or Nextflow <code>main.nf</code> — defines the raw → processed → results DAG. One <code>snakemake --cores 8</code> reruns everything.</p></div>
+
+<div class="workflow-step" data-step="6"><h4>README + LICENSE + lock files</h4>
+<p data-lang="zh">README 寫清楚目的 + 怎麼跑；LICENSE 一開始就選 (MIT 最寬鬆、Apache-2.0 含專利、GPL 強 copyleft)；<code>environment.yml</code> + <code>conda-lock.yml</code> / <code>renv.lock</code> / <code>uv.lock</code>。</p>
+<p data-lang="en">README: purpose + how to run. Choose LICENSE on day one (MIT most permissive, Apache-2.0 patent clause, GPL strong copyleft). <code>environment.yml</code> + <code>conda-lock.yml</code> / <code>renv.lock</code> / <code>uv.lock</code>.</p></div>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>cookiecutter 模板：</strong>用 <code>cookiecutter https://github.com/drivendata/cookiecutter-data-science</code> 一鍵生這個骨架。R 端的對應是 <code>usethis::create_package()</code> + <code>devtools</code>；ML pipeline 端是 <strong>kedro</strong> (QuantumBlack) 或 <strong>ZenML</strong>。挑一套、規範團隊每個專案同一骨架——這是 PI / Tech lead 應該強制的第一條紀律。</span>
+<span data-lang="en"><strong>cookiecutter templates:</strong> run <code>cookiecutter https://github.com/drivendata/cookiecutter-data-science</code> to scaffold this layout. R counterparts: <code>usethis::create_package()</code> + <code>devtools</code>. ML pipelines: <strong>kedro</strong> (QuantumBlack) or <strong>ZenML</strong>. Pick one, enforce it across the team — first discipline a PI / tech lead should mandate.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="五、四段範例：Quarto / cookiecutter / project-tree / GitHub Actions" data-en="V. Four Tabs: Quarto / cookiecutter / tree / GH Actions">五、四段範例</h2>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">quarto-doc.qmd</button>
+<button class="code-tab-btn" onclick="ct(this,1)">cookiecutter.txt</button>
+<button class="code-tab-btn" onclick="ct(this,2)">project-tree.txt</button>
+<button class="code-tab-btn" onclick="ct(this,3)">github-actions.yml</button>
+<button class="code-tab-btn" onclick="ct(this,4)">snakemake-targets</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">quarto-doc.qmd</span><pre><span class="comment">---
+title: "RNA-seq differential expression of BRCA subtypes"
+author:
+  - name: Charlene
+    orcid: 0000-0000-0000-0000
+    affiliations: My Lab
+date: 2026-05-17
+abstract: |
+  We re-analyze TCGA-BRCA RNA-seq data to identify subtype-specific
+  markers using DESeq2, with a reproducible Quarto + Snakemake pipeline.
+format:
+  html:
+    toc: true
+    code-fold: true
+    theme: cosmo
+    embed-resources: true   # single self-contained HTML
+  pdf:
+    documentclass: article
+    pdf-engine: xelatex
+  docx: default
+execute:
+  echo: true        # show code
+  cache: true       # cache slow chunks
+  warning: false
+bibliography: references.bib
+csl: nature.csl
+---</span>
+
+<span class="comment">## Introduction
+Breast cancer is heterogeneous (@parker2009pam50; @cancer2012comprehensive).
+We use DESeq2 [@love2014moderated] for differential expression.</span>
+
+```{r setup}
+<span class="kw">library</span>(tidyverse); <span class="kw">library</span>(DESeq2); <span class="kw">library</span>(here)
+dds &lt;- <span class="func">readRDS</span>(<span class="func">here</span>(<span class="str">"data/processed/dds.rds"</span>))
+```
+
+<span class="comment">## Methods
+Counts were obtained via STAR-Salmon (TCGA pipeline v2). Low-count genes
+(rowSum &lt; 10) were dropped. Subtype labels follow PAM50 [@parker2009pam50].
+
+## Results
+```{r de}
+#| label: fig-volcano
+#| fig-cap: "Volcano plot: Basal vs Luminal A. FDR threshold = 0.05."</span>
+res &lt;- <span class="func">results</span>(dds, contrast = <span class="func">c</span>(<span class="str">"subtype"</span>, <span class="str">"Basal"</span>, <span class="str">"LumA"</span>))
+<span class="func">EnhancedVolcano::EnhancedVolcano</span>(res, x = <span class="str">"log2FoldChange"</span>, y = <span class="str">"padj"</span>)
+```
+
+<span class="comment">### Cross-language: Python chunk for SHAP</span>
+```{python}
+<span class="kw">import</span> shap, pandas <span class="kw">as</span> pd
+shap_df = pd.<span class="func">read_parquet</span>(<span class="str">"data/processed/shap_values.parquet"</span>)
+shap_df.<span class="func">head</span>()
+```
+
+<span class="comment">## Reproducibility
+Lock files (`environment.yml`, `renv.lock`) are versioned alongside this
+document. To rebuild: `quarto render paper.qmd` after `snakemake -j 8`.
+Data + code archived at Zenodo, DOI 10.5281/zenodo.XXXXXXX.
+
+## References
+::: {#refs}
+:::</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">cookiecutter.txt</span><pre><span class="comment"># ─── cookiecutter-data-science prompt ───
+# pip install cookiecutter
+# cookiecutter https://github.com/drivendata/cookiecutter-data-science</span>
+
+project_name [project_name]: brca-subtype-rnaseq
+repo_name [brca-subtype-rnaseq]:
+author_name [Your name]: Charlene
+description [A short description]: Reproducible re-analysis of TCGA-BRCA RNA-seq
+open_source_license [1 - MIT]: 1
+s3_bucket [[OPTIONAL]]: s3://my-lab/brca-rnaseq
+aws_profile [default]: lab-default
+python_interpreter [python3]: python3.12
+
+<span class="comment"># Results: a folder tree like this:
+
+brca-subtype-rnaseq/
+├── README.md
+├── LICENSE                  # MIT (chosen above)
+├── pyproject.toml           # OR setup.py + requirements.txt
+├── environment.yml          # conda spec  (lock with `conda-lock`)
+├── renv.lock                # R deps (if using R)
+├── .gitignore               # ignores data/, *.bam, .env, etc.
+├── data/
+│   ├── raw/                 # chmod -w, immutable
+│   ├── processed/
+│   ├── external/
+│   └── README.md
+├── src/
+│   └── brca_subtype/
+│       ├── __init__.py
+│       ├── data.py
+│       ├── features.py
+│       └── models.py
+├── R/
+│   └── deseq2.R
+├── notebooks/
+│   └── 2026-05-17-eda.qmd
+├── workflows/
+│   ├── Snakefile
+│   └── config.yaml
+├── tests/
+│   └── test_features.py     # pytest
+├── docs/
+│   └── paper.qmd
+├── results/
+│   ├── figures/
+│   └── tables/
+└── .github/
+    └── workflows/
+        └── ci.yml           # GitHub Actions
+</span>
+
+<span class="comment"># Alternative scaffolds:
+#   R packages:        usethis::create_package("myproj")
+#   ML pipelines:      kedro new --starter pandas-iris
+#   Quarto book:       quarto create project book mybook
+#   Bioconductor pkg:  biocthis::use_bioc_pkg_templates()</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">project-tree.txt</span><pre><span class="comment"># Concrete example of a real bioinfo project, annotated</span>
+
+brca-subtype-rnaseq/
+├── README.md                  <span class="comment"># intro + how to run (5 min read)</span>
+├── LICENSE                    <span class="comment"># MIT</span>
+├── CITATION.cff               <span class="comment"># machine-readable citation</span>
+├── .gitignore                 <span class="comment"># ignores data/*.bam, results/*, .env, __pycache__</span>
+├── .pre-commit-config.yaml    <span class="comment"># auto-run black, ruff, nbstripout</span>
+│
+├── environment.yml            <span class="comment"># conda spec (loose)</span>
+├── conda-lock.yml             <span class="comment"># FULLY locked solve (commit this!)</span>
+├── renv.lock                  <span class="comment"># R env lock</span>
+├── pyproject.toml             <span class="comment"># Python package metadata</span>
+│
+├── Dockerfile                 <span class="comment"># OS + system libs (F3)</span>
+├── apptainer.def              <span class="comment"># HPC version</span>
+│
+├── data/                      <span class="comment"># NOT in Git (in .gitignore + DVC / git-lfs / S3)</span>
+│   ├── README.md              <span class="comment"># where each file came from, DOI, date, checksum</span>
+│   ├── raw/                   <span class="comment"># chmod 400 — IMMUTABLE</span>
+│   │   ├── tcga-brca.tsv
+│   │   ├── tcga-brca.tsv.sha256
+│   │   └── manifest.json      <span class="comment"># source URL + retrieval date</span>
+│   ├── external/
+│   │   └── gencode_v45.gtf.gz
+│   └── processed/             <span class="comment"># regeneratable from raw</span>
+│       ├── counts_filt.parquet
+│       └── dds.rds
+│
+├── src/brca_subtype/          <span class="comment"># importable Python lib</span>
+│   ├── __init__.py
+│   ├── io.py                  <span class="comment"># read/write</span>
+│   ├── qc.py                  <span class="comment"># QC functions</span>
+│   ├── features.py
+│   └── models.py
+│
+├── R/                         <span class="comment"># R scripts &amp; functions</span>
+│   ├── deseq2.R
+│   └── plot_volcano.R
+│
+├── workflows/Snakefile        <span class="comment"># raw → counts → DESeq2 → figures DAG</span>
+├── workflows/config.yaml      <span class="comment"># parameters (FDR, fold change cutoff)</span>
+│
+├── notebooks/                 <span class="comment"># dated, exploratory</span>
+│   ├── 2026-04-02-counts-qc.qmd
+│   └── 2026-05-17-deseq2-results.qmd
+│
+├── tests/                     <span class="comment"># pytest (Py) + testthat (R)</span>
+│   ├── test_qc.py
+│   └── test_features.py
+│
+├── results/                   <span class="comment"># Git-ignored — regenerated by Snakemake</span>
+│   ├── figures/
+│   └── tables/
+│
+├── docs/                      <span class="comment"># Quarto website / paper</span>
+│   ├── _quarto.yml
+│   ├── index.qmd
+│   └── paper.qmd
+│
+└── .github/workflows/         <span class="comment"># CI: lint, test, build container</span>
+    ├── ci.yml
+    └── docker-publish.yml</pre></div>
+
+<div class="code-tab-content"><span class="filename">github-actions.yml</span><pre><span class="comment"># .github/workflows/ci.yml — runs on every push + PR</span>
+<span class="kw">name</span>: CI
+
+<span class="kw">on</span>:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: <span class="str">"0 5 * * 1"</span>      <span class="comment"># weekly Monday 05:00 — catch dep rot</span>
+
+<span class="kw">jobs</span>:
+
+  python-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [<span class="str">"3.11"</span>, <span class="str">"3.12"</span>]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          pip install -e .[dev]
+      - name: Lint
+        run: |
+          ruff check .
+          black --check .
+      - name: Test
+        run: pytest -v --cov=src --cov-report=xml
+      - uses: codecov/codecov-action@v4
+
+  r-test:
+    runs-on: ubuntu-latest
+    container: rocker/r-ver:4.4.0     <span class="comment"># pinned R version</span>
+    steps:
+      - uses: actions/checkout@v4
+      - run: R -e <span class="str">"renv::restore()"</span>
+      - run: R -e <span class="str">"testthat::test_dir('tests/testthat')"</span>
+
+  build-container:
+    runs-on: ubuntu-latest
+    needs: [python-test, r-test]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+
+  render-quarto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: quarto-dev/quarto-actions/setup@v2
+      - uses: quarto-dev/quarto-actions/publish@v2
+        with:
+          target: gh-pages           <span class="comment"># auto-publish docs to GitHub Pages</span>
+
+<span class="comment"># What this gives you:
+#   - Every commit linted + tested on Py 3.11 &amp; 3.12 + R 4.4
+#   - Docker image auto-built and pushed to ghcr.io
+#   - Quarto site auto-rendered &amp; published
+#   - Weekly schedule = early warning if a dep update breaks you</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">snakemake-targets</span><pre><span class="comment"># ─── Snakemake (Python) and targets (R) compared ───
+# Both: define rules / targets with dependencies, only re-run what changed.
+
+# === Snakefile ===</span>
+<span class="kw">configfile</span>: <span class="str">"config.yaml"</span>
+SAMPLES = config[<span class="str">"samples"</span>]
+
+<span class="kw">rule</span> all:
+    input:
+        <span class="str">"results/figures/volcano.pdf"</span>,
+        <span class="str">"results/tables/de_results.tsv"</span>
+
+<span class="kw">rule</span> qc:
+    input:  <span class="str">"data/raw/{sample}.fastq.gz"</span>
+    output: <span class="str">"data/processed/qc/{sample}_qc.html"</span>
+    container: <span class="str">"docker://quay.io/biocontainers/fastqc:0.12.1--hdfd78af_0"</span>
+    shell:  <span class="str">"fastqc {input} -o data/processed/qc/"</span>
+
+<span class="kw">rule</span> count:
+    input:  <span class="func">expand</span>(<span class="str">"data/raw/{sample}.fastq.gz"</span>, sample=SAMPLES)
+    output: <span class="str">"data/processed/counts.parquet"</span>
+    threads: 16
+    container: <span class="str">"docker://quay.io/biocontainers/salmon:1.10.3--h6dccd9a_2"</span>
+    shell:  <span class="str">"salmon quant ... -o {output}"</span>
+
+<span class="kw">rule</span> deseq2:
+    input:  <span class="str">"data/processed/counts.parquet"</span>
+    output: <span class="str">"data/processed/dds.rds"</span>, <span class="str">"results/tables/de_results.tsv"</span>
+    container: <span class="str">"docker://bioconductor/bioconductor_docker:RELEASE_3_19"</span>
+    script: <span class="str">"R/deseq2.R"</span>
+
+<span class="kw">rule</span> volcano:
+    input:  <span class="str">"results/tables/de_results.tsv"</span>
+    output: <span class="str">"results/figures/volcano.pdf"</span>
+    script: <span class="str">"R/plot_volcano.R"</span>
+
+<span class="comment"># Run: snakemake -j 8 --use-singularity
+# Change one input → only downstream rules re-run.
+
+# === _targets.R (the R equivalent — Will Landau, rOpenSci) ===</span>
+<span class="func">library</span>(targets); <span class="func">library</span>(tarchetypes)
+tar_option_set(packages = <span class="func">c</span>(<span class="str">"tidyverse"</span>, <span class="str">"DESeq2"</span>))
+
+<span class="func">list</span>(
+  tar_file(raw_counts, <span class="str">"data/raw/counts.tsv"</span>),
+  tar_target(counts,   read_counts(raw_counts)),
+  tar_target(dds,      <span class="func">DESeq</span>(<span class="func">DESeqDataSetFromMatrix</span>(counts, coldata, ~subtype))),
+  tar_target(res,      <span class="func">results</span>(dds, contrast = <span class="func">c</span>(<span class="str">"subtype"</span>, <span class="str">"Basal"</span>, <span class="str">"LumA"</span>))),
+  tar_target(volcano,  <span class="func">plot_volcano</span>(res)),
+  tar_quarto(paper,    path = <span class="str">"docs/paper.qmd"</span>)
+)
+
+<span class="comment"># Run: targets::tar_make()
+# Visualize DAG: targets::tar_visnetwork()
+# Both engines deliver: "from raw FASTQ to paper PDF" in ONE command.</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 6: Archive ===== -->
+<section class="section">
+<div class="section-label" data-zh="歸檔" data-en="ARCHIVE">歸檔</div>
+<h2 data-zh="六、最終一哩：Zenodo、Code Ocean、Persistent IDs" data-en="VI. Last Mile: Zenodo, Code Ocean, Persistent IDs">六、最終一哩：歸檔與 DOI</h2>
+<div data-lang="zh">
+<p>論文上傳前的清單：</p>
+<ol>
+<li><strong>Git tag + GitHub Release：</strong><code>git tag v1.0.0; git push --tags</code>。release 觸發 Zenodo (連結後一鍵) 自動產 DOI。</li>
+<li><strong>Zenodo DOI：</strong>整個 repo + 資料的可引用版本。每次新 release 一個新 DOI、加一個「concept DOI」永久指向最新。</li>
+<li><strong>ORCID：</strong>每位作者的 16 位數字 ID (orcid.org)，用於串接 publication、grant、peer review 紀錄。期刊投稿都需要。</li>
+<li><strong>RRID (Research Resource Identifier)：</strong>抗體、細胞株、實驗動物、軟體的 ID (scicrunch.org)，例如 <code>RRID:SCR_002630</code> 是 R。Cell Press / Science 已強制要求。</li>
+<li><strong>Compute Capsule：</strong>商用的 <strong>Code Ocean</strong>、非商用的 <strong>Whole Tale</strong>、雲端 Reproducibility Service——把容器 + 資料打包成「點一下就跑」的單元。Nature 系列接受作為補充材料。</li>
+<li><strong>Data Availability Statement：</strong>方法章節末段直接寫「Code at github.com/lab/X (DOI: 10.5281/zenodo.Y), data at GEO accession GSE...; container at ghcr.io/lab/X@sha256:...」。</li>
+</ol>
+
+<h3>CRAN / Bioconductor / PyPI 發佈</h3>
+<ul>
+<li><strong>PyPI：</strong><code>uv publish</code> 或 <code>twine upload dist/*</code>。寫好 <code>pyproject.toml</code>、test suite、CHANGELOG。</li>
+<li><strong>CRAN (R)：</strong>用 <code>devtools::check()</code> 跑得乾淨 (0 errors / 0 warnings / 0 notes)。提交後人工審 1-2 週。</li>
+<li><strong>Bioconductor：</strong>更嚴。Quarterly release (4 月 / 10 月) 對齊；devel branch 必須先過 build farm；package 須通過 <code>BiocCheck</code>。約 2-3 個月。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>Submission checklist:</p>
+<ol>
+<li><strong>Git tag + GitHub Release:</strong> <code>git tag v1.0.0; git push --tags</code>. Releases trigger Zenodo (after one-time linking) to auto-mint a DOI.</li>
+<li><strong>Zenodo DOI:</strong> citable version of repo + data. Every new release gets a new DOI plus a "concept DOI" that always points to the latest.</li>
+<li><strong>ORCID:</strong> each author's 16-digit ID (orcid.org), threading publications, grants, peer reviews together. Required by virtually every journal.</li>
+<li><strong>RRID (Research Resource Identifier):</strong> IDs for antibodies, cell lines, animals, software (scicrunch.org), e.g. <code>RRID:SCR_002630</code> for R. Cell Press / Science mandate them.</li>
+<li><strong>Compute capsules:</strong> commercial <strong>Code Ocean</strong>, non-profit <strong>Whole Tale</strong>, cloud Reproducibility Services — package container + data into one-click runnables. Nature accepts as supplements.</li>
+<li><strong>Data Availability Statement:</strong> end of Methods — "Code at github.com/lab/X (DOI: 10.5281/zenodo.Y), data at GEO GSE...; container at ghcr.io/lab/X@sha256:...".</li>
+</ol>
+
+<h3>CRAN / Bioconductor / PyPI submission</h3>
+<ul>
+<li><strong>PyPI:</strong> <code>uv publish</code> or <code>twine upload dist/*</code>. Need <code>pyproject.toml</code>, test suite, CHANGELOG.</li>
+<li><strong>CRAN (R):</strong> <code>devtools::check()</code> must be clean (0 errors / 0 warnings / 0 notes). Human review 1-2 weeks.</li>
+<li><strong>Bioconductor:</strong> stricter. Aligned to quarterly releases (April / October); devel branch must pass the build farm; <code>BiocCheck</code> required. ~2-3 months end-to-end.</li>
+</ul>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>恭喜你讀完 24 章！</strong>從 A1 的「為什麼要寫程式」、到 F4 的「FAIR 論文發表」——你已經具備 2026 年合格生物資訊新人的<strong>全部最低標準</strong>。下一步：拿一筆真實資料、做一個 GitHub repo、把這 24 章的技能在裡面實踐一次。三年後當你成為 PI / Senior，這套基本功會讓你的團隊比同行快 5-10 倍。</span>
+<span data-lang="en"><strong>Congratulations on finishing 24 chapters!</strong> From A1's "why code" to F4's "FAIR publication" — you now meet every 2026 minimum bar for a competent bioinformatics newcomer. Next step: take a real dataset, spin up a GitHub repo, exercise these 24 chapters' skills on it. Three years from now, when you become a PI / senior, this foundation will make your team 5-10× faster than peers.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: Wilkinson 2016 FAIR 的四個字母分別代表什麼？" data-en="Q1: What do the four letters of Wilkinson 2016 FAIR stand for?">Q1: FAIR 是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) Fast / Accurate / Independent / Reliable" data-en="(A) Fast / Accurate / Independent / Reliable">(A) Fast / Accurate / Independent / Reliable</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) Findable / Accessible / Interoperable / Reusable" data-en="(B) Findable / Accessible / Interoperable / Reusable">(B) Findable / Accessible / Interoperable / Reusable</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) Free / Anonymous / International / Reproducible" data-en="(C) Free / Anonymous / International / Reproducible">(C) Free / Anonymous / International / Reproducible</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) FAIR 其實是縮寫了一個拉丁文" data-en="(D) FAIR is actually a Latin acronym">(D) 拉丁文縮寫</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) Wilkinson et al. 2016 Scientific Data (DOI 10.1038/sdata.2016.18) 提出 <strong>Findable / Accessible / Interoperable / Reusable</strong>——資料管理的 4 大原則。<strong>F</strong> = 有唯一持久 ID (DOI) + rich metadata 能被搜尋；<strong>A</strong> = 用標準協議能取得 (HTTPS, FTP)，需要 auth 也說清楚；<strong>I</strong> = 用社群標準格式 (Parquet, JSON-LD, Zarr, VCF) + 受控詞彙 (Gene Ontology, SNOMED CT)；<strong>R</strong> = 授權清楚 (MIT, CC-BY) + provenance + 符合社群 metadata 標準。EU Horizon、NIH DMS Policy (2023)、Wellcome 都把 FAIR 寫進資助條款。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B) Wilkinson et al. 2016 Scientific Data (DOI 10.1038/sdata.2016.18) introduced <strong>Findable / Accessible / Interoperable / Reusable</strong> — the four data-management principles. <strong>F</strong> = unique persistent ID (DOI) + rich metadata, indexable; <strong>A</strong> = retrievable via standard protocols (HTTPS, FTP), with auth specified; <strong>I</strong> = community-standard formats (Parquet, JSON-LD, Zarr, VCF) + controlled vocabularies (Gene Ontology, SNOMED CT); <strong>R</strong> = clear license (MIT, CC-BY) + provenance + community metadata standards. EU Horizon, NIH DMS Policy (2023), and Wellcome all bake FAIR into their grant terms.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 你想做一篇可重現的論文補充材料，code + 三種語言 (R + Python + JS) 互動圖混用。最合適的工具？" data-en="Q2: You want a reproducible paper supplement: code + three languages (R + Python + JS) + interactive figures. Best tool?">Q2: 跨語言可重現論文補充？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 純 LaTeX + 手貼 figure 圖檔" data-en="(A) Pure LaTeX + manually pasted figures">(A) 純 LaTeX</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) RMarkdown (只支援 R 為主)" data-en="(B) RMarkdown (R-first)">(B) RMarkdown</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) Quarto——一份 .qmd 同時跑 R + Python + Observable JS，輸出 HTML/PDF/docx" data-en="(C) Quarto — one .qmd runs R + Python + Observable JS, renders HTML/PDF/docx">(C) Quarto</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) Word + 螢幕截圖" data-en="(D) Word + screenshots">(D) Word 截圖</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(C) <strong>Quarto</strong> (Posit, 2022 釋出，2024 中為 1.6) 是 Yihui Xie 在 RMarkdown 之後設計的「<strong>跨語言下一代</strong>」。一份 .qmd 檔可同時有 R、Python、Julia、Observable JS chunk，輸出 HTML / PDF / docx / revealjs / website / book / blog。版本控制友善 (純文字)、執行由上至下避開 Jupyter 的 out-of-order 陷阱、官方提供 Nature / JOSS / ACM 模板。(A) LaTeX 不能跑 code；(B) RMarkdown 也行但 Python 整合較弱、且 Posit 官方建議新計畫直接用 Quarto；(D) Word 截圖根本不算可重現。</span>
+<span data-lang="en"><strong>Explanation:</strong> (C) <strong>Quarto</strong> (Posit, 2022; 1.6 mid-2024) is Yihui Xie's <strong>cross-language successor</strong> to RMarkdown. A single .qmd can hold R, Python, Julia, Observable JS chunks and render to HTML / PDF / docx / revealjs / website / book / blog. Version-control friendly (plain text), top-to-bottom execution dodges Jupyter's out-of-order trap, and Posit ships Nature / JOSS / ACM templates. (A) LaTeX can't execute code; (B) RMarkdown works but Python integration is weaker and Posit officially recommends Quarto for new projects; (D) Word screenshots aren't reproducible at all.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 你要交論文，方法章節寫「analysis done in Excel」。2026 年 Nature 審稿人會？" data-en="Q3: Methods section says 'analysis done in Excel'. A 2026 Nature reviewer will?">Q3: 方法章節寫「Excel 分析」？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 接受——Excel 是普及工具" data-en="(A) Accept — Excel is universal">(A) 接受</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 退回——Nature/Science/Cell 自 2024 起逐步要求可執行 code + 環境 lock + 容器 + DOI" data-en="(B) Reject — Nature/Science/Cell since 2024 require runnable code + env lock + container + DOI">(B) 退回</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 要求補一份 PDF 截圖" data-en="(C) Ask for a PDF screenshot">(C) 要 PDF 截圖</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 看心情" data-en="(D) Depends on mood">(D) 看心情</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) 自 2023 NIH DMS Policy 與 2024 Nature reproducibility checklist 起，主流期刊已逐步要求：<strong>(i) 可執行的 code repository (Git + Zenodo DOI)、(ii) 環境 lock 檔、(iii) 容器化或 conda env、(iv) Data Availability Statement 包含 accession 與 DOI</strong>。EU AI Act 2024 對醫療 AI 強制要求 traceability + 可解釋性。「Excel 分析」既無 lock、無 version control、無 type 安全 (還記得 SEPT2 / MARCH1 自動變日期的悲劇嗎)，2026 年起會 desk-reject。<strong>本系列就是教你如何達到這個 bar。</strong></span>
+<span data-lang="en"><strong>Explanation:</strong> (B) Since the 2023 NIH DMS Policy and 2024 Nature reproducibility checklists, mainstream journals require: <strong>(i) executable code repo (Git + Zenodo DOI), (ii) env lock file, (iii) containerization or conda env, (iv) Data Availability Statement with accession + DOI</strong>. The EU AI Act 2024 mandates traceability + explainability for medical AI. "Done in Excel" lacks lock, version control, and type safety (remember the SEPT2 / MARCH1 auto-date disaster?). From 2026, desk-rejects await. <strong>This series is precisely about clearing that bar.</strong></span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="containers-cloud.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="F3 容器與雲端" data-en="F3 Containers & Cloud">F3 容器與雲端</span></a>
+<a href="index.html"><span class="nav-dir"><span data-zh="回到目錄" data-en="Back to Hub">回到目錄 / Back to Hub</span></span><span class="nav-title" data-zh="目錄" data-en="Hub">目錄</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script>
+</body></html>

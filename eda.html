@@ -1,0 +1,514 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>D4: 探索性資料分析 (EDA) · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK D · CHAPTER 16 / 24</div>
+<h1 data-zh="探索性資料分析 (EDA)：先看資料，再做假設" data-en="Exploratory Data Analysis (EDA): Look Before You Hypothesize">探索性資料分析 (EDA)：先看資料，再做假設</h1>
+<p class="subtitle" data-lang="zh">Tukey 1977 創立 EDA：在跑統計檢定前先「看」資料。本章帶你從 shape → 單變量 → 雙變量 → 多變量，用 ydata-profiling 與 DataExplorer 自動化探索，並避開 HARKing 陷阱。</p>
+<p class="subtitle" data-lang="en">Tukey 1977 created EDA: <em>look</em> at data before testing. This chapter walks shape → univariate → bivariate → multivariate, automates with ydata-profiling and DataExplorer, and dodges the HARKing trap.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Tukey EDA ===== -->
+<section class="section">
+<div class="section-label" data-zh="緣起" data-en="ORIGIN">緣起</div>
+<h2 data-zh="一、Tukey 1977：EDA 不是檢定的對立面，是必要前奏" data-en="I. Tukey 1977: EDA Isn't the Opposite of Testing — It's the Necessary Prelude">一、Tukey 1977：EDA 是必要前奏</h2>
+<div data-lang="zh">
+<p>1977 年 John Tukey (Princeton, 1915-2000，「bit」一詞的命名者) 出版《Exploratory Data Analysis》(EDA)，徹底改變統計圈的工作流程。在他之前，統計訓練重心是「假設檢定 → p-value」；他主張<strong>先看資料、找出形狀、發現異常、再形成假設</strong>。</p>
+
+<p>Tukey 提出的工具今日仍在用：</p>
+<ul>
+<li><strong>Box plot (盒鬚圖)：</strong>中位數、四分位距、離群點，一張圖搞定。</li>
+<li><strong>Stem-and-leaf plot：</strong>當年沒有電腦時用 ASCII 看分布——今天直接用 histogram。</li>
+<li><strong>Resistant statistics：</strong>中位數、MAD——對離群點不敏感，比 mean / SD 在真實資料更可靠。</li>
+<li><strong>「先看，再算」哲學：</strong>2026 年仍是黃金規則。</li>
+</ul>
+
+<h3>EDA 的標準工作流</h3>
+<ol>
+<li><strong>結構檢視：</strong>多少列、多少欄、dtype、缺失比例。先別動資料。</li>
+<li><strong>單變量 (univariate)：</strong>每個變數的分布——histogram、box plot、summary stats。</li>
+<li><strong>雙變量 (bivariate)：</strong>變數兩兩之間——scatter plot、correlation、cross-tab。</li>
+<li><strong>多變量 (multivariate)：</strong>同時看 3+ 變數——pair plot、heatmap、PCA、UMAP。</li>
+<li><strong>形成假設：</strong>EDA 看到的 pattern → 新的問題 → 進入確認性 (confirmatory) 統計。</li>
+</ol>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>HARKing 警告：</strong>「Hypothesizing After the Results are Known」(Kerr 1998) —— EDA 看到顯著的 pattern 後，<strong>不要把它寫成「我們事先預測這個結果」</strong>，否則是學術造假。EDA 提出的假設要在<strong>另一份獨立資料</strong>上做 confirmatory test，或預先註冊 (pre-registration) 之後再做。</span>
+<span data-lang="en"><strong>HARKing warning:</strong> "Hypothesizing After the Results are Known" (Kerr, 1998). After EDA spots a significant pattern, <strong>don't claim "we predicted this in advance"</strong> — that's academic fraud. EDA-generated hypotheses must be confirmed on <strong>an independent dataset</strong> or pre-registered before testing.</span>
+</div></div>
+</div>
+
+<div data-lang="en">
+<p>In 1977 John Tukey (Princeton, 1915–2000, who coined the word "bit") published <em>Exploratory Data Analysis</em> and rewrote the statistician's workflow. Pre-Tukey, training centered on "hypothesis test → p-value". Tukey insisted: <strong>look at the data first, find shape, spot anomalies, then form hypotheses</strong>.</p>
+
+<p>His tools are still in daily use:</p>
+<ul>
+<li><strong>Box plot:</strong> median, IQR, outliers — all in one chart.</li>
+<li><strong>Stem-and-leaf plot:</strong> ASCII histograms from a pre-computer era; today, just use a histogram.</li>
+<li><strong>Resistant statistics:</strong> median, MAD — robust to outliers; far more reliable than mean / SD on real data.</li>
+<li><strong>"Look first, compute second" philosophy:</strong> still the golden rule in 2026.</li>
+</ul>
+
+<h3>The standard EDA workflow</h3>
+<ol>
+<li><strong>Structure:</strong> rows, columns, dtypes, missing rates. Don't touch data yet.</li>
+<li><strong>Univariate:</strong> distribution of each variable — histogram, box plot, summary stats.</li>
+<li><strong>Bivariate:</strong> pairs of variables — scatter, correlation, cross-tab.</li>
+<li><strong>Multivariate:</strong> 3+ variables together — pair plots, heatmaps, PCA, UMAP.</li>
+<li><strong>Form hypotheses:</strong> EDA patterns → new questions → confirmatory analysis.</li>
+</ol>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>HARKing warning:</strong>「Hypothesizing After the Results are Known」(Kerr 1998) — EDA 發現顯著 pattern 後，don't repackage it as "we predicted this from the start." That's academic misconduct. Test EDA-generated hypotheses on an independent dataset, or pre-register before testing.</span>
+<span data-lang="en"><strong>HARKing warning:</strong> "Hypothesizing After the Results are Known" (Kerr 1998). After EDA spots a significant pattern, don't repackage it as "we predicted this from the start" — that's academic misconduct. Test EDA-generated hypotheses on an independent dataset or pre-register before testing.</span>
+</div></div>
+</div>
+</section>
+
+<!-- ===== Section 2: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="選圖" data-en="WHICH PLOT">選圖</div>
+<h2 data-zh="二、什麼問題用什麼圖？" data-en="II. Which Plot for Which Question?">二、什麼問題用什麼圖？</h2>
+<div data-lang="zh">
+<p>EDA 90% 是「選對的圖」。下面這棵樹是現場的快速指南：</p>
+</div>
+<div data-lang="en">
+<p>90% of EDA is "pick the right plot." This tree is the field cheat-sheet:</p>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="該畫哪種圖？" data-en="Which plot?">該畫哪種圖？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">看 <strong>單一連續變數的分布</strong>？</span><span data-lang="en">Distribution of <strong>one continuous variable</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Histogram + density</strong> (看形狀)、<strong>box plot</strong> (看 IQR + 離群)、<strong>ECDF</strong> (累積分布)。Skewed 資料記得用對數軸。</span><span data-lang="en"><strong>Histogram + density</strong> (shape), <strong>box plot</strong> (IQR + outliers), <strong>ECDF</strong> (cumulative). Use log-scale for skewed data.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">看 <strong>一個類別 vs 一個連續</strong>？</span><span data-lang="en"><strong>One categorical vs one continuous</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Box / violin plot</strong> 並排；類別 &lt; 6 才適合 violin (像小提琴顯示密度)，&gt; 6 用 strip / jitter。</span><span data-lang="en">Side-by-side <strong>box / violin</strong>; violin good for &lt; 6 categories (shows density); &gt; 6 use strip / jitter.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">看 <strong>兩個連續變數的關係</strong>？</span><span data-lang="en">Relationship between <strong>two continuous variables</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Scatter + smooth line</strong> (LOESS / GAM)；點 &gt; 5,000 用 <strong>2D hexbin / 2D density</strong> 避免 over-plotting。</span><span data-lang="en"><strong>Scatter + smooth</strong> (LOESS / GAM); for &gt; 5,000 points use <strong>2D hexbin / density</strong> to avoid overplotting.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">看 <strong>3+ 個變數的全景</strong>？</span><span data-lang="en"><strong>3+ variables at once</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Pair plot</strong> (GGally::ggpairs, seaborn.pairplot)；或先做 <strong>PCA / UMAP</strong> 降維。</span><span data-lang="en"><strong>Pair plot</strong> (GGally::ggpairs, seaborn.pairplot); or reduce with <strong>PCA / UMAP</strong> first.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">看 <strong>缺失值結構</strong>？</span><span data-lang="en">Look at the <strong>missingness pattern</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">R 的 <strong>naniar::vis_miss / gg_miss_upset</strong>；Python 的 <strong>missingno.matrix / heatmap</strong>。</span><span data-lang="en">R: <strong>naniar::vis_miss / gg_miss_upset</strong>; Python: <strong>missingno.matrix / heatmap</strong>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q6" data-en="Q6">Q6</span><span data-lang="zh">看 <strong>多變數相關性</strong>？</span><span data-lang="en">Pairwise <strong>correlations</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Correlation heatmap</strong>，配 hierarchical clustering 重排順序。注意：Pearson 假設線性 + 常態；非線性用 Spearman。</span><span data-lang="en"><strong>Correlation heatmap</strong> with hierarchical clustering for ordering. Note: Pearson assumes linearity + normality; use Spearman for monotone-only relations.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q7" data-en="Q7">Q7</span><span data-lang="zh">RNA-seq DE 結果？</span><span data-lang="en">RNA-seq DE results?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>MA plot</strong> (mean vs log fold change)、<strong>volcano plot</strong> (log2FC vs −log10 p)。</span><span data-lang="en"><strong>MA plot</strong> (mean vs log FC) and <strong>volcano plot</strong> (log2FC vs −log10 p).</span></div>
+</div>
+</section>
+
+<!-- ===== Section 3: Interactive histogram ===== -->
+<section class="section">
+<div class="section-label" data-zh="互動範例" data-en="INTERACTIVE">互動範例</div>
+<h2 data-zh="三、Histogram 互動：bin width 的影響" data-en="III. Interactive Histogram: How Bin Width Reshapes the Story">三、Histogram 互動：bin width 決定故事</h2>
+<div data-lang="zh">
+<p>同一筆資料，bin 太細 → 看起來像噪音；bin 太粗 → 結構不見了。下面是 1,000 個模擬基因表現量 (log-normal 分布) 的直方圖，拖動 slider 改變 bin 數，感覺 bin width 的取捨。</p>
+<p>學理上常用兩條經驗法則：<strong>Sturges</strong>: <code>k = ⌈log₂(n) + 1⌉</code>；<strong>Freedman–Diaconis</strong>: <code>bin = 2·IQR / n^(1/3)</code>。Tukey 與 Scott 都提過類似公式。ggplot2 / seaborn 預設用 FD。</p>
+</div>
+<div data-lang="en">
+<p>Same data, too-fine bins → noise; too-coarse → structure vanishes. Below: 1,000 simulated gene expression values (log-normal). Drag the slider to change bin count and feel the tradeoff.</p>
+<p>Two classic rules of thumb: <strong>Sturges</strong>: <code>k = ⌈log₂(n) + 1⌉</code>; <strong>Freedman–Diaconis</strong>: <code>bin = 2·IQR / n^(1/3)</code>. ggplot2 / seaborn default to FD.</p>
+</div>
+
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:24px;margin:24px 0">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+<label for="binSlider" style="font-weight:600;color:#0e7490"><span data-lang="zh">Bin 數：</span><span data-lang="en">Bins:</span></label>
+<input type="range" id="binSlider" min="5" max="80" value="30" style="flex:1;accent-color:#f97316">
+<span id="binVal" style="font-family:var(--font-mono);min-width:32px;text-align:right;color:#f97316;font-weight:700">30</span>
+</div>
+<div style="height:300px;position:relative"><canvas id="histCanvas"></canvas></div>
+<p style="font-size:.85rem;color:#64748b;margin-top:8px;margin-bottom:0">
+<span data-lang="zh">資料：1,000 筆 log-normal(μ=2, σ=0.6)。建議在 25-40 之間看出 log-normal 形狀；&lt; 10 看不出 skew，&gt; 60 開始有噪音。</span>
+<span data-lang="en">Data: 1,000 draws from log-normal(μ=2, σ=0.6). 25-40 bins reveal the log-normal shape; &lt; 10 hides skew, &gt; 60 looks noisy.</span>
+</p>
+</div>
+
+<script>
+(function() {
+  // Box-Muller for normal; then exp for log-normal
+  const N = 1000, mu = 2, sigma = 0.6;
+  const data = [];
+  for (let i = 0; i < N; i++) {
+    const u1 = Math.random(), u2 = Math.random();
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    data.push(Math.exp(mu + sigma * z));
+  }
+  const minV = Math.min(...data), maxV = Math.max(...data);
+  function hist(bins) {
+    const edges = [], counts = new Array(bins).fill(0);
+    const w = (maxV - minV) / bins;
+    for (let i = 0; i <= bins; i++) edges.push(minV + i * w);
+    data.forEach(v => {
+      let idx = Math.floor((v - minV) / w);
+      if (idx >= bins) idx = bins - 1;
+      counts[idx]++;
+    });
+    const labels = edges.slice(0, -1).map(e => e.toFixed(1));
+    return { labels, counts };
+  }
+  const ctx = document.getElementById('histCanvas').getContext('2d');
+  const initial = hist(30);
+  const chart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: initial.labels, datasets: [{
+      data: initial.counts,
+      backgroundColor: 'rgba(14,116,144,0.7)',
+      borderColor: '#0e7490',
+      borderWidth: 1,
+      barPercentage: 1.0, categoryPercentage: 1.0
+    }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 200 },
+      plugins: { legend: { display: false }, tooltip: { enabled: true } },
+      scales: {
+        x: { title: { display: true, text: 'expression (TPM)' }, ticks: { maxTicksLimit: 12 } },
+        y: { title: { display: true, text: 'count' }, beginAtZero: true }
+      }
+    }
+  });
+  const slider = document.getElementById('binSlider');
+  const val = document.getElementById('binVal');
+  slider.addEventListener('input', () => {
+    val.textContent = slider.value;
+    const h = hist(parseInt(slider.value, 10));
+    chart.data.labels = h.labels;
+    chart.data.datasets[0].data = h.counts;
+    chart.update('none');
+  });
+})();
+</script>
+</section>
+
+<!-- ===== Section 4: Tools comp-table ===== -->
+<section class="section">
+<div class="section-label" data-zh="工具比較" data-en="TOOLS">工具比較</div>
+<h2 data-zh="四、五個自動化 EDA 工具" data-en="IV. Five Automated EDA Tools">四、五個自動化 EDA 工具</h2>
+<div data-lang="zh">
+<p>「先看資料」可以更快——下面五個套件能一行產出整份 HTML 報告：</p>
+</div>
+<div data-lang="en">
+<p>"Look first" can be faster — these five packages generate a full HTML report in one line:</p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="工具" data-en="Tool">工具</th>
+<th data-zh="語言" data-en="Lang">語言</th>
+<th data-zh="輸出" data-en="Output">輸出</th>
+<th data-zh="特色" data-en="Highlight">特色</th>
+</tr></thead><tbody>
+<tr><td><strong>ydata-profiling</strong></td><td>Python</td><td data-zh="HTML 報告" data-en="HTML report">HTML</td><td data-zh="原名 pandas-profiling，2023 改名。一行生 30-頁互動報告，含相關性、missing、warning。資料大時要 minimal=True。" data-en="Formerly pandas-profiling, renamed 2023. One line → 30-page interactive report with correlations, missingness, warnings. Use minimal=True for big data.">改名自 pandas-profiling，互動 HTML</td></tr>
+<tr><td><strong>DataExplorer</strong></td><td>R</td><td data-zh="HTML 報告" data-en="HTML report">HTML</td><td data-zh="Boxuan Cui 開發，create_report(df) 一行完事。CRAN 上的對手是 SmartEDA。" data-en="Boxuan Cui's package; create_report(df) is the one-liner. SmartEDA is the CRAN alternative.">create_report(df) 一行報告</td></tr>
+<tr><td><strong>skimr</strong></td><td>R</td><td data-zh="console 摘要" data-en="Console summary">console</td><td data-zh="輕量：skim(df) 印出摘要 + ASCII histogram。CRAN，無依賴爆炸。" data-en="Lightweight: skim(df) prints a summary + ASCII histograms. CRAN, minimal dependencies.">輕量、console-friendly</td></tr>
+<tr><td><strong>naniar</strong></td><td>R</td><td data-zh="專注缺失值視覺化" data-en="Missingness viz">缺失視覺</td><td data-zh="vis_miss / gg_miss_upset 一目了然 missing 模式。Nicholas Tierney。" data-en="vis_miss / gg_miss_upset reveal missingness instantly. Nicholas Tierney's package.">缺失模式視覺化</td></tr>
+<tr><td><strong>GGally::ggpairs</strong></td><td>R</td><td data-zh="pair plot" data-en="Pair plot">pair plot</td><td data-zh="scatter + density + correlation 一張圖。連續/類別自動配對應 geom。" data-en="scatter + density + correlation in one grid; auto-picks geom per type pair.">pair plot 黃金標準</td></tr>
+<tr><td><strong>missingno</strong></td><td>Python</td><td data-zh="缺失視覺" data-en="Missingness viz">缺失視覺</td><td data-zh="msno.matrix / heatmap / dendrogram，naniar 的 Python 對手。" data-en="msno.matrix / heatmap / dendrogram — naniar's Python counterpart.">缺失模式視覺化</td></tr>
+</tbody></table>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>實務建議：</strong>新拿到資料的「黃金 30 分鐘」流程 — (1) <code>skim(df)</code> 或 <code>df.info()</code> 看 dtype + missing；(2) <code>create_report(df)</code> 或 <code>ydata_profiling.ProfileReport(df)</code> 生 HTML；(3) 個別關鍵變數畫 histogram + box plot；(4) 對重要變數對畫 scatter。30 分鐘後再進入正式分析。</span>
+<span data-lang="en"><strong>Field workflow:</strong> the "golden 30 minutes" with new data — (1) <code>skim(df)</code> or <code>df.info()</code> for dtype + missing; (2) <code>create_report(df)</code> or <code>ydata_profiling.ProfileReport(df)</code> for the HTML; (3) histogram + box plot on key variables; (4) scatter on key pairs. Only then start formal analysis.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="五、四段範例：實際跑一輪 EDA" data-en="V. Four Tabs: Run EDA End-to-End">五、四段範例：實際跑一輪 EDA</h2>
+<div data-lang="zh">
+<p>下面四個分頁示範 ydata-profiling、skimr、DataExplorer、scatter + correlation。資料用 sklearn 的 iris 與假想 RNA-seq counts。</p>
+</div>
+<div data-lang="en">
+<p>Four tabs: ydata-profiling, skimr, DataExplorer, and scatter + correlation. Uses sklearn's iris and a synthetic RNA-seq counts table.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">ydata-profiling.py</button>
+<button class="code-tab-btn" onclick="ct(this,1)">skimr.R</button>
+<button class="code-tab-btn" onclick="ct(this,2)">dataexplorer.R</button>
+<button class="code-tab-btn" onclick="ct(this,3)">scatter-correlation.py</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">ydata-profiling.py</span><pre><span class="comment"># ─── ydata-profiling: one line, full report ───</span>
+<span class="comment"># pip install ydata-profiling</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> ydata_profiling <span class="kw">import</span> ProfileReport
+
+df = pd.<span class="func">read_csv</span>(<span class="str">"data/counts.tsv"</span>, sep=<span class="str">"\t"</span>)
+
+<span class="comment"># Full report (slow but comprehensive)</span>
+profile = ProfileReport(
+    df,
+    title=<span class="str">"RNA-seq counts EDA"</span>,
+    explorative=<span class="kw">True</span>,        <span class="comment"># enable all deep checks</span>
+    minimal=<span class="kw">False</span>,
+)
+profile.<span class="func">to_file</span>(<span class="str">"reports/counts_eda.html"</span>)
+
+<span class="comment"># For big data (&gt; 1M rows) — use minimal mode</span>
+ProfileReport(df, minimal=<span class="kw">True</span>, samples=<span class="kw">None</span>) \
+    .<span class="func">to_file</span>(<span class="str">"reports/counts_quick.html"</span>)
+
+<span class="comment"># What's inside the report:
+# - Overview: rows, cols, missing, duplicates, memory
+# - Per-variable: type, min/max, mean, sd, hist, quantiles, top values
+# - Correlations: Pearson / Spearman / Kendall / Cramer's V (cat)
+# - Missing: matrix / bar / heatmap
+# - Sample: head / tail / random
+# - Alerts: high cardinality, high correlation, skew, zeros, missing &gt; 30%</span>
+
+<span class="comment"># Quick programmatic summary (no HTML)</span>
+df.<span class="func">describe</span>(include=<span class="str">"all"</span>).T
+
+<span class="comment"># Missingness pattern with missingno</span>
+<span class="kw">import</span> missingno <span class="kw">as</span> msno
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+msno.<span class="func">matrix</span>(df); plt.<span class="func">savefig</span>(<span class="str">"reports/missing.png"</span>, dpi=<span class="num">150</span>)
+msno.<span class="func">heatmap</span>(df); plt.<span class="func">savefig</span>(<span class="str">"reports/missing_corr.png"</span>, dpi=<span class="num">150</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">skimr.R</span><pre><span class="comment"># ─── skimr: lightweight console EDA ───</span>
+<span class="comment"># install.packages("skimr")</span>
+<span class="func">library</span>(skimr); <span class="func">library</span>(dplyr); <span class="func">library</span>(readr)
+
+counts &lt;- <span class="func">read_tsv</span>(<span class="str">"data/counts.tsv"</span>)
+
+<span class="comment"># One-liner: full summary with ASCII histograms</span>
+<span class="func">skim</span>(counts)
+<span class="comment"># ── Data Summary ─────────────
+# Name                       counts
+# Number of rows              50000
+# Number of columns           5
+# _______________________
+# Column type frequency:
+#   character                 3
+#   numeric                   2
+#
+# ── Variable type: numeric ──────────
+#   skim_variable   n_missing  mean      sd     p0    p50   p100  hist
+#   expression           0    18.4    35.2    0     5.3   902.1  ▇▁▁▁▁
+#   fdr                  0     0.31    0.31   0.00  0.18    1.0  ▇▃▂▂▂</span>
+
+<span class="comment"># Group-aware skim</span>
+counts |&gt;
+  <span class="func">group_by</span>(gene_type) |&gt;
+  <span class="func">skim</span>(expression)
+
+<span class="comment"># naniar: missingness</span>
+<span class="comment"># install.packages("naniar")</span>
+<span class="func">library</span>(naniar)
+naniar::<span class="func">miss_var_summary</span>(counts)
+naniar::<span class="func">vis_miss</span>(counts, warn_large_data = <span class="kw">FALSE</span>)
+naniar::<span class="func">gg_miss_upset</span>(counts)        <span class="comment"># UpSet of missing combinations</span>
+
+<span class="comment"># Quick base-R summary</span>
+<span class="func">summary</span>(counts)
+<span class="func">str</span>(counts)</pre></div>
+
+<div class="code-tab-content"><span class="filename">dataexplorer.R</span><pre><span class="comment"># ─── DataExplorer: one-line HTML report ───</span>
+<span class="comment"># install.packages("DataExplorer")</span>
+<span class="func">library</span>(DataExplorer); <span class="func">library</span>(dplyr)
+
+counts &lt;- <span class="func">read_tsv</span>(<span class="str">"data/counts.tsv"</span>)
+
+<span class="comment"># The killer one-liner</span>
+<span class="func">create_report</span>(
+  counts,
+  output_file = <span class="str">"counts_eda.html"</span>,
+  output_dir  = <span class="str">"reports"</span>,
+  report_title= <span class="str">"RNA-seq counts EDA"</span>
+)
+<span class="comment"># Produces: structure, missing, correlation, histograms,
+# bar charts, QQ plots, PCA — all in one HTML.</span>
+
+<span class="comment"># Or pick pieces individually</span>
+<span class="func">introduce</span>(counts)                  <span class="comment"># row/col/missing summary</span>
+<span class="func">plot_intro</span>(counts)                 <span class="comment"># the summary as a chart</span>
+<span class="func">plot_missing</span>(counts)               <span class="comment"># missing percent per column</span>
+<span class="func">plot_histogram</span>(counts)             <span class="comment"># histograms of all numeric</span>
+<span class="func">plot_bar</span>(counts)                   <span class="comment"># bar chart of all categorical</span>
+<span class="func">plot_correlation</span>(<span class="func">select</span>(counts, <span class="func">where</span>(is.numeric)))
+<span class="func">plot_qq</span>(counts)                    <span class="comment"># QQ plots vs normal</span>
+<span class="func">plot_boxplot</span>(counts, by = <span class="str">"gene_type"</span>)
+
+<span class="comment"># GGally::ggpairs — pair plot</span>
+<span class="comment"># install.packages("GGally")</span>
+<span class="func">library</span>(GGally)
+counts |&gt;
+  <span class="func">slice_sample</span>(n = <span class="num">2000</span>) |&gt;     <span class="comment"># downsample for speed</span>
+  <span class="func">select</span>(expression, fdr, gene_type) |&gt;
+  <span class="func">ggpairs</span>(aes(colour = gene_type, alpha = <span class="num">0.5</span>))</pre></div>
+
+<div class="code-tab-content"><span class="filename">scatter-correlation.py</span><pre><span class="comment"># ─── Pair plot + correlation heatmap with seaborn ───</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> seaborn <span class="kw">as</span> sns
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">from</span> sklearn.datasets <span class="kw">import</span> load_iris
+
+iris = load_iris(as_frame=<span class="kw">True</span>).frame
+iris[<span class="str">"species"</span>] = iris[<span class="str">"target"</span>].<span class="func">map</span>({<span class="num">0</span>:<span class="str">"setosa"</span>, <span class="num">1</span>:<span class="str">"versicolor"</span>, <span class="num">2</span>:<span class="str">"virginica"</span>})
+
+<span class="comment"># Pair plot — the seaborn classic</span>
+sns.<span class="func">pairplot</span>(iris, hue=<span class="str">"species"</span>, diag_kind=<span class="str">"kde"</span>,
+             plot_kws={<span class="str">"alpha"</span>: <span class="num">0.6</span>, <span class="str">"s"</span>: <span class="num">30</span>},
+             palette={<span class="str">"setosa"</span>:<span class="str">"#0e7490"</span>, <span class="str">"versicolor"</span>:<span class="str">"#f97316"</span>, <span class="str">"virginica"</span>:<span class="str">"#7c3aed"</span>})
+plt.<span class="func">savefig</span>(<span class="str">"reports/iris_pair.png"</span>, dpi=<span class="num">150</span>, bbox_inches=<span class="str">"tight"</span>)
+
+<span class="comment"># Correlation heatmap — sort by hierarchical clustering</span>
+corr = iris.<span class="func">select_dtypes</span>(<span class="str">"number"</span>).<span class="func">drop</span>(columns=<span class="str">"target"</span>).<span class="func">corr</span>()
+mask = np.<span class="func">triu</span>(np.<span class="func">ones_like</span>(corr, dtype=<span class="kw">bool</span>))    <span class="comment"># hide upper triangle</span>
+plt.<span class="func">figure</span>(figsize=(<span class="num">6</span>, <span class="num">5</span>))
+sns.<span class="func">heatmap</span>(corr, mask=mask, annot=<span class="kw">True</span>, fmt=<span class="str">".2f"</span>,
+            cmap=<span class="str">"RdBu_r"</span>, center=<span class="num">0</span>, vmin=-<span class="num">1</span>, vmax=<span class="num">1</span>,
+            square=<span class="kw">True</span>, linewidths=<span class="num">0.5</span>)
+plt.<span class="func">title</span>(<span class="str">"Iris feature correlations"</span>)
+plt.<span class="func">savefig</span>(<span class="str">"reports/iris_corr.png"</span>, dpi=<span class="num">150</span>, bbox_inches=<span class="str">"tight"</span>)
+
+<span class="comment"># Scatter with LOESS-like smooth + per-group regressions</span>
+sns.<span class="func">lmplot</span>(data=iris, x=<span class="str">"petal length (cm)"</span>, y=<span class="str">"petal width (cm)"</span>,
+           hue=<span class="str">"species"</span>, lowess=<span class="kw">True</span>, height=<span class="num">5</span>, aspect=<span class="num">1.4</span>,
+           scatter_kws={<span class="str">"alpha"</span>: <span class="num">0.6</span>})
+plt.<span class="func">savefig</span>(<span class="str">"reports/iris_scatter.png"</span>, dpi=<span class="num">150</span>, bbox_inches=<span class="str">"tight"</span>)
+
+<span class="comment"># Distribution + KDE + rug — three views in one</span>
+fig, ax = plt.<span class="func">subplots</span>(figsize=(<span class="num">8</span>, <span class="num">4</span>))
+sns.<span class="func">histplot</span>(data=iris, x=<span class="str">"sepal length (cm)"</span>, hue=<span class="str">"species"</span>,
+             kde=<span class="kw">True</span>, alpha=<span class="num">0.4</span>, ax=ax)
+sns.<span class="func">rugplot</span>(data=iris, x=<span class="str">"sepal length (cm)"</span>, hue=<span class="str">"species"</span>,
+            alpha=<span class="num">0.6</span>, ax=ax)
+plt.<span class="func">savefig</span>(<span class="str">"reports/iris_dist.png"</span>, dpi=<span class="num">150</span>, bbox_inches=<span class="str">"tight"</span>)</pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 6: scRNA-seq case ===== -->
+<section class="section">
+<div class="section-label" data-zh="案例" data-en="CASE STUDY">案例</div>
+<h2 data-zh="六、案例：scRNA-seq 的 QC EDA" data-en="VI. Case: scRNA-seq QC EDA">六、案例：scRNA-seq 的 QC EDA</h2>
+<div data-lang="zh">
+<p>單細胞 RNA-seq (Seurat / scanpy) 的「品管 EDA」是現代 bioinfo 最固定的 SOP 之一。每個 10x 樣本拿到後，要看三個變數：</p>
+<ul>
+<li><strong>nFeature_RNA：</strong>每個細胞偵測到的基因數。空細胞 / 死細胞偏低 (&lt; 200)；雙細胞 (doublet) 偏高 (&gt; 5,000 對人細胞)。</li>
+<li><strong>nCount_RNA：</strong>每個細胞的 UMI 總數。低品質細胞偏低；雙細胞偏高。</li>
+<li><strong>percent.mt：</strong>線粒體基因表現比例。&gt; 10-20% 通常代表細胞凋亡。</li>
+</ul>
+
+<p>標準 EDA 流程：</p>
+<ol>
+<li><strong>三個 violin plot</strong> 並排，每個樣本一條 violin——找離群樣本。</li>
+<li><strong>scatter：nCount_RNA vs nFeature_RNA</strong>——應正相關，偏離主軸的點是雙細胞或空滴。</li>
+<li><strong>scatter：nCount_RNA vs percent.mt</strong>——找出高 mt 的低品質細胞。</li>
+<li><strong>設閾值</strong>：常見 <code>nFeature_RNA &gt; 200 &amp; &lt; 5000 &amp; percent.mt &lt; 15</code>，但要依組織調整 (心肌、腦組織天生 mt 高)。</li>
+<li><strong>downstream：</strong>正規化、HVG 選擇、PCA、UMAP、cluster——EDA 還沒結束，UMAP 也是 EDA 的一環。</li>
+</ol>
+
+<p>注意：<strong>所有閾值都是 EDA 決策、不是統計檢定</strong>。一個樣本去 50% 細胞和另一個去 5%，能否合併分析？這是 EDA 提出來、需要 batch correction 確認的問題。</p>
+</div>
+
+<div data-lang="en">
+<p>QC EDA for single-cell RNA-seq (Seurat / scanpy) is one of modern bioinfo's most ritualized SOPs. For every 10x sample, inspect three variables:</p>
+<ul>
+<li><strong>nFeature_RNA:</strong> genes detected per cell. Empty / dying cells low (&lt; 200); doublets high (&gt; 5,000 for human).</li>
+<li><strong>nCount_RNA:</strong> total UMIs per cell. Low for poor cells; high for doublets.</li>
+<li><strong>percent.mt:</strong> mitochondrial gene fraction. &gt; 10-20% usually signals apoptotic cells.</li>
+</ul>
+
+<p>Standard EDA flow:</p>
+<ol>
+<li><strong>Three violin plots</strong> side by side, one violin per sample — spot outlier samples.</li>
+<li><strong>Scatter: nCount_RNA vs nFeature_RNA</strong> — should be positively correlated; off-axis points are doublets or empty droplets.</li>
+<li><strong>Scatter: nCount_RNA vs percent.mt</strong> — flag low-quality high-mt cells.</li>
+<li><strong>Threshold:</strong> commonly <code>nFeature_RNA &gt; 200 &amp; &lt; 5000 &amp; percent.mt &lt; 15</code>, adjusted by tissue (heart / brain naturally have higher mt).</li>
+<li><strong>Downstream:</strong> normalize, HVG, PCA, UMAP, cluster — EDA continues; UMAP is also part of EDA.</li>
+</ol>
+
+<p>Caveat: <strong>every threshold is an EDA decision, not a statistical test</strong>. If one sample loses 50% of cells and another loses 5%, can you merge them? That's the kind of question EDA raises and batch correction must answer.</p>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>下一步：</strong>本系列 Block E (E1-E4) 會深入視覺化——ggplot2 / matplotlib / Plotly / Shiny；Block F 進入機器學習與可重現專案。EDA 的圖在 Block E 會學到怎麼畫得「能投稿到 Nature」。</span>
+<span data-lang="en"><strong>What's next:</strong> Block E (E1-E4) of this series dives into visualization — ggplot2 / matplotlib / Plotly / Shiny; Block F covers ML and reproducible projects. The EDA charts above become Nature-submission-ready in Block E.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 你做完 EDA 發現「服用藥物 A 的病人 5 年存活率較高」(p = 0.03)，並把它寫成「我們事先預測 A 會改善存活」。這是？" data-en="Q1: After EDA you spot 'patients on drug A have higher 5-year survival' (p = 0.03) and write it up as 'we predicted this beforehand'. This is?">Q1: EDA 發現顯著結果後寫成「事先預測」是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 合理的探索分析" data-en="(A) Legitimate exploratory analysis">(A) 合理的探索分析</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) HARKing —— Hypothesizing After Results Known" data-en="(B) HARKing — Hypothesizing After Results Known">(B) HARKing —— Hypothesizing After Results Known</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) p-hacking 的同義詞" data-en="(C) A synonym for p-hacking">(C) p-hacking 的同義詞</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 完全沒問題，p < 0.05 就行" data-en="(D) Fine — p < 0.05 is all you need">(D) 完全沒問題，p &lt; 0.05 就行</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) HARKing 由 Kerr 1998 提出：把事後在資料中發現的 pattern「重寫成事先假設」——讓 confirmatory 統計失去意義 (你已經針對這個 pattern 選了資料)。(C) p-hacking 是另一回事 (試多個檢定挑顯著的)。EDA 本身合法、且必要 — 重點是後續要在<strong>獨立資料</strong>驗證、或事先 pre-register。FAIR + Nature reproducibility 倡議都把 HARKing 列為主要學術不端。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B) HARKing (Kerr 1998): repackaging a post-hoc pattern as an a-priori hypothesis — it nullifies confirmatory inference (the data already selected this pattern). (C) p-hacking is a different sin (running many tests, keeping significant ones). EDA itself is legal and essential — the rule is to validate on <strong>independent data</strong> or pre-register first. FAIR and Nature's reproducibility manifesto flag HARKing as research misconduct.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 你的 RNA-seq 表現量資料嚴重右偏 (大部分基因低、少數爆高)。最適合看分布形狀的圖？" data-en="Q2: Your RNA-seq expression is heavily right-skewed (most low, few huge). Best plot for shape?">Q2: RNA-seq 表現量右偏，看分布形狀最適合？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) bar chart 平均值" data-en="(A) Bar chart of means">(A) bar chart 平均值</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) histogram + log 軸" data-en="(B) Histogram on a log axis">(B) histogram + log 軸</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) pie chart" data-en="(C) Pie chart">(C) pie chart</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) heatmap" data-en="(D) Heatmap">(D) heatmap</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>右偏資料 (基因表現、薪資、生物物種豐度) 在線性軸上會看不到細節——巨大值把 x 軸拉長。<strong>對數軸把乘性差異拉平成加性</strong>，log-normal 看起來變成接近常態。RNA-seq DESeq2 / edgeR 的所有後續模型都假設 log-counts，第一步就是 <code>scale_x_log10()</code> 或 <code>plt.xscale("log")</code>。(A) bar of means 在偏態資料是大忌——平均值被離群拉爆；(C) pie 不適合連續變數；(D) heatmap 看不出 single-variable distribution。</span>
+<span data-lang="en"><strong>Explanation:</strong> Right-skewed data (expression, income, species abundance) loses detail on linear axes — huge values stretch the x-axis. <strong>A log axis converts multiplicative differences to additive</strong>; log-normal looks approximately normal. DESeq2 / edgeR all assume log-counts, and the first move is <code>scale_x_log10()</code> or <code>plt.xscale("log")</code>. (A) bars of means on skewed data are a cardinal sin — outliers blow up the mean; (C) pie can't show continuous distribution; (D) heatmap doesn't show single-variable shape.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 你拿到一份 50 欄、5 萬列的臨床資料，最有效率的「黃金 30 分鐘」第一步是？" data-en="Q3: New data with 50 columns and 50,000 rows — most efficient 'first 30 minutes' step?">Q3: 50 欄 5 萬列的新資料，「黃金 30 分鐘」第一步？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 直接跑 logistic regression" data-en="(A) Run logistic regression immediately">(A) 直接跑 logistic regression</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 一個一個畫 histogram 共 50 張" data-en="(B) Plot 50 histograms one by one">(B) 一個一個畫 histogram 共 50 張</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) ydata-profiling 或 DataExplorer::create_report() 一行生報告，再決定下一步" data-en="(C) ydata-profiling or DataExplorer::create_report() in one line, then decide">(C) ydata-profiling 或 create_report() 一行生報告</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 把資料轉成 wide 格式" data-en="(D) Convert to wide format">(D) 把資料轉成 wide 格式</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(C) 一行自動化 EDA 工具 (ydata-profiling, DataExplorer, SmartEDA) 可以 30 秒內生出 dtype、missing %、distribution、correlation、警告——這正是它們存在的原因。(A) 沒看資料就建模是最大反模式；(B) 手動畫 50 張 histogram 浪費 2 小時還不如一行；(D) 不是 EDA 第一步 (而且通常該轉 long，不是 wide)。<strong>Tukey 1977 的精神：先看，再算。</strong></span>
+<span data-lang="en"><strong>Explanation:</strong> (C) one-line automated EDA (ydata-profiling, DataExplorer, SmartEDA) produces dtype, missing %, distributions, correlations, alerts in 30 seconds — exactly why they exist. (A) modeling before looking is the cardinal anti-pattern; (B) hand-plotting 50 histograms wastes 2 hours; (D) not an EDA first step (usually you want long, not wide, anyway). <strong>Tukey 1977's spirit: look first, compute second.</strong></span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="sql-databases.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="D3 SQL 與生物資料庫" data-en="D3 SQL &amp; Bio Databases">D3 SQL 與生物資料庫</span></a>
+<a href="viz-basics.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="E1 視覺化基礎" data-en="E1 Visualization Basics">E1 視覺化基礎</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script></body></html>

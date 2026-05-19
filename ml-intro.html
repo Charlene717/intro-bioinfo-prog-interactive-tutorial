@@ -1,0 +1,559 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>F2: 機器學習入門 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html" class="active">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK F · CHAPTER 22 / 24</div>
+<h1 data-zh="機器學習入門：從 RNA-seq 預測癌症亞型" data-en="Intro to Machine Learning: Predicting Cancer Subtypes from RNA-seq">機器學習入門：從 RNA-seq 預測癌症亞型</h1>
+<p class="subtitle" data-lang="zh">監督式 vs 非監督式、訓練/驗證/測試、k-fold CV、scikit-learn 1.6 與 tidymodels、XGBoost 為何仍勝深度學習 (Grinsztajn 2022 NeurIPS)、SHAP 解釋、防 data leakage——本章帶你跑完一條乾淨的 ML pipeline。</p>
+<p class="subtitle" data-lang="en">Supervised vs unsupervised, train/val/test, k-fold CV, scikit-learn 1.6 & tidymodels, why XGBoost still beats deep learning (Grinsztajn 2022 NeurIPS), SHAP, avoiding data leakage — this chapter walks through a clean ML pipeline end-to-end.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: ML map ===== -->
+<section class="section">
+<div class="section-label" data-zh="地圖" data-en="MAP">地圖</div>
+<h2 data-zh="一、ML 三大類：監督、非監督、強化" data-en="I. ML's Three Families: Supervised, Unsupervised, Reinforcement">一、ML 三大類</h2>
+<div data-lang="zh">
+<p>機器學習不是魔法，是「<strong>用資料估計一個函式 f(x) → y</strong>」。依照有沒有標籤 (y) 分三類：</p>
+<ul>
+<li><strong>監督式 (supervised)：</strong>有 (x, y) 對。<br>
+  — <strong>分類 (classification)：</strong>y 是類別 (癌症亞型 / 變異致病性 / 細胞型別)。<br>
+  — <strong>回歸 (regression)：</strong>y 是連續值 (基因表現量 / 生存時間 / 藥物 IC50)。</li>
+<li><strong>非監督式 (unsupervised)：</strong>只有 x，沒有 y。<br>
+  — clustering (K-means, Leiden) — 「自然分群」<br>
+  — 降維 (PCA, UMAP, t-SNE) — 「壓縮 + 視覺化」<br>
+  — 異常偵測 (Isolation Forest)</li>
+<li><strong>強化學習 (RL)：</strong>agent 在環境裡試錯，AlphaFold 之外的 bio 應用尚少。</li>
+</ul>
+
+<p>本章專注<strong>監督式分類</strong>——這是生物資訊最常見的 ML 任務 (預測癌症亞型、預測變異有害性、預測蛋白質功能)。</p>
+
+<h3>跑完一條 ML pipeline 的 7 步驟</h3>
+<ol>
+<li><strong>切資料</strong>：train / validation / test = 60 / 20 / 20。test 直到最終評估才碰。</li>
+<li><strong>特徵工程</strong>：缺失值補、log/normalize、one-hot、特徵選擇。</li>
+<li><strong>建 pipeline</strong>：把所有預處理 + 模型包成一個 sklearn Pipeline / tidymodels recipe，避免 leakage。</li>
+<li><strong>k-fold cross-validation</strong>：在 train 集上估 5-fold 表現，挑超參數。</li>
+<li><strong>挑模型</strong>：邏輯回歸、隨機森林、XGBoost、LightGBM……從簡單到複雜。</li>
+<li><strong>解釋</strong>：SHAP、feature importance、partial dependence。</li>
+<li><strong>用 test 集</strong>得最終估計值，論文裡寫的就是這個數字。</li>
+</ol>
+</div>
+
+<div data-lang="en">
+<p>ML isn't magic — it's "<strong>estimating a function f(x) → y from data</strong>". Split into three families by label availability:</p>
+<ul>
+<li><strong>Supervised:</strong> (x, y) pairs.<br>
+  — <strong>Classification:</strong> y is categorical (cancer subtype / variant pathogenicity / cell type).<br>
+  — <strong>Regression:</strong> y is continuous (expression / survival time / IC50).</li>
+<li><strong>Unsupervised:</strong> only x.<br>
+  — clustering (K-means, Leiden) — "find natural groups"<br>
+  — dimensionality reduction (PCA, UMAP, t-SNE) — "compress + visualize"<br>
+  — anomaly detection (Isolation Forest)</li>
+<li><strong>Reinforcement learning (RL):</strong> agent trial-and-error in an environment — few bio applications outside AlphaFold-style work.</li>
+</ul>
+
+<p>This chapter focuses on <strong>supervised classification</strong> — the most common ML task in bioinformatics (cancer subtype, variant pathogenicity, protein function).</p>
+
+<h3>The 7-step ML pipeline</h3>
+<ol>
+<li><strong>Split:</strong> train / validation / test = 60 / 20 / 20. Touch test only at the end.</li>
+<li><strong>Feature engineering:</strong> impute missing, log/normalize, one-hot, feature select.</li>
+<li><strong>Build pipeline:</strong> wrap preprocessing + model in an sklearn Pipeline / tidymodels recipe to prevent leakage.</li>
+<li><strong>k-fold cross-validation:</strong> 5-fold on train to tune hyperparameters.</li>
+<li><strong>Pick model:</strong> logistic regression → random forest → XGBoost / LightGBM. Simple first.</li>
+<li><strong>Explain:</strong> SHAP, feature importance, partial dependence.</li>
+<li><strong>Evaluate on test set</strong> once — that's the number in your paper.</li>
+</ol>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>Data leakage 是 ML 第一大坑：</strong>(1) 在 split 之前 scale 全資料——測試集偷看到訓練統計量；(2) 在 train 內做特徵選擇，再把同樣特徵用在 test 上但 selection 沒對 fold 重做；(3) cross-validation fold 之間不獨立 (同病人的多個樣本被分到不同 fold)。<strong>正確做法：所有預處理放進 Pipeline，由 sklearn 自己對每個 fold 重新 fit。</strong></span>
+<span data-lang="en"><strong>Data leakage is ML's number-one pitfall:</strong> (1) scaling the whole dataset before split — test peeks at train stats; (2) feature-selecting on train and reusing the same features on test without re-selecting per fold; (3) CV folds not independent (multiple samples from one patient land in different folds). <strong>Fix: put every preprocessing step inside a Pipeline so sklearn re-fits per fold.</strong></span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="選模型" data-en="WHICH MODEL">選模型</div>
+<h2 data-zh="二、哪個任務用哪個模型？" data-en="II. Which Model for Which Task?">二、哪個任務用哪個模型？</h2>
+
+<div class="decision-tree">
+<h4 data-zh="模型選擇決策樹" data-en="Model selection decision tree">模型選擇決策樹</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">你的資料是 <strong>表格 (tabular)</strong> 還是<strong>非表格 (影像 / 序列 / 圖)</strong>？</span><span data-lang="en"><strong>Tabular</strong> or <strong>non-tabular</strong> (image / sequence / graph)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">表格 (RNA-seq counts、臨床表)：<strong>樹模型 (XGBoost / LightGBM / Random Forest)</strong>。Grinsztajn 2022 NeurIPS 用 45 個資料集證明：<strong>樹模型在表格上仍打贏 DL</strong>。</span><span data-lang="en">Tabular (RNA-seq counts, clinical tables): <strong>tree models (XGBoost / LightGBM / Random Forest)</strong>. Grinsztajn 2022 NeurIPS proved on 45 datasets — <strong>trees still beat DL on tabular data</strong>.</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">影像 (病理 / 顯微鏡)：<strong>CNN / Vision Transformer</strong> (ResNet50、DINOv2)。</span><span data-lang="en">Images (pathology / microscopy): <strong>CNN / ViT</strong> (ResNet50, DINOv2).</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">序列 (DNA、蛋白)：<strong>Transformer</strong> (Nucleotide Transformer、ESM-2、AlphaFold 3)。</span><span data-lang="en">Sequences (DNA, protein): <strong>Transformer</strong> (Nucleotide Transformer, ESM-2, AlphaFold 3).</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">圖 (PPI、藥物分子)：<strong>GNN</strong> (graph neural network)。</span><span data-lang="en">Graphs (PPI, drugs): <strong>GNN</strong>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh"><strong>樣本 &lt; 1000</strong>？</span><span data-lang="en"><strong>&lt; 1000 samples</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">先試<strong>邏輯回歸 / 線性 SVM</strong>。簡單、可解釋、過擬合風險低。再上 random forest 看是否突破。</span><span data-lang="en">Try <strong>logistic regression / linear SVM</strong> first — simple, interpretable, low-overfit risk. Then random forest to check ceiling.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">你需要 <strong>解釋每個預測的原因</strong>給醫生 / 監管機構？</span><span data-lang="en">Need to <strong>explain each prediction</strong> to doctors / regulators?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">邏輯回歸 (係數即解釋) 或 XGBoost + <strong>SHAP</strong> (Lundberg 2017 NeurIPS)。EU AI Act 2024 對高風險醫療 AI 強制要求可解釋。</span><span data-lang="en">Logistic regression (coefficients are the explanation) or XGBoost + <strong>SHAP</strong> (Lundberg 2017 NeurIPS). EU AI Act 2024 mandates explainability for high-risk medical AI.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh"><strong>類別嚴重不平衡</strong> (例如 1% 陽性)？</span><span data-lang="en"><strong>Severe class imbalance</strong> (e.g. 1% positive)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">看 <strong>PR curve + F1</strong>，不是 accuracy / ROC。用 <code>class_weight="balanced"</code>、SMOTE、focal loss。stratified k-fold。</span><span data-lang="en">Use <strong>PR curve + F1</strong>, not accuracy / ROC. Try <code>class_weight="balanced"</code>, SMOTE, focal loss. Stratified k-fold.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh"><strong>特徵數 &gt;&gt; 樣本數</strong> (RNA-seq: 20K 基因, 200 樣本)？</span><span data-lang="en"><strong>p &gt;&gt; n</strong> (RNA-seq: 20K genes, 200 samples)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">L1 (Lasso) 邏輯回歸做特徵選擇；或先 PCA / variance-filter 降到 top 500 基因。</span><span data-lang="en">L1 (Lasso) logistic regression for feature selection; or PCA / variance-filter down to top 500 genes.</span></div>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>Grinsztajn 2022 (DOI 10.48550/arXiv.2207.08815)：</strong>「Why do tree-based models still outperform deep learning on tabular data?」NeurIPS 2022。在 45 個中型表格資料集上，XGBoost / Random Forest 在<strong>無調參時也能超越深度學習</strong>。原因：表格資料含許多無資訊特徵 (DL 容易過擬合)、決策邊界是分段常數函式 (樹天生擅長)、樣本通常不夠多到讓 DL 發揮。<strong>2026 年的鐵律：表格資料先 XGBoost。</strong></span>
+<span data-lang="en"><strong>Grinsztajn 2022 (DOI 10.48550/arXiv.2207.08815):</strong> "Why do tree-based models still outperform deep learning on tabular data?" NeurIPS 2022. Across 45 medium tabular datasets, XGBoost / Random Forest <strong>beat DL even without tuning</strong>. Reasons: tabular has many uninformative features (DL overfits), decision boundaries are piecewise-constant (trees natively), and sample sizes rarely justify DL. <strong>2026 iron rule: on tabular data, XGBoost first.</strong></span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: sklearn vs tidymodels ===== -->
+<section class="section">
+<div class="section-label" data-zh="生態比較" data-en="ECOSYSTEM">生態比較</div>
+<h2 data-zh="三、scikit-learn 1.6 vs tidymodels：八步驟對照" data-en="III. scikit-learn 1.6 vs tidymodels: 8-Step Side-by-Side">三、sklearn vs tidymodels</h2>
+<div data-lang="zh">
+<p>Python 用 <strong>scikit-learn 1.6</strong> (2024-12 釋出，新增 FrozenEstimator、free-threaded CPython 支援)；R 用 <strong>tidymodels</strong> (Posit, Max Kuhn 主導)。兩者哲學一致：<strong>把整條 pipeline 物件化、可序列化、可審計</strong>。</p>
+</div>
+<div data-lang="en">
+<p>Python uses <strong>scikit-learn 1.6</strong> (Dec 2024 — adds FrozenEstimator, free-threaded CPython support); R uses <strong>tidymodels</strong> (Posit, led by Max Kuhn). Same philosophy: <strong>turn the whole pipeline into a serializable, auditable object</strong>.</p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="步驟" data-en="Step">步驟</th>
+<th>scikit-learn (Python)</th>
+<th>tidymodels (R)</th>
+</tr></thead><tbody>
+<tr><td data-zh="切資料" data-en="Split">切資料</td><td><code>train_test_split(X, y, stratify=y)</code></td><td><code>initial_split(d, strata = y)</code></td></tr>
+<tr><td data-zh="預處理" data-en="Preprocess">預處理</td><td><code>ColumnTransformer + StandardScaler</code></td><td><code>recipe(y ~ .) |&gt; step_normalize()</code></td></tr>
+<tr><td data-zh="模型" data-en="Model">模型</td><td><code>LogisticRegression()</code> / <code>XGBClassifier()</code></td><td><code>logistic_reg() |&gt; set_engine("glm")</code></td></tr>
+<tr><td data-zh="組 pipeline" data-en="Build pipeline">組 pipeline</td><td><code>Pipeline([("pre", ct), ("mdl", m)])</code></td><td><code>workflow() |&gt; add_recipe() |&gt; add_model()</code></td></tr>
+<tr><td data-zh="k-fold CV" data-en="k-fold CV">k-fold CV</td><td><code>cross_val_score(pipe, X, y, cv=5)</code></td><td><code>fit_resamples(wf, vfold_cv(d, v=5))</code></td></tr>
+<tr><td data-zh="調參" data-en="Tune">調參</td><td><code>GridSearchCV / RandomizedSearchCV / Optuna</code></td><td><code>tune_grid() / tune_bayes()</code></td></tr>
+<tr><td data-zh="評估" data-en="Evaluate">評估</td><td><code>classification_report / roc_auc_score</code></td><td><code>metrics_set(accuracy, roc_auc, f_meas)</code></td></tr>
+<tr><td data-zh="解釋" data-en="Explain">解釋</td><td><code>shap.TreeExplainer(model)</code></td><td><code>DALEX::explain() / vip::vip()</code></td></tr>
+</tbody></table>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>建議：</strong>scikit-learn 是事實上的世界標準 (PyPI 月下載 5 億+)；tidymodels 在統計學派與 R 生物資訊圈普及。<strong>能寫一邊就夠用，但兩邊都看得懂能讓你讀任何 ML 論文的補充碼。</strong></span>
+<span data-lang="en"><strong>Recommendation:</strong> scikit-learn is the de-facto world standard (500M+ monthly PyPI downloads); tidymodels dominates statistical and R-bio circles. <strong>Knowing one is enough to ship, but reading both lets you parse any ML paper's supplementary code.</strong></span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Evaluation ===== -->
+<section class="section">
+<div class="section-label" data-zh="評估" data-en="EVALUATION">評估</div>
+<h2 data-zh="四、評估指標：accuracy 不總是你要的" data-en="IV. Metrics: Accuracy Isn't Always What You Want">四、評估指標</h2>
+<div data-lang="zh">
+<p>分類模型的混淆矩陣 (confusion matrix)：</p>
+<table class="comp-table"><thead><tr><th></th><th data-zh="預測陽性" data-en="Pred +">預測 +</th><th data-zh="預測陰性" data-en="Pred −">預測 −</th></tr></thead><tbody>
+<tr><td data-zh="實際陽性" data-en="Actual +">實際 +</td><td>TP (true positive)</td><td>FN (false negative)</td></tr>
+<tr><td data-zh="實際陰性" data-en="Actual −">實際 −</td><td>FP (false positive)</td><td>TN (true negative)</td></tr>
+</tbody></table>
+
+<ul>
+<li><strong>Accuracy</strong> = (TP+TN) / total。<strong>陷阱：</strong>類別 99% 陰性時，全猜陰性 accuracy = 99%。</li>
+<li><strong>Precision</strong> = TP / (TP+FP) — 「我說陽性的，多少真的是？」適合「false alarm 代價高」場景 (癌症診斷)。</li>
+<li><strong>Recall (sensitivity)</strong> = TP / (TP+FN) — 「真陽性裡我找到幾個？」適合「漏掉代價高」(篩檢)。</li>
+<li><strong>F1</strong> = 2·P·R / (P+R) — precision 與 recall 的調和平均。</li>
+<li><strong>Specificity</strong> = TN / (TN+FP) — recall 的相反。</li>
+<li><strong>ROC + AUC</strong>：x = 1−specificity, y = recall。AUC = 1 是完美，= 0.5 是亂猜。<strong>類別平衡時的金標準</strong>。</li>
+<li><strong>PR curve + AUPRC</strong>：x = recall, y = precision。<strong>類別不平衡時用 PR，比 ROC 誠實</strong>。</li>
+</ul>
+
+<h3>K-fold cross-validation</h3>
+<p>把 train 切 k 等份 (常見 k=5 或 10)，輪流拿一份當 validation：</p>
+<ul>
+<li>5-fold = 5 次訓練 / 評估，最後平均。</li>
+<li><strong>Stratified k-fold</strong>：每 fold 維持原比例 (不平衡資料必用)。</li>
+<li><strong>Group k-fold</strong>：同一病人的樣本鎖在同一 fold (避免「病人洩漏」)。</li>
+<li><strong>不要做 nested CV 以外的「調超參數 + 估泛化」一起做</strong>——會樂觀偏誤。Nested CV: 外層估泛化、內層調參。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>Classification confusion matrix:</p>
+<table class="comp-table"><thead><tr><th></th><th>Pred +</th><th>Pred −</th></tr></thead><tbody>
+<tr><td>Actual +</td><td>TP</td><td>FN</td></tr>
+<tr><td>Actual −</td><td>FP</td><td>TN</td></tr>
+</tbody></table>
+
+<ul>
+<li><strong>Accuracy</strong> = (TP+TN) / total. <strong>Trap:</strong> if classes are 99% negative, predicting all negative scores 99%.</li>
+<li><strong>Precision</strong> = TP / (TP+FP) — "of what I called +, how many really are?" Use when false alarms are costly (diagnosis).</li>
+<li><strong>Recall (sensitivity)</strong> = TP / (TP+FN) — "of all real +, how many did I catch?" Use when misses are costly (screening).</li>
+<li><strong>F1</strong> = 2·P·R / (P+R) — harmonic mean.</li>
+<li><strong>Specificity</strong> = TN / (TN+FP) — recall's opposite.</li>
+<li><strong>ROC + AUC:</strong> x = 1−specificity, y = recall. AUC = 1 perfect, 0.5 random. <strong>Gold standard when classes are balanced.</strong></li>
+<li><strong>PR curve + AUPRC:</strong> x = recall, y = precision. <strong>For imbalanced data, use PR — far more honest than ROC.</strong></li>
+</ul>
+
+<h3>K-fold cross-validation</h3>
+<p>Split train into k equal folds (typical k=5 or 10), each fold takes a turn as validation:</p>
+<ul>
+<li>5-fold = 5 train/eval rounds, average at the end.</li>
+<li><strong>Stratified k-fold:</strong> preserve class ratio per fold (mandatory for imbalanced).</li>
+<li><strong>Group k-fold:</strong> all samples from one patient stay in the same fold (prevents "patient leakage").</li>
+<li><strong>Don't combine hyperparam tuning + generalization estimate in the same CV</strong> — optimistic bias. Use <strong>nested CV</strong>: outer loop for generalization, inner for tuning.</li>
+</ul>
+</div>
+</section>
+
+<!-- ===== Section 5: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="五、四段範例：完整 ML pipeline" data-en="V. Four Tabs: A Complete ML Pipeline">五、四段範例</h2>
+<div data-lang="zh">
+<p>下面四個分頁示範同一件事：從 RNA-seq 預測癌症亞型 (BRCA: Luminal A / B / Basal / HER2)。資料：TCGA-BRCA 中 RNA-seq counts (假設 N=500、p=2,000 高變異基因)。</p>
+</div>
+<div data-lang="en">
+<p>Four tabs, same problem: predict BRCA cancer subtype (Luminal A / B / Basal / HER2) from RNA-seq counts. Data: TCGA-BRCA, N=500, p=2,000 high-variance genes.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">sklearn-pipeline.py</button>
+<button class="code-tab-btn" onclick="ct(this,1)">tidymodels-recipe.R</button>
+<button class="code-tab-btn" onclick="ct(this,2)">xgboost-classifier.py</button>
+<button class="code-tab-btn" onclick="ct(this,3)">shap-explain.py</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">sklearn-pipeline.py</span><pre><span class="comment"># ─── scikit-learn 1.6 end-to-end pipeline ───</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> train_test_split, StratifiedKFold, GridSearchCV
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> StandardScaler
+<span class="kw">from</span> sklearn.feature_selection <span class="kw">import</span> SelectKBest, f_classif
+<span class="kw">from</span> sklearn.pipeline <span class="kw">import</span> Pipeline
+<span class="kw">from</span> sklearn.linear_model <span class="kw">import</span> LogisticRegression
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> classification_report, roc_auc_score, confusion_matrix
+
+<span class="comment"># Load TCGA-BRCA: X = (500, 2000), y = subtype labels</span>
+df = pd.<span class="func">read_parquet</span>(<span class="str">"brca_rnaseq.parquet"</span>)
+X = df.<span class="func">drop</span>(columns=[<span class="str">"sample_id"</span>, <span class="str">"subtype"</span>])
+y = df[<span class="str">"subtype"</span>]                                  <span class="comment"># 4 classes</span>
+
+<span class="comment"># Step 1: held-out test set — DON'T TOUCH until end</span>
+X_train, X_test, y_train, y_test = <span class="func">train_test_split</span>(
+    X, y, test_size=<span class="num">0.2</span>, stratify=y, random_state=<span class="num">42</span>)
+
+<span class="comment"># Step 2: Pipeline — fits every step per CV fold (no leakage)</span>
+pipe = <span class="func">Pipeline</span>([
+    (<span class="str">"log"</span>,    <span class="func">FunctionTransformer</span>(np.log1p)),       <span class="comment"># log(counts+1)</span>
+    (<span class="str">"scale"</span>,  <span class="func">StandardScaler</span>()),
+    (<span class="str">"select"</span>, <span class="func">SelectKBest</span>(f_classif, k=<span class="num">200</span>)),    <span class="comment"># keep top 200 genes</span>
+    (<span class="str">"clf"</span>,    <span class="func">LogisticRegression</span>(
+                max_iter=<span class="num">5000</span>, class_weight=<span class="str">"balanced"</span>,
+                penalty=<span class="str">"l2"</span>, solver=<span class="str">"lbfgs"</span>)),
+])
+
+<span class="comment"># Step 3: 5-fold stratified CV + grid search on regularization C</span>
+cv = <span class="func">StratifiedKFold</span>(n_splits=<span class="num">5</span>, shuffle=<span class="kw">True</span>, random_state=<span class="num">42</span>)
+grid = <span class="func">GridSearchCV</span>(
+    pipe,
+    param_grid={<span class="str">"clf__C"</span>: [<span class="num">0.01</span>, <span class="num">0.1</span>, <span class="num">1</span>, <span class="num">10</span>],
+                <span class="str">"select__k"</span>: [<span class="num">100</span>, <span class="num">200</span>, <span class="num">500</span>]},
+    cv=cv, scoring=<span class="str">"f1_macro"</span>, n_jobs=-<span class="num">1</span>, refit=<span class="kw">True</span>)
+grid.<span class="func">fit</span>(X_train, y_train)
+<span class="func">print</span>(<span class="str">"Best CV f1_macro:"</span>, grid.best_score_, <span class="str">"params:"</span>, grid.best_params_)
+
+<span class="comment"># Step 4: ONE final evaluation on test set</span>
+y_pred = grid.<span class="func">predict</span>(X_test)
+<span class="func">print</span>(<span class="func">classification_report</span>(y_test, y_pred))         <span class="comment"># precision/recall/F1 per class</span>
+<span class="func">print</span>(<span class="func">confusion_matrix</span>(y_test, y_pred))
+<span class="func">print</span>(<span class="str">"Multi-class AUC (ovr):"</span>,
+      <span class="func">roc_auc_score</span>(y_test, grid.<span class="func">predict_proba</span>(X_test),
+                    multi_class=<span class="str">"ovr"</span>, average=<span class="str">"macro"</span>))
+
+<span class="comment"># Step 5: persist for downstream — joblib serializes the whole Pipeline</span>
+<span class="kw">import</span> joblib
+joblib.<span class="func">dump</span>(grid.best_estimator_, <span class="str">"brca_subtype_model.joblib"</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">tidymodels-recipe.R</span><pre><span class="comment"># ─── tidymodels: workflow + recipe + tune ───</span>
+<span class="comment"># install.packages(c("tidymodels","glmnet","vip"))</span>
+<span class="func">library</span>(tidymodels); <span class="func">library</span>(glmnet); <span class="func">library</span>(vip)
+
+brca &lt;- <span class="func">read_csv</span>(<span class="str">"brca_rnaseq.csv"</span>) |&gt;
+  <span class="func">mutate</span>(subtype = <span class="func">factor</span>(subtype))
+
+<span class="comment"># 1. Split</span>
+<span class="func">set.seed</span>(<span class="num">42</span>)
+split &lt;- <span class="func">initial_split</span>(brca, prop = <span class="num">0.8</span>, strata = subtype)
+train &lt;- <span class="func">training</span>(split); test &lt;- <span class="func">testing</span>(split)
+
+<span class="comment"># 2. Recipe — preprocessing as a declarative pipeline</span>
+rec &lt;- <span class="func">recipe</span>(subtype ~ ., data = train) |&gt;
+  <span class="func">update_role</span>(sample_id, new_role = <span class="str">"id"</span>) |&gt;
+  <span class="func">step_log</span>(<span class="func">all_predictors</span>(), offset = <span class="num">1</span>) |&gt;
+  <span class="func">step_normalize</span>(<span class="func">all_predictors</span>()) |&gt;
+  <span class="func">step_zv</span>(<span class="func">all_predictors</span>())                <span class="comment"># drop zero-variance</span>
+
+<span class="comment"># 3. Model — glmnet with tunable penalty</span>
+mdl &lt;- <span class="func">multinom_reg</span>(penalty = <span class="func">tune</span>(), mixture = <span class="num">0</span>) |&gt;   <span class="comment"># ridge</span>
+  <span class="func">set_engine</span>(<span class="str">"glmnet"</span>) |&gt;
+  <span class="func">set_mode</span>(<span class="str">"classification"</span>)
+
+<span class="comment"># 4. Workflow — recipe + model</span>
+wf &lt;- <span class="func">workflow</span>() |&gt; <span class="func">add_recipe</span>(rec) |&gt; <span class="func">add_model</span>(mdl)
+
+<span class="comment"># 5. CV resamples + tuning grid</span>
+cv &lt;- <span class="func">vfold_cv</span>(train, v = <span class="num">5</span>, strata = subtype)
+grid_pen &lt;- <span class="func">grid_regular</span>(<span class="func">penalty</span>(), levels = <span class="num">20</span>)
+
+<span class="func">doParallel::registerDoParallel</span>()
+tune_res &lt;- <span class="func">tune_grid</span>(wf, resamples = cv, grid = grid_pen,
+                      metrics = <span class="func">metric_set</span>(roc_auc, accuracy, f_meas))
+
+<span class="func">show_best</span>(tune_res, metric = <span class="str">"roc_auc"</span>)
+best &lt;- <span class="func">select_best</span>(tune_res, metric = <span class="str">"roc_auc"</span>)
+
+<span class="comment"># 6. Finalize + last fit on test set</span>
+final_wf &lt;- <span class="func">finalize_workflow</span>(wf, best)
+final_fit &lt;- <span class="func">last_fit</span>(final_wf, split,
+                       metrics = <span class="func">metric_set</span>(roc_auc, accuracy, f_meas))
+
+<span class="func">collect_metrics</span>(final_fit)
+<span class="func">collect_predictions</span>(final_fit) |&gt;
+  <span class="func">conf_mat</span>(truth = subtype, estimate = .pred_class) |&gt; <span class="func">autoplot</span>()
+
+<span class="comment"># 7. Variable importance — top genes driving predictions</span>
+final_fit |&gt; <span class="func">extract_fit_parsnip</span>() |&gt;
+  <span class="func">vip</span>(num_features = <span class="num">20</span>, geom = <span class="str">"col"</span>) +
+  ggplot2::<span class="func">labs</span>(title = <span class="str">"Top 20 genes (ridge multinom)"</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">xgboost-classifier.py</span><pre><span class="comment"># ─── XGBoost 2.x: the 2024 tabular gold standard ───</span>
+<span class="comment"># pip install xgboost  (v2.x supports native categorical, GPU, missing values)</span>
+<span class="kw">import</span> xgboost <span class="kw">as</span> xgb
+<span class="kw">from</span> sklearn.model_selection <span class="kw">import</span> train_test_split, StratifiedKFold
+<span class="kw">from</span> sklearn.metrics <span class="kw">import</span> classification_report, roc_auc_score
+<span class="kw">from</span> sklearn.preprocessing <span class="kw">import</span> LabelEncoder
+
+X = df.<span class="func">drop</span>(columns=[<span class="str">"sample_id"</span>, <span class="str">"subtype"</span>])
+y = <span class="func">LabelEncoder</span>().<span class="func">fit_transform</span>(df[<span class="str">"subtype"</span>])      <span class="comment"># 0..3</span>
+
+X_tr, X_te, y_tr, y_te = <span class="func">train_test_split</span>(X, y, test_size=<span class="num">0.2</span>,
+                                            stratify=y, random_state=<span class="num">42</span>)
+
+<span class="comment"># XGBoost handles NaN natively — no imputation needed</span>
+clf = xgb.<span class="func">XGBClassifier</span>(
+    objective=<span class="str">"multi:softprob"</span>, num_class=<span class="num">4</span>,
+    n_estimators=<span class="num">800</span>,
+    learning_rate=<span class="num">0.05</span>,
+    max_depth=<span class="num">6</span>,
+    subsample=<span class="num">0.8</span>, colsample_bytree=<span class="num">0.7</span>,
+    reg_alpha=<span class="num">0.1</span>, reg_lambda=<span class="num">1.0</span>,
+    tree_method=<span class="str">"hist"</span>,              <span class="comment"># fast histogram split (default in 2.x)</span>
+    device=<span class="str">"cpu"</span>,                    <span class="comment"># or "cuda" for GPU</span>
+    early_stopping_rounds=<span class="num">50</span>,
+    eval_metric=<span class="str">"mlogloss"</span>,
+    random_state=<span class="num">42</span>)
+
+<span class="comment"># Fit with watchlist for early stopping</span>
+clf.<span class="func">fit</span>(X_tr, y_tr,
+        eval_set=[(X_te, y_te)],
+        verbose=<span class="kw">False</span>)
+<span class="func">print</span>(<span class="str">"Best iter:"</span>, clf.best_iteration)
+
+<span class="func">print</span>(<span class="func">classification_report</span>(y_te, clf.<span class="func">predict</span>(X_te)))
+<span class="func">print</span>(<span class="str">"AUC:"</span>, <span class="func">roc_auc_score</span>(y_te, clf.<span class="func">predict_proba</span>(X_te),
+                              multi_class=<span class="str">"ovr"</span>, average=<span class="str">"macro"</span>))
+
+<span class="comment"># Feature importance</span>
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+xgb.<span class="func">plot_importance</span>(clf, max_num_features=<span class="num">20</span>, importance_type=<span class="str">"gain"</span>)
+plt.<span class="func">tight_layout</span>(); plt.<span class="func">savefig</span>(<span class="str">"xgb_top20.png"</span>, dpi=<span class="num">150</span>)
+
+<span class="comment"># Hyperparameter sweep with Optuna (modern alternative to GridSearchCV)</span>
+<span class="kw">import</span> optuna
+<span class="kw">def</span> <span class="func">objective</span>(trial):
+    params = {
+        <span class="str">"max_depth"</span>: trial.<span class="func">suggest_int</span>(<span class="str">"max_depth"</span>, <span class="num">3</span>, <span class="num">10</span>),
+        <span class="str">"learning_rate"</span>: trial.<span class="func">suggest_float</span>(<span class="str">"learning_rate"</span>, <span class="num">0.01</span>, <span class="num">0.3</span>, log=<span class="kw">True</span>),
+        <span class="str">"subsample"</span>: trial.<span class="func">suggest_float</span>(<span class="str">"subsample"</span>, <span class="num">0.5</span>, <span class="num">1.0</span>),
+    }
+    <span class="kw">return</span> xgb.<span class="func">cv</span>({**params, <span class="str">"objective"</span>:<span class="str">"multi:softprob"</span>, <span class="str">"num_class"</span>:<span class="num">4</span>},
+                  xgb.<span class="func">DMatrix</span>(X_tr, y_tr),
+                  num_boost_round=<span class="num">500</span>, nfold=<span class="num">5</span>, stratified=<span class="kw">True</span>,
+                  metrics=<span class="str">"mlogloss"</span>, early_stopping_rounds=<span class="num">20</span>)[<span class="str">"test-mlogloss-mean"</span>].<span class="func">min</span>()
+
+study = optuna.<span class="func">create_study</span>(direction=<span class="str">"minimize"</span>)
+study.<span class="func">optimize</span>(objective, n_trials=<span class="num">50</span>, n_jobs=-<span class="num">1</span>)</pre></div>
+
+<div class="code-tab-content"><span class="filename">shap-explain.py</span><pre><span class="comment"># ─── SHAP: per-prediction explanations (Lundberg 2017 NeurIPS) ───</span>
+<span class="comment"># pip install shap   DOI 10.48550/arXiv.1705.07874</span>
+<span class="kw">import</span> shap
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="comment"># Trained xgboost classifier from previous tab</span>
+explainer = shap.<span class="func">TreeExplainer</span>(clf)               <span class="comment"># exact for trees</span>
+shap_values = explainer.<span class="func">shap_values</span>(X_te)       <span class="comment"># (n, p, k_classes)</span>
+
+<span class="comment"># 1) Global summary (beeswarm) — feature importance + direction</span>
+shap.<span class="func">summary_plot</span>(shap_values[<span class="num">0</span>], X_te, max_display=<span class="num">20</span>, show=<span class="kw">False</span>)
+plt.<span class="func">savefig</span>(<span class="str">"shap_summary_LuminalA.png"</span>, dpi=<span class="num">150</span>, bbox_inches=<span class="str">"tight"</span>)
+<span class="comment"># Reading: each dot is a sample; x = SHAP value (push toward this class);
+# color = feature value high (red) / low (blue).
+# A gene with red dots on the right means "high expression pushes prediction to LuminalA".</span>
+
+<span class="comment"># 2) Per-patient explanation (waterfall) — for clinicians</span>
+patient_idx = <span class="num">0</span>
+shap.<span class="func">plots</span>.<span class="func">waterfall</span>(
+    shap.<span class="func">Explanation</span>(values=shap_values[<span class="num">0</span>][patient_idx],
+                     base_values=explainer.expected_value[<span class="num">0</span>],
+                     data=X_te.iloc[patient_idx],
+                     feature_names=X_te.columns),
+    max_display=<span class="num">15</span>)
+plt.<span class="func">savefig</span>(<span class="str">"shap_waterfall_patient0.png"</span>, dpi=<span class="num">150</span>, bbox_inches=<span class="str">"tight"</span>)
+
+<span class="comment"># 3) Dependence plot — like partial-dependence + interaction color</span>
+shap.<span class="func">dependence_plot</span>(<span class="str">"ESR1"</span>, shap_values[<span class="num">0</span>], X_te,
+                     interaction_index=<span class="str">"PGR"</span>, show=<span class="kw">False</span>)
+plt.<span class="func">savefig</span>(<span class="str">"shap_dependence_ESR1.png"</span>, dpi=<span class="num">150</span>, bbox_inches=<span class="str">"tight"</span>)
+
+<span class="comment"># 4) Force plot for a single patient — interactive HTML</span>
+shap.<span class="func">force_plot</span>(explainer.expected_value[<span class="num">0</span>],
+                shap_values[<span class="num">0</span>][patient_idx],
+                X_te.iloc[patient_idx],
+                matplotlib=<span class="kw">False</span>).<span class="func">save_html</span>(<span class="str">"force.html"</span>)
+
+<span class="comment"># Why SHAP, not just feature_importance_?
+#   - SHAP is locally accurate (per-prediction sum = model output - baseline)
+#   - Game-theoretic foundation (Shapley values from Shapley 1953)
+#   - Consistent: adding a useful feature never decreases its importance
+#   - Required for EU AI Act 2024 high-risk medical AI &amp; FDA SaMD</span>
+<span class="comment"># Caveat: SHAP for deep learning is slower (DeepExplainer / GradientExplainer)
+# and doesn't replace causal inference — correlation, not causation.</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 6: Bio case ===== -->
+<section class="section">
+<div class="section-label" data-zh="案例" data-en="CASE STUDY">案例</div>
+<h2 data-zh="六、案例：PAM50 與 RNA-seq 癌症分型" data-en="VI. Case: PAM50 and RNA-seq Cancer Subtyping">六、案例：PAM50 與 RNA-seq</h2>
+<div data-lang="zh">
+<p><strong>PAM50</strong> (Parker et al. 2009 J Clin Oncol) 是乳癌的 50 基因 RNA-based 分型器，把腫瘤分為 Luminal A / Luminal B / HER2-enriched / Basal-like / Normal-like 五型，至今仍是 NCCN 指引的標準。它本身是<strong>最近質心分類器 (PAM, Predictor Analysis of Microarrays)</strong>，一種最簡單的監督式學習。</p>
+
+<p>用本章的方法重做 PAM50 的步驟：</p>
+<ol>
+<li><strong>資料：</strong>TCGA-BRCA RNA-seq counts，1,100 病人，subtype 已由 PAM50 標註。</li>
+<li><strong>切資料：</strong>80/20 split, stratified by subtype。</li>
+<li><strong>預處理：</strong><code>log1p(counts)</code> → variance-filter 留 top 2,000 基因 → standardize。</li>
+<li><strong>baseline：</strong>L2 multinomial logistic regression (這就是 PAM 的現代版)。CV macro F1 ≈ 0.85。</li>
+<li><strong>升級：</strong>XGBoost 2.x。CV macro F1 ≈ 0.89，AUC ≈ 0.97。</li>
+<li><strong>解釋：</strong>SHAP 找出每個 subtype 的 driver genes——典型結果 ESR1/PGR 對 Luminal、ERBB2 對 HER2、KRT5/KRT17 對 Basal。</li>
+<li><strong>驗證：</strong>用另一個獨立 cohort (METABRIC, n=2,000) 做 external validation——這才是真正的「能不能用」的證明。</li>
+</ol>
+
+<p><strong>實務注意：</strong></p>
+<ul>
+<li>不同平台 (Illumina vs Affymetrix) 的 batch effect 是<strong>最大殺手</strong>。需 ComBat / Harmony 校正再訓練，否則模型學到的是「機器」而非「生物」。</li>
+<li>FDA 21 CFR Part 11 對<strong>臨床決策支援軟體 (SaMD)</strong> 要求：訓練資料 lock、模型版本可追溯、變更需重新 validation——這正是本系列 F4 章的範圍。</li>
+<li>EU AI Act 2024 把醫療 ML 列為 high-risk，必須有可解釋性 (SHAP 等) + 持續監控 + 人工監督。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p><strong>PAM50</strong> (Parker et al. 2009 J Clin Oncol) is a 50-gene RNA-based breast cancer classifier (Luminal A / Luminal B / HER2-enriched / Basal-like / Normal-like), still in the NCCN guidelines. It uses <strong>nearest-centroid (PAM, Predictor Analysis of Microarrays)</strong> — one of the simplest supervised learners.</p>
+
+<p>Redoing PAM50 with the methods of this chapter:</p>
+<ol>
+<li><strong>Data:</strong> TCGA-BRCA RNA-seq, 1,100 patients, PAM50 subtype labels.</li>
+<li><strong>Split:</strong> 80/20, stratified by subtype.</li>
+<li><strong>Preprocess:</strong> <code>log1p(counts)</code> → variance-filter to top 2,000 genes → standardize.</li>
+<li><strong>Baseline:</strong> L2 multinomial logistic regression (modern PAM). CV macro F1 ≈ 0.85.</li>
+<li><strong>Upgrade:</strong> XGBoost 2.x. CV macro F1 ≈ 0.89, AUC ≈ 0.97.</li>
+<li><strong>Explain:</strong> SHAP surfaces per-subtype drivers — ESR1/PGR for Luminal, ERBB2 for HER2, KRT5/KRT17 for Basal.</li>
+<li><strong>Validate:</strong> on an independent cohort (METABRIC, n=2,000) — the real "does it work" test.</li>
+</ol>
+
+<p><strong>Real-world caveats:</strong></p>
+<ul>
+<li>Platform batch effect (Illumina vs Affymetrix) is the <strong>biggest killer</strong>. Apply ComBat / Harmony first, otherwise the model learns "machine," not "biology."</li>
+<li>FDA 21 CFR Part 11 for <strong>Software as a Medical Device (SaMD)</strong>: training data locked, model versions tracked, revalidate on change — exactly the topic of Chapter F4.</li>
+<li>EU AI Act 2024 classifies medical ML as high-risk: explainability (SHAP-like), continuous monitoring, human oversight required.</li>
+</ul>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>下一步：</strong>F3 講 Docker / Apptainer 容器，把你訓練好的 ML 模型包成可在任何叢集執行的 image；F4 把整個專案 + 模型 + 環境 + 資料 lock 成 FAIR-compliant 的 Quarto 報告。</span>
+<span data-lang="en"><strong>What's next:</strong> F3 covers Docker / Apptainer to ship your trained model as a runnable image on any cluster; F4 turns the whole project — model + env + data — into a FAIR-compliant Quarto report.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 你在切資料前就用整份 train+test 做 StandardScaler，再切。這會發生什麼？" data-en="Q1: You StandardScaler the full train+test BEFORE splitting, then split. What happens?">Q1: 切資料前 scale 全資料？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 沒問題，標準化本來就無傷大雅" data-en="(A) Fine — scaling is harmless">(A) 沒問題</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) Data leakage：test 的資訊偷流進 mean/SD，導致樂觀的測試表現" data-en="(B) Data leakage — test info flows into mean/SD, optimistic test score">(B) Data leakage，測試過度樂觀</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 模型會 underfit" data-en="(C) Model will underfit">(C) 模型會 underfit</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) ROC AUC 會變 0.5" data-en="(D) ROC AUC will collapse to 0.5">(D) ROC AUC = 0.5</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) Data leakage——對全部資料算 mean/SD，等於讓 test 集的統計資訊偷偷影響了 transform，模型在 test 上的表現會比真實情境好。<strong>正確做法：把 StandardScaler 放進 Pipeline，sklearn 會對每個 CV fold 重新 fit transformer 在 train 上、再 transform test。</strong>同樣陷阱也適用於 SelectKBest、PCA、SMOTE——任何「依靠資料統計量的步驟」都必須在 Pipeline 內、且只 fit 在 train 上。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B) Data leakage — computing mean/SD on the full set lets test stats sneak into the transform; test performance becomes optimistically biased. <strong>Fix: put StandardScaler inside a Pipeline so sklearn re-fits the transformer on train per fold and transforms test.</strong> Same trap for SelectKBest, PCA, SMOTE — any step that depends on data statistics belongs inside the Pipeline and must be fit only on train.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 罕見變異致病性預測：99% 陰性、1% 陽性。最不合適的評估指標？" data-en="Q2: Rare variant pathogenicity: 99% negative, 1% positive. Worst metric?">Q2: 99/1 不平衡，最不合適指標？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="1"><span data-zh="(A) Accuracy" data-en="(A) Accuracy">(A) Accuracy</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) F1" data-en="(B) F1">(B) F1</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) AUPRC (PR curve)" data-en="(C) AUPRC (PR curve)">(C) AUPRC</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) Recall" data-en="(D) Recall">(D) Recall</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(A) Accuracy 在 99/1 資料是<strong>誤導性最強</strong>的指標——全猜陰性就有 99%，但 recall = 0%、完全沒抓到任何致病變異。對不平衡資料應該看 <strong>PR curve + AUPRC</strong> (Saito 2015 PLoS ONE 證明 AUPRC 比 AUC 對不平衡更敏感)、F1、recall (sensitivity)。連 ROC AUC 在極端不平衡都會「看起來很好但無用」(陰性多到 specificity 容易接近 1)。</span>
+<span data-lang="en"><strong>Explanation:</strong> (A) Accuracy is the most misleading metric for 99/1 — predicting all-negative scores 99% with recall = 0% (catches zero pathogenic variants). For imbalance, use <strong>PR curve + AUPRC</strong> (Saito 2015 PLoS ONE showed AUPRC is more sensitive than ROC under imbalance), F1, recall. Even ROC AUC looks artificially good at extreme imbalance because specificity is trivially near 1.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 你有 500 樣本、20,000 基因的表格資料。Grinsztajn 2022 NeurIPS 對這類資料的建議是？" data-en="Q3: 500 samples × 20,000 genes (tabular). Grinsztajn 2022 NeurIPS recommends?">Q3: 500×20K 表格，Grinsztajn 建議？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 馬上上深度神經網路 (DNN)" data-en="(A) Jump straight to a DNN">(A) 直接上 DNN</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 樹模型 (XGBoost / Random Forest) 在表格資料仍打贏 DL" data-en="(B) Trees (XGBoost / Random Forest) still beat DL on tabular">(B) 樹模型仍勝 DL</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 用 Transformer 處理表格" data-en="(C) Use a Transformer for tables">(C) 用 Transformer</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) GAN 生新資料再訓練" data-en="(D) GAN-augment, then train">(D) GAN 增強</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) Grinsztajn et al. 2022 NeurIPS「Why do tree-based models still outperform deep learning on tabular data?」(DOI 10.48550/arXiv.2207.08815) 在 45 個中型表格資料集上系統比較，結論是即使<strong>不調超參數</strong>，XGBoost / Random Forest 都能贏過 ResNet、FT-Transformer 等深度模型。原因：(i) 表格資料含大量無資訊特徵——DL 易過擬合、樹會自動忽略；(ii) 表格決策邊界是分段常數，樹原生擅長；(iii) DL 需要大樣本，500 對 20K 是 p &gt;&gt; n 情境，DL 沒辦法發揮。<strong>2026 表格鐵律：先 XGBoost，再考慮其他。</strong></span>
+<span data-lang="en"><strong>Explanation:</strong> (B) Grinsztajn et al. 2022 NeurIPS "Why do tree-based models still outperform deep learning on tabular data?" (DOI 10.48550/arXiv.2207.08815). On 45 medium tabular datasets, XGBoost / Random Forest beat ResNet, FT-Transformer etc. <strong>even without tuning</strong>. Reasons: (i) tabular has many uninformative features — DL overfits, trees auto-ignore; (ii) tabular decision boundaries are piecewise-constant, trees' native turf; (iii) DL needs big N, 500 vs 20K is p ≫ n. <strong>2026 tabular iron rule: XGBoost first, then consider alternatives.</strong></span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="performance-vectorization.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="F1 向量化與效能" data-en="F1 Vectorization & Performance">F1 向量化與效能</span></a>
+<a href="containers-cloud.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="F3 容器與雲端" data-en="F3 Containers & Cloud">F3 容器與雲端</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script>
+</body></html>

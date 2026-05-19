@@ -1,0 +1,399 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>B3: 文字處理與正則表達式 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK B · CHAPTER 7 / 24</div>
+<h1 data-zh="正則表達式：生物資訊的瑞士刀" data-en="Regex: The Swiss Army Knife of Bioinformatics">正則表達式：生物資訊的瑞士刀</h1>
+<p class="subtitle" data-lang="zh">從 FASTA header 抽 gene ID、從 ENSG 字串切版本號、找 EcoRI 切位、解碼 Phred ASCII——一行 regex 抵 100 行 if-else。</p>
+<p class="subtitle" data-lang="en">Pull gene IDs from FASTA headers, strip ENSG version suffixes, find EcoRI sites, decode Phred ASCII — one regex replaces 100 lines of if-else.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Why regex ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="為什麼生物資訊離不開正則表達式？" data-en="Why Regex Is Inescapable in Bioinformatics">為什麼生物資訊離不開正則表達式？</h2>
+<div data-lang="zh">
+<p>「Regular Expression」由 Stephen Kleene 1956 年提出（這也是「Kleene star <code>*</code>」名字的來源），原本是電腦科學的形式語言理論。半個世紀後，它成了文字處理的通用語，POSIX、Perl、Python、R、grep、sed、awk 通通有自己的方言。在生物資訊裡，<strong>幾乎所有「文字格式」都是用 regex 解析的</strong>：</p>
+<ul>
+<li><strong>FASTA header：</strong><code>&gt;NM_001234.5 Homo sapiens TP53, mRNA</code> — 要抽 RefSeq ID + 版本，<code>^&gt;(\w+\.\d+)\s</code> 一招。</li>
+<li><strong>ENSG ID 版本切除：</strong><code>ENSG00000141510.18</code> → <code>ENSG00000141510</code>，用 <code>\.\d+$</code> 一刀。</li>
+<li><strong>找限制酶切位：</strong>EcoRI 切 <code>GAATTC</code>，BamHI 切 <code>GGATCC</code>，HindIII 切 <code>AAGCTT</code> — 全部 regex 就能掃整條 DNA。</li>
+<li><strong>motif 搜尋：</strong>kinase phospho-site <code>[ST]Q</code>、N-glycosylation <code>N[^P][ST]</code> — Prosite 模式都是 regex。</li>
+<li><strong>Phred 解碼：</strong>把 <code>!"#$%&...</code> 字串拆成每字元 ASCII，是 regex / split 的入門。</li>
+</ul>
+<p>掌握 regex 後，你會發現過去用 Excel 「複製貼上整理 ID」的工作，現在用一行 <code>str_extract()</code> 就完成——這正是「程式化思維」的起點。</p>
+</div>
+
+<div data-lang="en">
+<p>"Regular Expression" was introduced by Stephen Kleene in 1956 (origin of the "Kleene star <code>*</code>") as formal language theory. Half a century later it became the lingua franca of text processing — POSIX, Perl, Python, R, grep, sed, awk all speak dialects. In bioinformatics, <strong>nearly every text format is parsed via regex</strong>:</p>
+<ul>
+<li><strong>FASTA header:</strong> <code>&gt;NM_001234.5 Homo sapiens TP53, mRNA</code> — to extract the RefSeq ID with version, <code>^&gt;(\w+\.\d+)\s</code> nails it.</li>
+<li><strong>Strip ENSG version:</strong> <code>ENSG00000141510.18</code> → <code>ENSG00000141510</code> via <code>\.\d+$</code>.</li>
+<li><strong>Restriction sites:</strong> EcoRI <code>GAATTC</code>, BamHI <code>GGATCC</code>, HindIII <code>AAGCTT</code> — regex scans your DNA in one pass.</li>
+<li><strong>Motif search:</strong> kinase phospho-site <code>[ST]Q</code>, N-glycosylation <code>N[^P][ST]</code> — Prosite patterns are regex.</li>
+<li><strong>Phred decode:</strong> turn <code>!"#$%&...</code> into per-character ASCII — regex/split gateway exercise.</li>
+</ul>
+<p>Once regex is in your toolkit, the "copy-paste IDs in Excel" chore vanishes into a one-line <code>str_extract()</code> — your first taste of "programmatic thinking".</p>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>但別過頭：</strong>regex 是<em>文字匹配</em>不是<em>語法解析</em>。VCF / GFF3 / SAM 這類有層次結構的格式，要用專用 parser (cyvcf2, pysam, rtracklayer)，<strong>千萬別用 regex 自己刻</strong>。經典警語：「<em>Some people, when confronted with a problem, think 'I know, I'll use regex.' Now they have two problems.</em>」</span>
+<span data-lang="en"><strong>But don't overreach:</strong> regex is <em>matching</em>, not <em>parsing</em>. Hierarchical formats like VCF/GFF3/SAM need dedicated parsers (cyvcf2, pysam, rtracklayer) — <strong>do not hand-roll them with regex</strong>. Classic: "<em>Some people, when confronted with a problem, think 'I know, I'll use regex.' Now they have two problems.</em>"</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Cheatsheet ===== -->
+<section class="section">
+<div class="section-label" data-zh="速查表" data-en="CHEATSHEET">速查表</div>
+<h2 data-zh="一、Regex 元字符 6 大家族" data-en="I. The Six Families of Regex Metacharacters">一、Regex 元字符 6 大家族</h2>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">🔤</div>
+  <h4 data-zh="字元類 (Character classes)" data-en="Character classes">字元類</h4>
+  <p data-lang="zh"><code>.</code> 任意字元、<code>[ACGT]</code> 列舉、<code>[^ACGT]</code> 反列舉、<code>\d</code> 數字、<code>\w</code> 字母數字底線、<code>\s</code> 空白</p>
+  <p data-lang="en"><code>.</code> any char, <code>[ACGT]</code> set, <code>[^ACGT]</code> negated set, <code>\d</code> digit, <code>\w</code> word, <code>\s</code> whitespace</p></div>
+
+  <div class="card"><div class="card-icon">🔢</div>
+  <h4 data-zh="量詞 (Quantifiers)" data-en="Quantifiers">量詞</h4>
+  <p data-lang="zh"><code>*</code> ≥0 次、<code>+</code> ≥1 次、<code>?</code> 0 或 1 次、<code>{n}</code> 剛好 n 次、<code>{n,m}</code> n 到 m 次、<code>?</code> 後綴非貪婪</p>
+  <p data-lang="en"><code>*</code> 0+, <code>+</code> 1+, <code>?</code> 0 or 1, <code>{n}</code> exactly n, <code>{n,m}</code> n to m, trailing <code>?</code> = lazy</p></div>
+
+  <div class="card"><div class="card-icon">⚓</div>
+  <h4 data-zh="錨點 (Anchors)" data-en="Anchors">錨點</h4>
+  <p data-lang="zh"><code>^</code> 行首、<code>$</code> 行尾、<code>\b</code> 字邊界、<code>\B</code> 非字邊界</p>
+  <p data-lang="en"><code>^</code> start of line, <code>$</code> end, <code>\b</code> word boundary, <code>\B</code> non-boundary</p></div>
+
+  <div class="card"><div class="card-icon">📦</div>
+  <h4 data-zh="群組 (Groups)" data-en="Groups">群組</h4>
+  <p data-lang="zh"><code>(abc)</code> 捕獲群組、<code>(?:abc)</code> 不捕獲、<code>(?P&lt;name&gt;abc)</code> 具名 (Py) / <code>(?&lt;name&gt;abc)</code> (R)</p>
+  <p data-lang="en"><code>(abc)</code> capture, <code>(?:abc)</code> non-capture, <code>(?P&lt;name&gt;abc)</code> named (Py) / <code>(?&lt;name&gt;abc)</code> (R)</p></div>
+
+  <div class="card"><div class="card-icon">🔀</div>
+  <h4 data-zh="替代 (Alternation)" data-en="Alternation">替代</h4>
+  <p data-lang="zh"><code>cat|dog</code> 任一、<code>(GAATTC|GGATCC)</code> EcoRI 或 BamHI</p>
+  <p data-lang="en"><code>cat|dog</code> either, <code>(GAATTC|GGATCC)</code> EcoRI or BamHI</p></div>
+
+  <div class="card"><div class="card-icon">🔁</div>
+  <h4 data-zh="反向引用 (Backref)" data-en="Backreferences">反向引用</h4>
+  <p data-lang="zh"><code>\1</code> 第 1 群組重複、<code>(AT)\1</code> 找 ATAT 重複。在 RegEx 替換中常用 <code>$1</code> / <code>\1</code>。</p>
+  <p data-lang="en"><code>\1</code> backref to group 1, <code>(AT)\1</code> finds ATAT repeats. Use <code>$1</code> / <code>\1</code> in substitution.</p></div>
+</div>
+</section>
+
+<!-- ===== Section 3: Greedy vs lazy ===== -->
+<section class="section">
+<div class="section-label" data-zh="關鍵概念" data-en="KEY CONCEPT">關鍵概念</div>
+<h2 data-zh="二、貪婪 vs 非貪婪：90% 新手第一個踩的坑" data-en="II. Greedy vs Lazy: The First Trap 90% of Beginners Hit">二、貪婪 vs 非貪婪：90% 新手踩過的坑</h2>
+<div data-lang="zh">
+<p>給定字串 <code>&gt;chr1:1000-2000 gene=TP53;type=protein_coding</code>，你想抽出 <code>chr1:1000-2000</code>。</p>
+<ul>
+<li><strong>貪婪 (預設)：</strong><code>&gt;(.+) </code>（注意空白前的 <code>+</code>） — <code>.+</code> 會盡量吃到底，匹配到 <code>chr1:1000-2000 gene=TP53;type=protein_coding</code>，再回退到最後一個空白前。結果通常不是你要的。</li>
+<li><strong>非貪婪 (lazy)：</strong><code>&gt;(.+?) </code> — 加問號後 <code>.+?</code> 盡量少吃，找到第一個空白就停。結果剛好是 <code>chr1:1000-2000</code>。</li>
+<li><strong>精準替代：</strong><code>&gt;([^ ]+) </code> — 用「不是空白」的字元類，更明確、效能更好。</li>
+</ul>
+<p>口訣：<strong>「<code>+</code>、<code>*</code>、<code>?</code> 後加 <code>?</code> 就是非貪婪」</strong>。實務上推薦第三種寫法 (<code>[^ ]+</code>)，因為它讓意圖明確，不依賴量詞的貪婪行為。</p>
+</div>
+
+<div data-lang="en">
+<p>Given <code>&gt;chr1:1000-2000 gene=TP53;type=protein_coding</code>, you want <code>chr1:1000-2000</code>.</p>
+<ul>
+<li><strong>Greedy (default):</strong> <code>&gt;(.+) </code> — <code>.+</code> grabs as much as it can, then backtracks to the last space. Captures the wrong thing.</li>
+<li><strong>Lazy:</strong> <code>&gt;(.+?) </code> — <code>.+?</code> grabs as little as possible, stops at the first space. Captures <code>chr1:1000-2000</code> exactly.</li>
+<li><strong>Explicit:</strong> <code>&gt;([^ ]+) </code> — a negated character class. Clear intent, faster too.</li>
+</ul>
+<p>Mantra: <strong>"add <code>?</code> after <code>+</code>/<code>*</code>/<code>?</code> to make it lazy"</strong>. In practice prefer the third form (<code>[^ ]+</code>) — it expresses intent without relying on quantifier behavior.</p>
+</div>
+</section>
+
+<!-- ===== Section 4: Compare table ===== -->
+<section class="section">
+<div class="section-label" data-zh="跨語言對照" data-en="CROSS-LANG MAP">跨語言對照</div>
+<h2 data-zh="三、Python re vs R stringr vs shell：七大常用操作" data-en="III. Python re vs R stringr vs Shell: 7 Common Ops">三、七大常用操作：Python re vs R stringr vs shell</h2>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="操作" data-en="Operation">操作</th>
+<th data-zh="Python re" data-en="Python re">Python re</th>
+<th data-zh="R stringr" data-en="R stringr">R stringr</th>
+<th data-zh="Shell" data-en="Shell">Shell</th>
+</tr></thead><tbody>
+<tr><td data-zh="是否符合 (布林)" data-en="Match? (boolean)">是否符合</td>
+<td><code>re.search(p, s)</code></td>
+<td><code>str_detect(s, p)</code></td>
+<td><code>grep -E -q '...'</code></td></tr>
+
+<tr><td data-zh="抽取第一個匹配" data-en="Extract first match">抽取第一個</td>
+<td><code>re.search(p, s).group()</code></td>
+<td><code>str_extract(s, p)</code></td>
+<td><code>grep -oE '...' | head -1</code></td></tr>
+
+<tr><td data-zh="抽取全部匹配" data-en="Extract all matches">抽取全部</td>
+<td><code>re.findall(p, s)</code></td>
+<td><code>str_extract_all(s, p)</code></td>
+<td><code>grep -oE '...'</code></td></tr>
+
+<tr><td data-zh="替換" data-en="Substitute">替換</td>
+<td><code>re.sub(p, rep, s)</code></td>
+<td><code>str_replace(s, p, rep)</code></td>
+<td><code>sed -E 's/p/rep/'</code></td></tr>
+
+<tr><td data-zh="分割" data-en="Split">分割</td>
+<td><code>re.split(p, s)</code></td>
+<td><code>str_split(s, p)</code></td>
+<td><code>awk -F'p' '...'</code></td></tr>
+
+<tr><td data-zh="捕獲群組" data-en="Capture groups">捕獲群組</td>
+<td><code>m.group(1), m.groupdict()</code></td>
+<td><code>str_match(s, p)[, 2]</code></td>
+<td><code>sed -E 's/.*(p).*/\1/'</code></td></tr>
+
+<tr><td data-zh="逐筆迭代" data-en="Iterate matches">逐筆迭代</td>
+<td><code>re.finditer(p, s)</code></td>
+<td><code>str_locate_all(s, p)</code></td>
+<td><code>grep -oE '...' file</code></td></tr>
+
+</tbody></table>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>方言差異：</strong>Python <code>re</code> 與 R <code>stringr</code> 都採 POSIX ERE + Perl 擴充 (PCRE)；shell 的 <code>grep -E</code> 是 POSIX ERE，<code>grep</code> 預設是 BRE (basic regex，<code>+</code> 與 <code>?</code> 要逃逸)。原則：<strong>用 <code>grep -E</code> 或 <code>grep -P</code> 而不要用裸 <code>grep</code></strong>。</span>
+<span data-lang="en"><strong>Dialect notes:</strong> Python <code>re</code> and R <code>stringr</code> both use POSIX ERE + Perl extensions (PCRE); shell <code>grep -E</code> is ERE while plain <code>grep</code> is BRE (where <code>+</code> and <code>?</code> need escaping). Rule: <strong>use <code>grep -E</code> or <code>grep -P</code>, never bare <code>grep</code></strong>.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Code in 3 tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手寫" data-en="HANDS-ON">動手寫</div>
+<h2 data-zh="四、實戰：從 FASTA、ENSG、DNA 序列提取資訊" data-en="IV. Hands-On: Extract from FASTA, ENSG, DNA">四、實戰：從 FASTA、ENSG、DNA 提取資訊</h2>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" data-tab="py">regex-py.py</button>
+<button class="code-tab-btn" data-tab="r">regex-r.R</button>
+<button class="code-tab-btn" data-tab="sh">one-liners-bash.sh</button>
+</div>
+
+<div class="code-tab-content active" data-tab="py">
+<span class="filename">regex-py.py</span>
+<pre><span class="kw">import</span> re
+
+<span class="comment"># --- 1. 從 FASTA header 抽 RefSeq ID + 版本 ---</span>
+header = <span class="str">"&gt;NM_001234.5 Homo sapiens TP53, mRNA"</span>
+m = re.<span class="func">search</span>(<span class="str">r"^&gt;(?P&lt;id&gt;\w+\.\d+)\s+(?P&lt;sp&gt;\w+\s\w+)"</span>, header)
+<span class="func">print</span>(m.<span class="func">group</span>(<span class="str">"id"</span>))   <span class="comment"># NM_001234.5</span>
+<span class="func">print</span>(m.<span class="func">group</span>(<span class="str">"sp"</span>))   <span class="comment"># Homo sapiens</span>
+
+<span class="comment"># --- 2. 切掉 ENSG 版本號 ---</span>
+ids = [<span class="str">"ENSG00000141510.18"</span>, <span class="str">"ENSG00000136997.20"</span>]
+stripped = [re.<span class="func">sub</span>(<span class="str">r"\.\d+$"</span>, <span class="str">""</span>, x) <span class="kw">for</span> x <span class="kw">in</span> ids]
+<span class="func">print</span>(stripped)   <span class="comment"># ['ENSG00000141510', 'ENSG00000136997']</span>
+
+<span class="comment"># --- 3. 找 EcoRI 切位 GAATTC，回傳所有位置 ---</span>
+dna = <span class="str">"GGAATTCAAATGAATTCCCC"</span>
+sites = [m.<span class="func">start</span>() <span class="kw">for</span> m <span class="kw">in</span> re.<span class="func">finditer</span>(<span class="str">r"GAATTC"</span>, dna)]
+<span class="func">print</span>(sites)   <span class="comment"># [1, 12]  — 兩個切位 (0-based)</span>
+
+<span class="comment"># --- 4. N-glycosylation motif: N[^P][ST] (Prosite) ---</span>
+protein = <span class="str">"MAANGSTKVNATPKLNRTQ"</span>
+glyco = re.<span class="func">findall</span>(<span class="str">r"N[^P][ST]"</span>, protein)
+<span class="func">print</span>(glyco)   <span class="comment"># ['NGS', 'NAT', 'NRT']</span>
+
+<span class="comment"># --- 5. compile 一次重複用 (大資料百倍加速) ---</span>
+ECORI = re.<span class="func">compile</span>(<span class="str">r"GAATTC"</span>)
+<span class="kw">for</span> seq <span class="kw">in</span> large_seq_list:
+    hits = ECORI.<span class="func">findall</span>(seq)</pre>
+</div>
+
+<div class="code-tab-content" data-tab="r">
+<span class="filename">regex-r.R</span>
+<pre><span class="func">library</span>(stringr)
+
+<span class="comment"># --- 1. 從 FASTA header 抽 RefSeq ID ---</span>
+header &lt;- <span class="str">"&gt;NM_001234.5 Homo sapiens TP53, mRNA"</span>
+<span class="func">str_match</span>(header, <span class="str">"^&gt;(\\w+\\.\\d+)\\s+(\\w+\\s\\w+)"</span>)
+<span class="comment">#      [,1]                  [,2]          [,3]</span>
+<span class="comment"># [1,] "&gt;NM_001234.5 Homo s" "NM_001234.5" "Homo sapiens"</span>
+
+<span class="comment"># --- 2. 切掉 ENSG 版本號 ---</span>
+ids &lt;- <span class="func">c</span>(<span class="str">"ENSG00000141510.18"</span>, <span class="str">"ENSG00000136997.20"</span>)
+<span class="func">str_replace</span>(ids, <span class="str">"\\.\\d+$"</span>, <span class="str">""</span>)
+<span class="comment"># [1] "ENSG00000141510" "ENSG00000136997"</span>
+
+<span class="comment"># --- 3. EcoRI 切位 ---</span>
+dna &lt;- <span class="str">"GGAATTCAAATGAATTCCCC"</span>
+<span class="func">str_locate_all</span>(dna, <span class="str">"GAATTC"</span>)
+<span class="comment"># [[1]]</span>
+<span class="comment">#      start end</span>
+<span class="comment"># [1,]     2   7   (注意 R 是 1-based！)</span>
+<span class="comment"># [2,]    13  18</span>
+
+<span class="comment"># --- 4. N-glycosylation motif ---</span>
+protein &lt;- <span class="str">"MAANGSTKVNATPKLNRTQ"</span>
+<span class="func">str_extract_all</span>(protein, <span class="str">"N[^P][ST]"</span>)
+<span class="comment"># [[1]] [1] "NGS" "NAT" "NRT"</span>
+
+<span class="comment"># --- 5. tidy-style: 對 data.frame 一欄全套用 ---</span>
+df &lt;- tibble(id = ids)
+df %&gt;% mutate(stripped = <span class="func">str_remove</span>(id, <span class="str">"\\.\\d+$"</span>))</pre>
+</div>
+
+<div class="code-tab-content" data-tab="sh">
+<span class="filename">one-liners-bash.sh</span>
+<pre><span class="comment"># --- 1. grep: 找 FASTA header 中含 TP53 的條目 ---</span>
+grep -E <span class="str">"^&gt;.*TP53"</span> proteins.fa
+
+<span class="comment"># --- 2. grep -oE: 只取匹配 (不要整行) ---</span>
+grep -oE <span class="str">"NM_[0-9]+\.[0-9]+"</span> headers.txt | sort -u
+
+<span class="comment"># --- 3. sed: 切掉 ENSG 版本號 (in-place 加 -i) ---</span>
+sed -E <span class="str">'s/\.[0-9]+$//'</span> ensembl_ids.txt &gt; ensembl_ids_noversion.txt
+
+<span class="comment"># --- 4. awk: 對 VCF 第 1 欄 (CHROM) 篩 chr17 ---</span>
+awk -F<span class="str">'\t'</span> <span class="str">'$1 == "chr17" || /^#/'</span> sample.vcf &gt; chr17.vcf
+
+<span class="comment"># --- 5. awk + regex: 對 FASTQ 第 4 行解 Phred (示意) ---</span>
+awk <span class="str">'NR%4==2 {seq=$0} NR%4==0 {
+  for (i=1;i&lt;=length($0);i++)
+    print substr(seq,i,1), substr($0,i,1)
+}'</span> sample.fq | head
+
+<span class="comment"># --- 6. 鏈起來: 從 GTF 抽出所有 gene_name ---</span>
+grep -P <span class="str">'^chr1\t'</span> gencode.v45.gtf \
+  | grep -oP <span class="str">'gene_name "[^"]+"'</span> \
+  | sed -E <span class="str">'s/gene_name "([^"]+)"/\1/'</span> \
+  | sort -u &gt; chr1_genes.txt</pre>
+</div>
+</div>
+</section>
+
+<!-- ===== Section 6: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="決策樹" data-en="DECISION TREE">決策樹</div>
+<h2 data-zh="五、決策樹：regex / parser / 完整文法？" data-en="V. Decision Tree: Regex vs Parser vs Full Grammar?">五、決策樹：regex / parser / 完整文法？</h2>
+
+<div class="decision-tree">
+<h4 data-zh="該用什麼工具來處理我的文字？" data-en="Which tool to process my text?">該用什麼工具來處理文字？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">資料是 <strong>單行、固定模式</strong> (像 ENSG ID、座標、ID 含版本) 嗎？</span><span data-lang="en">Is it <strong>single-line, fixed pattern</strong> (ENSG ID, coords, ID with version)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">→ <strong>regex 完全夠用</strong>。Python <code>re</code>、R <code>stringr</code>、shell <code>grep -E</code>。</span><span data-lang="en">→ <strong>Regex is enough</strong>. Python <code>re</code>, R <code>stringr</code>, shell <code>grep -E</code>.</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">資料是 <strong>有 header、有欄位定義</strong> (VCF, GFF3, SAM, BED) 嗎？</span><span data-lang="en">Does it have <strong>headers and defined columns</strong> (VCF, GFF3, SAM, BED)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">→ <strong>用專用 parser</strong>：cyvcf2 / pysam / Biopython / Rsamtools / rtracklayer。不要自己用 regex 解！</span><span data-lang="en">→ <strong>Use a dedicated parser</strong>: cyvcf2 / pysam / Biopython / Rsamtools / rtracklayer. Do not hand-roll regex.</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">資料是 <strong>有巢狀結構 / 平衡括弧</strong> (XML, JSON, Newick tree) 嗎？</span><span data-lang="en">Is it <strong>nested / balanced brackets</strong> (XML, JSON, Newick tree)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">→ <strong>必須用完整文法 parser</strong>。Python <code>json</code>/<code>xml.etree</code>、R <code>jsonlite</code>/<code>xml2</code>、ete3 (Newick)。Regex 在數學上無法解析巢狀結構！</span><span data-lang="en">→ <strong>Must use a grammar parser</strong>. Python <code>json</code>/<code>xml.etree</code>, R <code>jsonlite</code>/<code>xml2</code>, ete3 (Newick). Regex is provably unable to parse nesting!</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">你已經寫了 <strong>3 層以上的 regex backreference</strong>？</span><span data-lang="en">Already at <strong>3+ levels of backreference</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">→ <strong>停下，換語言或用 parser</strong>。難維護的 regex 就是 bug 培養皿。</span><span data-lang="en">→ <strong>Stop, switch to a parser</strong>. Unmaintainable regex breeds bugs.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 7: Tips ===== -->
+<section class="section">
+<div class="section-label" data-zh="實戰心法" data-en="PRO TIPS">實戰心法</div>
+<h2 data-zh="六、五個讓 regex 不咬你的好習慣" data-en="VI. Five Habits So Regex Doesn't Bite You">六、五個讓 regex 不咬你的好習慣</h2>
+
+<div data-lang="zh">
+<ol>
+<li><strong>永遠用 raw string</strong>：Python 寫 <code>r"\d+"</code>、R 寫 <code>"\\d+"</code>。否則 <code>\d</code> 在普通字串會被當成警告或抹掉。</li>
+<li><strong>compile 一次、用很多次</strong>：<code>p = re.compile(r"...")</code>，掃 100 萬條序列時可省 30–50% 時間。</li>
+<li><strong>用 regex101.com 視覺化</strong>：免費、即時、支援 Python/PCRE/JavaScript 方言切換，貼上 pattern 後會逐字解釋。</li>
+<li><strong>多用具名群組</strong>：<code>(?P&lt;chrom&gt;chr\d+)</code> 而非 <code>(chr\d+)</code>。半年後回來看 code 你會感謝自己。</li>
+<li><strong>遇到嵌套結構就投降</strong>：HTML、JSON、Newick tree、平衡括弧——regex 數學上做不到，請用 parser。</li>
+</ol>
+</div>
+
+<div data-lang="en">
+<ol>
+<li><strong>Always use raw strings:</strong> Python <code>r"\d+"</code>, R <code>"\\d+"</code>. Otherwise <code>\d</code> in a plain string triggers warnings or gets eaten.</li>
+<li><strong>Compile once, use many:</strong> <code>p = re.compile(r"...")</code> saves 30–50% time when scanning 1 M sequences.</li>
+<li><strong>Use regex101.com:</strong> free, instant, supports Python/PCRE/JavaScript dialects, explains the pattern token by token.</li>
+<li><strong>Named groups for clarity:</strong> <code>(?P&lt;chrom&gt;chr\d+)</code> beats <code>(chr\d+)</code>. Future-you will thank present-you.</li>
+<li><strong>Surrender on nesting:</strong> HTML, JSON, Newick, balanced brackets — regex is mathematically incapable; reach for a parser.</li>
+</ol>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>學習路線：</strong>(1) 先掌握 <code>\d \w \s . ^ $ + * ?</code>，(2) 練熟 <code>[ ]</code> 與 <code>( )</code>，(3) 用 regex101 練 5 個生物資訊範例，(4) 之後遇到要解 VCF/GFF3 時主動改用 parser。三天可以脫盲。</span>
+<span data-lang="en"><strong>Learning path:</strong> (1) master <code>\d \w \s . ^ $ + * ?</code>, (2) drill <code>[ ]</code> and <code>( )</code>, (3) do 5 bioinfo examples on regex101, (4) when VCF/GFF3 appear, switch to a parser. Three days clears the fog.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 給 ID 字串 ENSG00000141510.18，要切掉版本號 .18，下列哪個 regex 最正確？" data-en="Q1: To strip the version from ENSG00000141510.18, which regex is best?">Q1: ENSG00000141510.18 要切掉版本 .18，下列哪個 regex 最對？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) .18" data-en="(A) .18">(A) <code>.18</code></span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) \\.\\d" data-en="(B) \\.\\d">(B) <code>\.\d</code></span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) \\.\\d+$" data-en="(C) \\.\\d+$">(C) <code>\.\d+$</code></span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) [0-9]+" data-en="(D) [0-9]+">(D) <code>[0-9]+</code></span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(A) <code>.18</code> — <code>.</code> 是「任意字元」會誤匹配；(B) 只匹配一位數；(C) <code>\.\d+$</code> 才正確：<code>\.</code> 逃逸的真實點、<code>\d+</code> 一位以上數字、<code>$</code> 錨定行尾——精準切到「點 + 多位數字 + 結尾」。</span>
+<span data-lang="en"><strong>Explanation:</strong> (A) <code>.18</code> — <code>.</code> matches any char, false positives; (B) only one digit; (C) <code>\.\d+$</code> is correct: <code>\.</code> escaped literal dot, <code>\d+</code> one+ digits, <code>$</code> end-of-line — exactly "dot + digits + end".</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 想在字串中找「最短的」匹配 (non-greedy)，下列正確的寫法是？" data-en="Q2: To match the shortest (non-greedy) span, which is right?">Q2: 想找「最短匹配 (non-greedy)」，下列寫法正確的是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) .+ (預設就是)" data-en="(A) .+ (default)">(A) <code>.+</code> (預設)</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) .+? (在量詞後加問號)" data-en="(B) .+? (add ? after quantifier)">(B) <code>.+?</code> (量詞後加 <code>?</code>)</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) (.+) (用群組)" data-en="(C) (.+) (use group)">(C) <code>(.+)</code> (用群組)</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) .+ 加 ^ 錨點" data-en="(D) .+ with ^ anchor">(D) <code>.+</code> + <code>^</code> 錨點</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>regex 量詞 <code>*</code>、<code>+</code>、<code>?</code>、<code>{n,m}</code> 預設皆為貪婪 (吃越多越好)。在量詞後加 <code>?</code> 變成 lazy (吃越少越好)。<code>.+?</code> 就是 lazy 寫法。實務上更建議用 <code>[^X]+</code> 形式 (negated class) 明確指出邊界字元。</span>
+<span data-lang="en"><strong>Explanation:</strong> Quantifiers <code>*</code>, <code>+</code>, <code>?</code>, <code>{n,m}</code> default to greedy. Appending <code>?</code> makes them lazy. <code>.+?</code> is the canonical lazy form. Best practice: prefer a negated class like <code>[^X]+</code> for clearer boundary intent.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 下列哪一個是 regex 處理不了的問題？" data-en="Q3: Which problem can regex NOT solve?">Q3: 下列哪一個 regex 處理不了？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 找 EcoRI 切位 GAATTC" data-en="(A) Find EcoRI site GAATTC">(A) 找 EcoRI 切位 GAATTC</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 從 FASTA header 抽 RefSeq ID" data-en="(B) Pull RefSeq ID from FASTA header">(B) 從 FASTA header 抽 RefSeq ID</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) 解析 Newick 樹中的巢狀平衡括弧" data-en="(C) Parse balanced nested brackets in a Newick tree">(C) 解析 Newick 樹的巢狀平衡括弧</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 切掉 ENSG 版本號 .18" data-en="(D) Strip .18 from ENSG IDs">(D) 切掉 ENSG 版本號 .18</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>正則表達式只能描述「正規語言 (regular language)」，<strong>無法解析嵌套 / 平衡結構</strong>——這在 Chomsky 文法層級中是定理。Newick、HTML、JSON、XML 需要用 context-free grammar parser。前三個範例都是線性模式匹配，regex 都搞得定。</span>
+<span data-lang="en"><strong>Explanation:</strong> Regex can only describe "regular languages"; <strong>it cannot parse nesting / balanced structures</strong> — this is a theorem in Chomsky's hierarchy. Newick / HTML / JSON / XML need a context-free grammar parser. The other three are flat pattern matching that regex handles cleanly.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="bio-file-formats.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Prev">上一章</span></span><span class="nav-title" data-zh="B2 生物資料格式" data-en="B2 Biological File Formats">B2 生物資料格式</span></a>
+<a href="biopython-bioconductor.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="B4 Biopython 與 Bioconductor" data-en="B4 Biopython & Bioconductor">B4 Biopython 與 Bioconductor</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

@@ -1,0 +1,488 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>A2: 開發環境建置 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html" class="active">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK A · CHAPTER 2 / 24</div>
+<h1 data-zh="開發環境建置：uv、Mamba、Pixi、Positron" data-en="Development Environment Setup: uv, Mamba, Pixi, Positron">開發環境建置：uv、Mamba、Pixi、Positron</h1>
+<p class="subtitle" data-lang="zh">2024 起，Python/R 環境管理工具被一群新世代套件管理器重新洗牌——uv 比 pip 快 100 倍、Mamba 取代 conda 解算器、Pixi 一檔走天下、Positron 把 Posit 的 IDE 哲學移植到 VS Code 核心。</p>
+<p class="subtitle" data-lang="en">From 2024, Python/R environment management has been reshuffled by a new generation: uv is 100× faster than pip, Mamba replaces conda's solver, Pixi unifies multi-language envs, and Positron ports Posit's IDE philosophy onto VS Code core.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Overview ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="為什麼「環境」是第一塊絆腳石？" data-en="Why Environment Is the First Stumbling Block">為什麼「環境」是第一塊絆腳石？</h2>
+<div data-lang="zh">
+<p>每位生物資訊新手都會撞上同一塊牆：<strong>在自己電腦能跑、在合作者電腦不能跑</strong>。原因不在程式碼，而在於 Python / R 版本、套件版本、相依套件版本錯亂——這就是「相依地獄 (dependency hell)」。</p>
+<p>本章不教 Python / R 語法（那是 A3、A4 的事），而是把工具鏈建好：</p>
+<ul>
+<li><strong>語言本身：</strong>Python 3.12 (2024-10 釋出，效能優化 +5%)、R 4.4 (2024-04 釋出)。</li>
+<li><strong>套件管理器：</strong>uv (Python)、Mamba/Miniforge (跨語言)、Pixi (跨語言+任務)、renv (R)、pak (R)。</li>
+<li><strong>IDE：</strong>Positron (新)、VS Code、RStudio。</li>
+<li><strong>文件系統：</strong>Quarto 1.6 取代 Jupyter+R Markdown。</li>
+<li><strong>鎖檔 (lock files)：</strong>uv.lock、renv.lock、pixi.lock、environment.yml——可重現性的命根。</li>
+</ul>
+</div>
+<div data-lang="en">
+<p>Every bioinformatics newcomer hits the same wall: <strong>"works on my machine, fails on my collaborator's"</strong>. The culprit is rarely the code — it's mismatched Python/R versions, package versions, transitive dependencies. This is <em>dependency hell</em>.</p>
+<p>This chapter doesn't teach Python or R syntax (that's A3/A4). It builds the toolchain:</p>
+<ul>
+<li><strong>The languages:</strong> Python 3.12 (Oct 2024, +5% perf), R 4.4 (Apr 2024).</li>
+<li><strong>Package managers:</strong> uv (Python), Mamba/Miniforge (cross-lang), Pixi (cross-lang + tasks), renv (R), pak (R).</li>
+<li><strong>IDEs:</strong> Positron (new), VS Code, RStudio.</li>
+<li><strong>Document system:</strong> Quarto 1.6, the next-gen Jupyter+R Markdown.</li>
+<li><strong>Lock files:</strong> uv.lock, renv.lock, pixi.lock, environment.yml — the lifeblood of reproducibility.</li>
+</ul>
+</div>
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>核心原則：每個專案一個獨立環境 (one env per project)。</strong>不要把所有套件裝進系統 Python——三個月後你會在 NumPy 1.26 與 NumPy 2.0 之間進退兩難。</span>
+<span data-lang="en"><strong>Core rule: one isolated env per project.</strong> Do NOT install everything into system Python — three months later you'll be stuck between NumPy 1.26 and NumPy 2.0.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Python managers ===== -->
+<section class="section">
+<div class="section-label" data-zh="Python 套件管理器" data-en="PYTHON MANAGERS">Python 套件管理器</div>
+<h2 data-zh="一、Python 套件管理器五雄並起" data-en="I. The Five Contenders for Python Package Management">一、Python 套件管理器五雄並起</h2>
+<div data-lang="zh">
+<p>2024 年是 Python 套件管理大洗牌的一年。傳統 <code>pip + venv</code> 因解算速度慢、無 lock 檔正在被淘汰；Anaconda 母公司 Anaconda Inc 2024 春季更新商業使用條款後，>200 人組織使用 Anaconda 商業頻道 (含 <code>defaults</code>) 須付費，迫使學界與業界全面轉向 <code>conda-forge</code>。</p>
+
+<h3>五大選手簡介</h3>
+<ul>
+<li><strong>pip + venv：</strong>Python 官方原生，所有人都會用，但慢、解算淺、沒有 lock 檔。</li>
+<li><strong>conda：</strong>Anaconda 公司 2012 推出，跨語言（含 C/Fortran 二進位）、跨平台，但<strong>2024 起 defaults 頻道商業限制</strong>。解算器在大環境會崩潰式變慢。</li>
+<li><strong>Mamba (Miniforge)：</strong>由 mamba-org 維護，是 conda 的 C++ 重寫版，解算速度快 10-100 倍。<strong>Miniforge 是社群版 Miniconda，預設只用 conda-forge 頻道，免商業限制</strong>。</li>
+<li><strong>uv：</strong>Astral 公司 2024-02 釋出，Rust 寫成，與 pip 完全相容但 <strong>10-100 倍快</strong>。2024-08 加入 <code>uv pip</code>、<code>uv venv</code>、<code>uv lock</code>、<code>uv add</code> 完整工具鏈。截至 2024-12 已是 GitHub 上 Python 工具星數最多的新星。</li>
+<li><strong>Pixi：</strong>prefix.dev 2023 推出，建在 Rust + conda-forge 之上，<strong>一個 pixi.toml 同時管理 Python 與 R</strong>，內建 task runner 與 lock 檔。對混語言生物資訊專案特別合用。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>2024 was Python packaging's year of reshuffling. Legacy <code>pip + venv</code> is fading due to slow resolution and no lock files. Anaconda Inc updated its commercial terms in spring 2024: orgs with &gt;200 employees using Anaconda's commercial channels (including <code>defaults</code>) must now pay — pushing academia and industry to <code>conda-forge</code>.</p>
+
+<h3>The five contenders</h3>
+<ul>
+<li><strong>pip + venv:</strong> stock Python, universally known. But slow, shallow resolver, no lock file.</li>
+<li><strong>conda:</strong> Anaconda Inc, 2012. Cross-language (C/Fortran binaries), cross-platform, but <strong>defaults channel commercially restricted from 2024</strong>. Solver chokes on big envs.</li>
+<li><strong>Mamba (Miniforge):</strong> by mamba-org, a C++ rewrite of conda's solver — 10-100× faster. <strong>Miniforge is the community Miniconda, defaulting to conda-forge — free of Anaconda licensing.</strong></li>
+<li><strong>uv:</strong> Astral, Feb 2024, written in Rust. Drop-in pip replacement, <strong>10-100× faster</strong>. By Aug 2024 ships full <code>uv pip</code> / <code>uv venv</code> / <code>uv lock</code> / <code>uv add</code> toolchain. As of Dec 2024, the most-starred new Python tool on GitHub.</li>
+<li><strong>Pixi:</strong> prefix.dev, 2023. Built on Rust + conda-forge. <strong>One pixi.toml manages Python AND R together</strong>; built-in task runner and lock file. Ideal for mixed-language bioinformatics projects.</li>
+</ul>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="工具" data-en="Tool">工具</th>
+<th data-zh="跨語言" data-en="Cross-lang">跨語言</th>
+<th data-zh="速度" data-en="Speed">速度</th>
+<th data-zh="lock 檔" data-en="Lock file">lock 檔</th>
+<th data-zh="商業限制" data-en="Commercial OK">商業限制</th>
+<th data-zh="推薦情境" data-en="Best for">推薦情境</th>
+</tr></thead><tbody>
+<tr><td><code>pip + venv</code></td><td data-zh="僅 Python" data-en="Python only">僅 Python</td><td data-zh="慢" data-en="Slow">🐌</td><td data-zh="無 (僅 requirements.txt)" data-en="None (requirements.txt only)">❌</td><td data-zh="無限制" data-en="OK">✅</td><td data-zh="腳本玩家、CI" data-en="Scripters, CI">腳本玩家、CI</td></tr>
+<tr><td><code>conda</code> (Anaconda)</td><td data-zh="是 (Python/R/C)" data-en="Yes (Python/R/C)">是</td><td data-zh="極慢 (老解算器)" data-en="Very slow (legacy solver)">🐢</td><td data-zh="environment.yml" data-en="environment.yml">⚠️</td><td data-zh="defaults 受限" data-en="defaults restricted">❌</td><td data-zh="不推薦 (用 Mamba 代)" data-en="Not recommended (use Mamba)">不推薦</td></tr>
+<tr><td><code>Mamba</code> (Miniforge)</td><td data-zh="是" data-en="Yes">是</td><td>🚀 10-100×</td><td>environment.yml</td><td data-zh="✅ 純 conda-forge" data-en="✅ pure conda-forge">✅</td><td data-zh="生物資訊主力 (Bioconda)" data-en="Main bioinfo (Bioconda)">生物資訊主力</td></tr>
+<tr><td><code>uv</code></td><td data-zh="僅 Python" data-en="Python only">僅 Python</td><td>🚀🚀 10-100×</td><td><code>uv.lock</code></td><td>✅</td><td data-zh="純 Python 專案、ML" data-en="Pure Python, ML">純 Python、ML</td></tr>
+<tr><td><code>Pixi</code></td><td data-zh="是 (Python/R/C/Node)" data-en="Yes (Python/R/C/Node)">是</td><td>🚀 (Mamba 解算器)</td><td><code>pixi.lock</code> + <code>pixi.toml</code></td><td data-zh="✅ conda-forge" data-en="✅ conda-forge">✅</td><td data-zh="混語言、含 R" data-en="Mixed-lang inc. R">混語言、含 R</td></tr>
+</tbody></table>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>Anaconda 2024 商業條款警告：</strong>若你所在的機構（公司、政府、>200 人的非營利、大型大學）使用 Anaconda 商業頻道（<code>defaults</code>、<code>anaconda.com</code>），須付授權費 (約 USD 50/user/月)。改用 <strong>Miniforge</strong>（純 conda-forge）即可免費。生物資訊圈強烈建議：<code>conda → mamba</code>，<code>defaults → conda-forge + bioconda</code>。</span>
+<span data-lang="en"><strong>Anaconda 2024 commercial-terms warning:</strong> if your org (company, government, &gt;200-employee nonprofit, large university) uses Anaconda's commercial channels (<code>defaults</code>, <code>anaconda.com</code>), license fees apply (~USD 50/user/month). Switch to <strong>Miniforge</strong> (pure conda-forge) — free. Bioinformatics consensus: <code>conda → mamba</code>, <code>defaults → conda-forge + bioconda</code>.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: R managers ===== -->
+<section class="section">
+<div class="section-label" data-zh="R 環境" data-en="R ENVIRONMENT">R 環境</div>
+<h2 data-zh="二、R 的世界：CRAN、Bioconductor、renv、pak" data-en="II. The R World: CRAN, Bioconductor, renv, pak">二、R 的世界：CRAN、Bioconductor、renv、pak</h2>
+<div data-lang="zh">
+<p>R 的環境管理哲學與 Python 不同：R 預設「一個系統一份 R 安裝 + 全域套件庫」。但在多專案場景中，不同專案需要不同套件版本——這時要把 R 套件「專案隔離」。</p>
+
+<h3>R 安裝與套件源</h3>
+<ul>
+<li><strong>R 4.4 from CRAN</strong>: <a href="https://cran.r-project.org">cran.r-project.org</a>。2024-04-24 釋出，新增 <code>%||%</code> 內建運算子。Windows / macOS / Linux 三平台官方二進位。</li>
+<li><strong>Posit Public Package Manager (P3M)</strong>: <code>https://packagemanager.posit.co</code>——Posit 提供的 CRAN 鏡像 + 預編譯二進位。安裝套件速度比官方 CRAN 快 5-10 倍 (尤其 Linux)。</li>
+<li><strong>Bioconductor</strong>: Gentleman 等人 2004 (<em>Genome Biology</em>, DOI <a href="https://doi.org/10.1186/gb-2004-5-10-r80">10.1186/gb-2004-5-10-r80</a>) 為基因組學設計的 R 套件庫。每半年一次發行，必須與特定 R 版本配對 (Bioconductor 3.19 配 R 4.4)。</li>
+</ul>
+
+<h3>套件管理工具</h3>
+<ul>
+<li><strong>renv</strong>: Posit 維護的「專案隔離 + lockfile」工具。<code>renv::init()</code> 把當前專案套件複製到 <code>renv/library/</code>，<code>renv::snapshot()</code> 寫入 <code>renv.lock</code>。等於 Python 的 venv + requirements.txt 合一。</li>
+<li><strong>pak</strong>: Posit 2022 推出的新一代安裝器，平行下載 + 解算 + 編譯，比 <code>install.packages()</code> 快 3-5 倍。能一行裝 GitHub / Bioconductor / CRAN 混合來源：<code>pak::pkg_install("user/repo")</code>。</li>
+<li><strong>BiocManager</strong>: 安裝 Bioconductor 專用套件的標準介面：<code>BiocManager::install("DESeq2")</code>。會自動配對你的 R 版本。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>R's environment philosophy differs from Python's: by default one R install + one global library per system. For multi-project work, you need <em>per-project isolation</em>.</p>
+
+<h3>R install &amp; package sources</h3>
+<ul>
+<li><strong>R 4.4 from CRAN</strong>: <a href="https://cran.r-project.org">cran.r-project.org</a>. Released 2024-04-24, adds built-in <code>%||%</code>. Official binaries for Windows / macOS / Linux.</li>
+<li><strong>Posit Public Package Manager (P3M)</strong>: <code>https://packagemanager.posit.co</code> — Posit-hosted CRAN mirror + prebuilt binaries. 5-10× faster install (esp. Linux).</li>
+<li><strong>Bioconductor</strong>: Gentleman et al. 2004 (<em>Genome Biology</em>, DOI <a href="https://doi.org/10.1186/gb-2004-5-10-r80">10.1186/gb-2004-5-10-r80</a>) — R packages for genomics. Releases biannually, pinned to an R version (Bioconductor 3.19 ↔ R 4.4).</li>
+</ul>
+
+<h3>Package management tools</h3>
+<ul>
+<li><strong>renv</strong>: Posit's "project isolation + lockfile" tool. <code>renv::init()</code> copies the project's packages to <code>renv/library/</code>; <code>renv::snapshot()</code> writes <code>renv.lock</code>. R's equivalent of venv + requirements.txt.</li>
+<li><strong>pak</strong>: Posit 2022 next-gen installer. Parallel download + resolve + compile, 3-5× faster than <code>install.packages()</code>. One call installs from GitHub / Bioconductor / CRAN: <code>pak::pkg_install("user/repo")</code>.</li>
+<li><strong>BiocManager</strong>: the standard for Bioconductor packages: <code>BiocManager::install("DESeq2")</code>. Auto-pairs to your R version.</li>
+</ul>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>Bioconductor 規則：</strong>務必用 <code>BiocManager::install()</code> 而非 <code>install.packages()</code>——它會確保你拿到與你 R 版本相容的 Bioconductor 版本。混用版本會出現「DESeq2 找不到 SummarizedExperiment」這類詭異錯誤。</span>
+<span data-lang="en"><strong>Bioconductor rule:</strong> always use <code>BiocManager::install()</code>, never plain <code>install.packages()</code> — it pairs Bioconductor to your R version. Mixing versions yields cryptic errors like "DESeq2 can't find SummarizedExperiment".</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: IDEs ===== -->
+<section class="section">
+<div class="section-label" data-zh="IDE 選擇" data-en="IDE CHOICE">IDE 選擇</div>
+<h2 data-zh="三、IDE 三巨頭：Positron、VS Code、RStudio" data-en="III. The Three IDEs: Positron, VS Code, RStudio">三、IDE 三巨頭：Positron、VS Code、RStudio</h2>
+<div data-lang="zh">
+<p>2024-06，<strong>Posit (前 RStudio 公司) 發布 Positron</strong>——基於 Code OSS (VS Code 的開源核心) 客製，內建 Python 與 R 雙語 console、變數檢視、繪圖窗格。Positron 等於把 RStudio 的「資料科學 IDE 體驗」搬上 VS Code 的現代化基底。</p>
+
+<h3>三大 IDE 比較</h3>
+<ul>
+<li><strong>Positron (2024-06 beta, 2025 穩定釋出)：</strong>R+Python 內建雙語，原生變數檢視與繪圖窗格，UI 像 RStudio + VS Code 的綜合體。<strong>未來 5 年最值得投資的選擇</strong>，尤其若你雙語工作。</li>
+<li><strong>VS Code + 擴充：</strong>裝 Python 擴充 (Microsoft)、Jupyter、R Extension (Yuki Ueda)、Quarto、GitLens、Pylance。彈性最大、社群最廣。如果你做 ML、雲端、Docker，VS Code 仍是首選。</li>
+<li><strong>RStudio：</strong>2011 由 JJ Allaire 創立，R 的事實標準 IDE。介面成熟、文件齊全、Posit 維護。雖然 Posit 把心力轉向 Positron，RStudio 短期內不會停更——對純 R 工作流仍極優秀。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>In June 2024, <strong>Posit (formerly RStudio Inc.) released Positron</strong> — built on Code OSS (the open-source core of VS Code), with native Python and R consoles, variable explorer, plot pane. Positron brings RStudio's data-science IDE feel onto VS Code's modern foundation.</p>
+
+<h3>IDE comparison</h3>
+<ul>
+<li><strong>Positron (June 2024 beta, 2025 GA):</strong> R+Python built in, native variable explorer and plot pane. UI = RStudio × VS Code. <strong>The best long-term bet</strong>, especially if you work bilingually.</li>
+<li><strong>VS Code + extensions:</strong> Python (Microsoft), Jupyter, R Extension (Yuki Ueda), Quarto, GitLens, Pylance. Maximum flexibility and the largest community. For ML / cloud / Docker work, still top choice.</li>
+<li><strong>RStudio:</strong> JJ Allaire, 2011, the de-facto R IDE. Mature, documented, Posit-maintained. While Posit pivots to Positron, RStudio won't be retired soon — still excellent for pure-R workflows.</li>
+</ul>
+</div>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">🪐</div>
+  <h4>Positron</h4>
+  <p data-lang="zh">Posit 2024-06 推出。R+Python 雙語一站式 IDE，內建變數檢視、繪圖、Help、Connections。MIT 授權、跨平台。<a href="https://positron.posit.co">positron.posit.co</a></p>
+  <p data-lang="en">Posit, June 2024. Bilingual R+Python IDE with native variable explorer, plots, Help, Connections. MIT, cross-platform. <a href="https://positron.posit.co">positron.posit.co</a></p></div>
+
+  <div class="card"><div class="card-icon">💻</div>
+  <h4>VS Code</h4>
+  <p data-lang="zh">Microsoft 2015 起，全球最受歡迎的編輯器 (Stack Overflow 2024)。透過擴充支援 Python、R、Quarto、Docker、Remote-SSH。生物資訊雲端工作首選。</p>
+  <p data-lang="en">Microsoft, 2015. Most popular editor globally (SO 2024). Extensions for Python, R, Quarto, Docker, Remote-SSH. Top pick for cloud bioinformatics.</p></div>
+
+  <div class="card"><div class="card-icon">📊</div>
+  <h4>RStudio</h4>
+  <p data-lang="zh">2011 起，R 的家。Source/Console/Environment/Plots 四象限版面塑造了一代 R 使用者的習慣。仍是純 R 工作的最舒適選擇。</p>
+  <p data-lang="en">Since 2011, R's home. The four-pane Source/Console/Environment/Plots layout shaped a generation of R users. Still the smoothest pure-R experience.</p></div>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="該裝哪個環境管理器？" data-en="Which environment manager should I install?">該裝哪個環境管理器？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">你的專案<strong>只用 Python</strong>，且大多是 ML / 雲端 / 一般程式？</span><span data-lang="en">Project is <strong>Python-only</strong>, mostly ML / cloud / general?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>uv</strong>。速度、lock 檔、相容性全面領先。</span><span data-lang="en">Use <strong>uv</strong>. Speed, lock, compatibility — all wins.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">你需要 <strong>Bioconda / 含 C++ 二進位</strong> (例如 samtools、bwa、bcftools)？</span><span data-lang="en">Need <strong>Bioconda / native binaries</strong> (samtools, bwa, bcftools)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>Mamba (Miniforge)</strong> + <code>bioconda</code> + <code>conda-forge</code> 頻道。</span><span data-lang="en">Use <strong>Mamba (Miniforge)</strong> + <code>bioconda</code> + <code>conda-forge</code> channels.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">你的專案<strong>同時用 Python 與 R</strong>，且要把分析步驟也版控？</span><span data-lang="en">Project mixes <strong>Python and R</strong>, plus task-running?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>Pixi</strong>，一個 <code>pixi.toml</code> 統一管理兩語言與分析 tasks。</span><span data-lang="en">Use <strong>Pixi</strong>: one <code>pixi.toml</code> manages both languages plus pipeline tasks.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">純 <strong>R</strong> 專案？</span><span data-lang="en">Pure <strong>R</strong> project?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">系統裝 R 4.4 → 專案內 <code>renv::init()</code> → 用 <code>pak</code> 安裝套件。</span><span data-lang="en">System R 4.4 → in-project <code>renv::init()</code> → install with <code>pak</code>.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 5: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="四、五段範例：把 5 個工具都跑一遍" data-en="IV. Five Snippets: All Five Tools in Action">四、五段範例：把 5 個工具都跑一遍</h2>
+<div data-lang="zh">
+<p>底下 5 個分頁，從 <strong>uv → Mamba → Pixi → renv → pak</strong>，把你之後 6 個月最常打的指令一次秀完。建議開兩個視窗：終端 + 這頁，邊看邊敲。</p>
+</div>
+<div data-lang="en">
+<p>Five tabs below, from <strong>uv → Mamba → Pixi → renv → pak</strong> — the commands you'll type most over the next six months. Open two windows: terminal + this page, and type along.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">uv-cmds.sh</button>
+<button class="code-tab-btn" onclick="ct(this,1)">mamba-env.yml</button>
+<button class="code-tab-btn" onclick="ct(this,2)">pixi.toml</button>
+<button class="code-tab-btn" onclick="ct(this,3)">renv-init.R</button>
+<button class="code-tab-btn" onclick="ct(this,4)">pak-install.R</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">uv-cmds.sh</span><pre><span class="comment"># ─── Install uv (Astral, Rust-based, 10-100× faster than pip) ───</span>
+<span class="comment"># macOS / Linux:</span>
+curl -LsSf https://astral.sh/uv/install.sh | sh
+<span class="comment"># Windows PowerShell:</span>
+powershell -c <span class="str">"irm https://astral.sh/uv/install.ps1 | iex"</span>
+
+<span class="comment"># ─── Start a new project ───</span>
+uv init my-bioinfo-proj
+<span class="kw">cd</span> my-bioinfo-proj
+uv python install <span class="num">3.12</span>           <span class="comment"># pin Python version</span>
+uv add numpy pandas scanpy        <span class="comment"># add deps + auto-resolve</span>
+uv add --dev pytest ruff          <span class="comment"># dev-only deps</span>
+
+<span class="comment"># ─── Lock & sync ───</span>
+uv lock                            <span class="comment"># writes uv.lock</span>
+uv sync                            <span class="comment"># installs exactly what uv.lock says</span>
+
+<span class="comment"># ─── Run a script in the env ───</span>
+uv run python scripts/qc.py
+uv run pytest
+
+<span class="comment"># ─── Tree / remove / update ───</span>
+uv tree                            <span class="comment"># show dependency tree</span>
+uv remove pandas
+uv lock --upgrade-package numpy   <span class="comment"># bump one package</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">environment.yml (Mamba / Miniforge)</span><pre><span class="comment"># ─── environment.yml — declarative bioinfo env ───</span>
+<span class="kw">name</span>: rnaseq-2026
+<span class="kw">channels</span>:
+  - conda-forge
+  - bioconda
+<span class="kw">dependencies</span>:
+  - python=<span class="num">3.12</span>
+  - r-base=<span class="num">4.4</span>
+  - samtools=<span class="num">1.20</span>
+  - bwa-mem2
+  - bcftools
+  - star=<span class="num">2.7</span>.<span class="num">11b</span>
+  - multiqc
+  - snakemake-minimal=<span class="num">8</span>
+  - numpy
+  - pandas
+  - scanpy
+  - <span class="str">pip</span>
+  - <span class="kw">pip</span>:
+      - <span class="str">pydeseq2</span>          <span class="comment"># PyPI-only package</span>
+
+<span class="comment"># ─── Build the env ───</span>
+<span class="comment"># mamba env create -f environment.yml</span>
+<span class="comment"># mamba activate rnaseq-2026</span>
+<span class="comment"># mamba env export --from-history > env.lock.yml</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">pixi.toml</span><pre><span class="comment"># ─── pixi.toml — one file, Python + R + binaries ───</span>
+[<span class="kw">project</span>]
+name = <span class="str">"scrnaseq-2026"</span>
+channels = [<span class="str">"conda-forge"</span>, <span class="str">"bioconda"</span>]
+platforms = [<span class="str">"linux-64"</span>, <span class="str">"osx-arm64"</span>, <span class="str">"win-64"</span>]
+
+[<span class="kw">dependencies</span>]
+python = <span class="str">"3.12.*"</span>
+r-base = <span class="str">"4.4.*"</span>
+scanpy = <span class="str">"*"</span>
+bioconductor-deseq2 = <span class="str">"*"</span>
+samtools = <span class="str">"1.20.*"</span>
+quarto = <span class="str">"1.6.*"</span>
+
+[<span class="kw">pypi-dependencies</span>]
+pydeseq2 = <span class="str">"*"</span>
+
+[<span class="kw">tasks</span>]
+qc       = <span class="str">"python scripts/qc.py"</span>
+align    = <span class="str">"bash scripts/align.sh"</span>
+report   = <span class="str">"quarto render report.qmd"</span>
+all      = { depends-on = [<span class="str">"qc"</span>, <span class="str">"align"</span>, <span class="str">"report"</span>] }
+
+<span class="comment"># ─── Usage ───</span>
+<span class="comment"># pixi install            # build env from pixi.toml</span>
+<span class="comment"># pixi run all            # run the whole pipeline</span>
+<span class="comment"># pixi shell              # activate the env interactively</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">renv-init.R</span><pre><span class="comment"># ─── Initialize a renv-managed R project ───</span>
+<span class="comment"># 1. Open RStudio / Positron, set working dir to project root</span>
+setwd(<span class="str">"~/projects/rnaseq-2026"</span>)
+
+<span class="comment"># 2. Point CRAN to Posit P3M for faster installs (Linux binaries!)</span>
+<span class="func">options</span>(repos = <span class="func">c</span>(
+  P3M  = <span class="str">"https://packagemanager.posit.co/cran/latest"</span>,
+  CRAN = <span class="str">"https://cran.r-project.org"</span>
+))
+
+<span class="comment"># 3. Initialize renv: creates renv/, .Rprofile, renv.lock</span>
+<span class="func">install.packages</span>(<span class="str">"renv"</span>)
+renv::<span class="func">init</span>()
+
+<span class="comment"># 4. Install Bioconductor manager for genomics packages</span>
+<span class="func">install.packages</span>(<span class="str">"BiocManager"</span>)
+BiocManager::<span class="func">install</span>(version = <span class="str">"3.19"</span>)   <span class="comment"># pinned to R 4.4</span>
+BiocManager::<span class="func">install</span>(<span class="func">c</span>(<span class="str">"DESeq2"</span>, <span class="str">"limma"</span>, <span class="str">"edgeR"</span>))
+
+<span class="comment"># 5. Install tidyverse + ggplot2 from CRAN (via renv)</span>
+<span class="func">install.packages</span>(<span class="func">c</span>(<span class="str">"tidyverse"</span>, <span class="str">"ggplot2"</span>, <span class="str">"data.table"</span>))
+
+<span class="comment"># 6. Snapshot: write renv.lock for reproducibility</span>
+renv::<span class="func">snapshot</span>()                          <span class="comment"># commit renv.lock to git</span>
+
+<span class="comment"># Later, on a collaborator's machine:</span>
+<span class="comment"># renv::restore()    # rebuilds the exact same env from renv.lock</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">pak-install.R</span><pre><span class="comment"># ─── pak: next-gen R installer (Posit, 3-5× faster than install.packages) ───</span>
+<span class="func">install.packages</span>(<span class="str">"pak"</span>)
+
+<span class="comment"># Install from CRAN</span>
+pak::<span class="func">pkg_install</span>(<span class="str">"tidyverse"</span>)
+pak::<span class="func">pkg_install</span>(<span class="func">c</span>(<span class="str">"ggplot2"</span>, <span class="str">"data.table"</span>, <span class="str">"arrow"</span>))
+
+<span class="comment"># Install from Bioconductor (pak auto-detects)</span>
+pak::<span class="func">pkg_install</span>(<span class="str">"bioc::DESeq2"</span>)
+pak::<span class="func">pkg_install</span>(<span class="str">"bioc::SingleCellExperiment"</span>)
+
+<span class="comment"># Install from GitHub (replace install_github)</span>
+pak::<span class="func">pkg_install</span>(<span class="str">"satijalab/seurat"</span>)
+pak::<span class="func">pkg_install</span>(<span class="str">"r-lib/usethis@main"</span>)
+
+<span class="comment"># Inspect dependencies before installing (dry-run)</span>
+pak::<span class="func">pkg_deps</span>(<span class="str">"DESeq2"</span>)
+pak::<span class="func">pkg_deps_tree</span>(<span class="str">"Seurat"</span>)
+
+<span class="comment"># System lib check (very useful on Linux)</span>
+pak::<span class="func">pkg_system_requirements</span>(<span class="str">"sf"</span>, <span class="str">"ubuntu"</span>, <span class="str">"22.04"</span>)</pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 6: Quarto + workflow ===== -->
+<section class="section">
+<div class="section-label" data-zh="文件系統" data-en="DOCUMENT SYSTEM">文件系統</div>
+<h2 data-zh="五、Quarto 1.6：新時代的科學文件" data-en="V. Quarto 1.6: Scientific Documents Reimagined">五、Quarto 1.6：新時代的科學文件</h2>
+<div data-lang="zh">
+<p>Quarto 由謝益輝 (Yihui Xie) 主導，2022 由 Posit 釋出 1.0，<strong>2024 中 Quarto 1.6</strong> 加入更穩定的 typst PDF 引擎、改良互動 widget、更好的 R+Python+Julia 混語言支援。Quarto 是 R Markdown 與 Jupyter 的「集大成」：</p>
+<ul>
+<li><strong>程式 + 結果 + 敘述</strong>同一個 <code>.qmd</code> 檔，渲染成 HTML / PDF / Word / 投影片。</li>
+<li><strong>多核心</strong>：knitr (R)、Jupyter (Python)、ObservableJS——同一個檔可混 R + Python chunk。</li>
+<li><strong>引用 + 交叉引用 + 索引</strong>：完整學術文件功能 (CSL bib、Zotero)。</li>
+<li><strong>輸出格式統一</strong>：可投到 Nature 投稿模板 (quarto-journals)，也可生 reveal.js 投影片或部落格網站。</li>
+</ul>
+
+<h3>建議的專案結構</h3>
+</div>
+
+<div data-lang="en">
+<p>Quarto, led by Yihui Xie and released by Posit (1.0 in 2022; <strong>1.6 in mid-2024</strong>), adds the stable typst PDF engine, better interactive widgets, smoother R+Python+Julia mixing. Quarto is the heir to R Markdown + Jupyter:</p>
+<ul>
+<li><strong>Code + results + prose</strong> in one <code>.qmd</code>, rendered to HTML / PDF / Word / slides.</li>
+<li><strong>Multi-engine:</strong> knitr (R), Jupyter (Python), ObservableJS — mix R + Python chunks in one file.</li>
+<li><strong>Citations + cross-refs + index:</strong> full academic stack (CSL bib, Zotero).</li>
+<li><strong>Unified output:</strong> submit to Nature templates (quarto-journals), build reveal.js slides, or a blog site.</li>
+</ul>
+
+<h3>Recommended project structure</h3>
+</div>
+
+<div class="workflow">
+<div class="workflow-step" data-step="1"><h4 data-zh="專案根目錄" data-en="Project root">專案根目錄</h4>
+<p data-lang="zh"><code>my-proj/</code> — 用 git init 起一個 repo，立刻寫 <code>.gitignore</code>。</p>
+<p data-lang="en"><code>my-proj/</code> — git init first, write <code>.gitignore</code> immediately.</p></div>
+
+<div class="workflow-step" data-step="2"><h4 data-zh="環境檔" data-en="Env file">環境檔</h4>
+<p data-lang="zh"><code>pixi.toml</code> 或 <code>environment.yml</code> 或 <code>uv.lock + pyproject.toml</code> — 加上 <code>renv.lock</code> 若有 R。</p>
+<p data-lang="en"><code>pixi.toml</code> or <code>environment.yml</code> or <code>uv.lock + pyproject.toml</code> — plus <code>renv.lock</code> if R is used.</p></div>
+
+<div class="workflow-step" data-step="3"><h4 data-zh="資料夾" data-en="Folders">資料夾</h4>
+<p data-lang="zh"><code>data/raw/</code> 不入 git；<code>data/processed/</code> 可入 git；<code>scripts/</code> 入 git；<code>results/</code> 不入 git；<code>reports/</code> 放 .qmd。</p>
+<p data-lang="en"><code>data/raw/</code> never in git; <code>data/processed/</code> sometimes; <code>scripts/</code> always; <code>results/</code> never; <code>reports/</code> for .qmd files.</p></div>
+
+<div class="workflow-step" data-step="4"><h4 data-zh="文件" data-en="Docs">文件</h4>
+<p data-lang="zh"><code>README.md</code> 5 行內說明用途、如何重現、聯絡人；<code>reports/main.qmd</code> 是最終報告。</p>
+<p data-lang="en"><code>README.md</code> — 5 lines: purpose, how to reproduce, contact; <code>reports/main.qmd</code> is the final report.</p></div>
+
+<div class="workflow-step" data-step="5"><h4 data-zh="自動化" data-en="Automation">自動化</h4>
+<p data-lang="zh"><code>Snakefile</code> 或 <code>_targets.R</code> 或 <code>pixi.toml [tasks]</code> 把整條 pipeline 寫死，<code>pixi run all</code> 一鍵跑完。</p>
+<p data-lang="en"><code>Snakefile</code> or <code>_targets.R</code> or <code>pixi.toml [tasks]</code> codifies the whole pipeline; <code>pixi run all</code> reproduces it.</p></div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>對你今天的功課：</strong>選一個工具 (建議第一個專案用 uv 或 Pixi)，照官方教學裝起來，建一個 <code>hello-bioinfo/</code> 資料夾，跑通 <code>uv init</code> 或 <code>pixi init</code>，<code>commit</code> 進 git。從此你的所有專案都從這個模板出發。</span>
+<span data-lang="en"><strong>Homework:</strong> pick one tool (uv or Pixi for your first project), follow the official guide, create <code>hello-bioinfo/</code>, run <code>uv init</code> or <code>pixi init</code>, commit to git. Every project from now on starts from this template.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 為什麼 2024 起生物資訊圈強烈建議改用 Miniforge / Mamba 而非 Anaconda？" data-en="Q1: Why does bioinformatics now recommend Miniforge / Mamba over Anaconda?">Q1: 為什麼 2024 起生物資訊圈強烈建議改用 Miniforge / Mamba 而非 Anaconda？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) Anaconda 不支援 Linux" data-en="(A) Anaconda no longer supports Linux">(A) Anaconda 不支援 Linux</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) Anaconda 2024 商業頻道對 >200 人組織收費；Miniforge 預設 conda-forge 完全免費，且 Mamba 解算速度快 10-100 倍" data-en="(B) Anaconda's 2024 commercial channels charge >200-employee orgs; Miniforge defaults to conda-forge (free), and Mamba's solver is 10-100× faster">(B) Anaconda 2024 商業頻道對 >200 人組織收費；Miniforge 預設 conda-forge 完全免費，且 Mamba 解算速度快 10-100 倍</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) Anaconda 不能裝 Python" data-en="(C) Anaconda can't install Python">(C) Anaconda 不能裝 Python</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) Mamba 寫得比較好看" data-en="(D) Mamba just looks prettier">(D) Mamba 寫得比較好看</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>關鍵兩點：(1) Anaconda Inc 2024 修訂商業條款，>200 人組織使用 <code>defaults</code> 或 <code>anaconda.com</code> 頻道須付授權費；(2) Mamba 是 C++ 重寫的 conda solver，解算大環境快 10-100 倍。Miniforge 是社群版 Miniconda，預設只用 conda-forge——兩個問題一起解決。</span>
+<span data-lang="en"><strong>Explanation:</strong> Two key points: (1) Anaconda Inc updated commercial terms in 2024 — &gt;200-employee orgs using <code>defaults</code> or <code>anaconda.com</code> channels must pay; (2) Mamba is a C++ rewrite of conda's solver, 10-100× faster on big envs. Miniforge is the community Miniconda defaulting to conda-forge — solving both problems.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 下列哪個工具最適合一個「同時用 Python (scanpy) + R (Seurat) + 命令列工具 (samtools)」的 single-cell 專案？" data-en="Q2: For a single-cell project mixing Python (scanpy) + R (Seurat) + CLI tools (samtools), which is the best fit?">Q2: 下列哪個工具最適合一個「同時用 Python + R + 命令列工具」的 single-cell 專案？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) pip + venv" data-en="(A) pip + venv">(A) pip + venv</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) uv" data-en="(B) uv">(B) uv</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) Pixi（或 Mamba）" data-en="(C) Pixi (or Mamba)">(C) Pixi（或 Mamba）</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) renv" data-en="(D) renv">(D) renv</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>pip+venv 與 uv 只管 Python；renv 只管 R。需要同時管理 Python、R、samtools 這種 C++ 工具，就要用 conda 生態系——首選 Pixi (新一代、含 task runner)，次選 Mamba (Miniforge)。Pixi 的好處是一個 <code>pixi.toml</code> 同時鎖死三種來源。</span>
+<span data-lang="en"><strong>Explanation:</strong> pip+venv and uv handle only Python; renv only R. To manage Python, R, and samtools (a C++ tool) together, you need the conda ecosystem — Pixi (modern, with task runner) is the top pick, with Mamba (Miniforge) as runner-up. Pixi's edge: one <code>pixi.toml</code> locks all three.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 在 R 專案中要安裝 Bioconductor 套件 DESeq2，哪一種方式是正確的？" data-en="Q3: To install Bioconductor's DESeq2 in an R project, which is correct?">Q3: 在 R 專案中要安裝 Bioconductor 套件 DESeq2，哪一種方式是正確的？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) install.packages(&quot;DESeq2&quot;)（直接從 CRAN）" data-en="(A) install.packages(&quot;DESeq2&quot;) — direct CRAN">(A) install.packages("DESeq2")（直接從 CRAN）</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) BiocManager::install(&quot;DESeq2&quot;) 或 pak::pkg_install(&quot;bioc::DESeq2&quot;)" data-en="(B) BiocManager::install(&quot;DESeq2&quot;) or pak::pkg_install(&quot;bioc::DESeq2&quot;)">(B) BiocManager::install("DESeq2") 或 pak::pkg_install("bioc::DESeq2")</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) pip install DESeq2" data-en="(C) pip install DESeq2">(C) pip install DESeq2</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) brew install DESeq2" data-en="(D) brew install DESeq2">(D) brew install DESeq2</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>DESeq2 不在 CRAN，在 Bioconductor。必須用 BiocManager 或 pak (它能識別 <code>bioc::</code> 前綴) 安裝，這兩個工具會自動對齊你目前 R 版本對應的 Bioconductor 版本 (例如 R 4.4 配 Bioconductor 3.19)。直接 <code>install.packages()</code> 會找不到。</span>
+<span data-lang="en"><strong>Explanation:</strong> DESeq2 lives on Bioconductor, not CRAN. Use BiocManager or pak (which recognizes <code>bioc::</code> prefix) — both auto-pair the Bioconductor version to your R version (e.g. R 4.4 ↔ Bioconductor 3.19). Plain <code>install.packages()</code> will fail to find it.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="intro-bioinfo-programming.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="A1 為什麼寫程式" data-en="A1 Why Code">A1 為什麼寫程式</span></a>
+<a href="python-basics.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="A3 Python 基礎語法" data-en="A3 Python Basics">A3 Python 基礎語法</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

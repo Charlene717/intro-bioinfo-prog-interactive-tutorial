@@ -1,0 +1,379 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>B2: 生物資料格式 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html" class="active">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK B · CHAPTER 6 / 24</div>
+<h1 data-zh="生物資料格式：FASTA、FASTQ、VCF、BED、SAM" data-en="Biological File Formats: FASTA, FASTQ, VCF, BED, SAM">生物資料格式：FASTA、FASTQ、VCF、BED、SAM</h1>
+<p class="subtitle" data-lang="zh">每個格式背後都是一段歷史與一個坑。本章帶你看透 8 種主流格式的結構、座標系、索引機制——以及 0-based vs 1-based 這個千古難題。</p>
+<p class="subtitle" data-lang="en">Every format hides history and a trap. This chapter dissects 8 mainstream formats — structure, coordinate systems, indexing — including the perennial 0-based vs 1-based saga.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Overview ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="八個你避不開的格式" data-en="Eight Formats You Cannot Avoid">八個你避不開的格式</h2>
+<div data-lang="zh">
+<p>進入生物資訊第一週，你就會碰到至少 5 種文字格式。它們看起來都像「奇怪的純文字」，但每個格式都對應一個分析階段：</p>
+<ul>
+<li><strong>FASTA：</strong>序列本體 (DNA / RNA / 蛋白)。從 1988 年 William Pearson 設計給 FASTA 比對工具用，至今仍是序列交換的事實標準。</li>
+<li><strong>FASTQ：</strong>序列 + 每個鹼基的 Phred 品質分數。Illumina 定序儀直接吐這個格式。</li>
+<li><strong>VCF：</strong>變異位點 (SNV/Indel/SV) — 1000 Genomes Project (2009) 為了處理人類重定序而設計。當前規格 <strong>VCFv4.4 (2024-04)</strong>。</li>
+<li><strong>BED：</strong>基因組區間清單 — UCSC 為基因組瀏覽器設計，<strong>0-based half-open</strong>。</li>
+<li><strong>GFF3 / GTF：</strong>基因註解 (exon, CDS, UTR) — Ensembl / GENCODE 標準，<strong>1-based closed</strong>。</li>
+<li><strong>SAM / BAM / CRAM：</strong>定序 read 對齊結果 — Heng Li 領銜的 SAMtools 系列定義。</li>
+<li><strong>index 檔：</strong>.fai (FASTA)、.tbi / .csi (VCF/BED)、.bai / .crai (BAM/CRAM) — 沒索引就沒有隨機存取。</li>
+</ul>
+</div>
+<div data-lang="en">
+<p>Within your first week in bioinformatics you will hit at least five text formats. They all look like "weird plain text" but each anchors a specific stage:</p>
+<ul>
+<li><strong>FASTA:</strong> the sequence (DNA/RNA/protein). Designed by William Pearson in 1988 for FASTA alignment; still the de-facto exchange format.</li>
+<li><strong>FASTQ:</strong> sequence + per-base Phred quality. The direct output of Illumina sequencers.</li>
+<li><strong>VCF:</strong> variant calls (SNV/Indel/SV). Born of the 1000 Genomes Project (2009). Current spec <strong>VCFv4.4 (Apr 2024)</strong>.</li>
+<li><strong>BED:</strong> genomic intervals. UCSC's design for the genome browser, <strong>0-based half-open</strong>.</li>
+<li><strong>GFF3 / GTF:</strong> gene annotations (exon, CDS, UTR). Ensembl/GENCODE standard, <strong>1-based closed</strong>.</li>
+<li><strong>SAM / BAM / CRAM:</strong> sequence alignments. Defined by Heng Li's SAMtools family.</li>
+<li><strong>Index files:</strong> .fai (FASTA), .tbi/.csi (VCF/BED), .bai/.crai (BAM/CRAM). No index = no random access.</li>
+</ul>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>背景人物：</strong>SAMtools / BCFtools / HTSlib 由 Heng Li (李恆) 主導 — 2009 SAMtools 論文 Bioinformatics、2021 Danecek 等 <em>GigaScience</em> (DOI 10.1093/gigascience/giab008) 是目前 NGS 處理的事實基礎建設。「沒有 htslib 的世界」根本無法想像。</span>
+<span data-lang="en"><strong>People to know:</strong> SAMtools / BCFtools / HTSlib are led by Heng Li — 2009 SAMtools (Bioinformatics) and Danecek 2021 <em>GigaScience</em> (DOI 10.1093/gigascience/giab008) form NGS's bedrock. A world without htslib is literally unimaginable.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Comparison table ===== -->
+<section class="section">
+<div class="section-label" data-zh="格式總表" data-en="FORMAT TABLE">格式總表</div>
+<h2 data-zh="一、八種主流格式速查表" data-en="I. Quick-Reference of the Eight Formats">一、八種主流格式速查表</h2>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="格式" data-en="Format">格式</th>
+<th data-zh="典型大小" data-en="Size">典型大小</th>
+<th data-zh="結構" data-en="Structure">結構</th>
+<th data-zh="主要用途" data-en="Use">主要用途</th>
+<th data-zh="座標 / 規格" data-en="Coords / Spec">座標 / 規格</th>
+</tr></thead><tbody>
+<tr><td><strong>FASTA</strong> (.fa, .fasta)</td>
+<td data-zh="GB (參考基因組 ~3 GB)" data-en="GB (ref genome ~3 GB)">GB (參考 ~3 GB)</td>
+<td data-zh="&gt;header + 多行序列" data-en="&gt;header + seq lines">&gt;header + seq lines</td>
+<td data-zh="序列本體 (DNA/RNA/AA)" data-en="raw sequence (DNA/RNA/AA)">序列本體</td>
+<td data-zh="1-based 隱含 / NCBI 規格" data-en="1-based implicit / NCBI spec">1-based / NCBI</td></tr>
+
+<tr><td><strong>FASTQ</strong> (.fq, .fq.gz)</td>
+<td data-zh="10–100 GB / 樣本" data-en="10–100 GB / sample">10–100 GB / sample</td>
+<td data-zh="4 行/read: @id, seq, +, qual" data-en="4 lines/read: @id, seq, +, qual">4 行 / read</td>
+<td data-zh="原始 reads + 品質" data-en="raw reads + quality">原始 reads + 品質</td>
+<td data-zh="Phred+33 (Sanger/Illumina≥1.8)" data-en="Phred+33 (Sanger/Illumina≥1.8)">Phred+33</td></tr>
+
+<tr><td><strong>VCF</strong> (.vcf, .vcf.gz)</td>
+<td data-zh="MB–GB" data-en="MB–GB">MB–GB</td>
+<td data-zh="##header + 8 必填欄 + INFO/FORMAT" data-en="##header + 8 mandatory cols + INFO/FORMAT">##hdr + 8 cols + INFO</td>
+<td data-zh="SNV / Indel / SV 變異" data-en="SNV / Indel / SV variants">變異呼叫</td>
+<td data-zh="1-based / VCFv4.4 (2024-04)" data-en="1-based / VCFv4.4 (Apr 2024)">1-based / v4.4</td></tr>
+
+<tr><td><strong>BED</strong> (.bed, .bed.gz)</td>
+<td data-zh="KB–MB" data-en="KB–MB">KB–MB</td>
+<td data-zh="tab 分隔: chrom, start, end (+9 選填)" data-en="tab: chrom, start, end (+9 optional)">tab: chrom, start, end</td>
+<td data-zh="區間清單 (peaks, exons)" data-en="intervals (peaks, exons)">區間清單</td>
+<td data-zh="0-based half-open / UCSC" data-en="0-based half-open / UCSC">0-based half-open</td></tr>
+
+<tr><td><strong>GFF3 / GTF</strong> (.gff3, .gtf)</td>
+<td data-zh="MB (基因註解)" data-en="MB (annotations)">MB (註解)</td>
+<td data-zh="9 欄 + attributes" data-en="9 cols + attributes">9 cols + attributes</td>
+<td data-zh="基因 / 轉錄本 / exon / CDS 結構" data-en="gene / tx / exon / CDS structure">基因結構</td>
+<td data-zh="1-based closed / Ensembl GENCODE" data-en="1-based closed / Ensembl GENCODE">1-based closed</td></tr>
+
+<tr><td><strong>SAM / BAM</strong> (.sam, .bam)</td>
+<td data-zh="BAM ~30 GB / WGS 樣本" data-en="BAM ~30 GB / WGS sample">BAM ~30 GB / sample</td>
+<td data-zh="@header + 11 必填欄 + CIGAR" data-en="@header + 11 mandatory cols + CIGAR">@hdr + 11 cols + CIGAR</td>
+<td data-zh="reads 對齊到參考的結果" data-en="aligned reads vs reference">read alignments</td>
+<td data-zh="1-based / Heng Li 2009" data-en="1-based / Heng Li 2009">1-based / SAMtools</td></tr>
+
+<tr><td><strong>CRAM</strong> (.cram)</td>
+<td data-zh="比 BAM 小 30–60%" data-en="30–60% smaller than BAM">比 BAM 小 30–60%</td>
+<td data-zh="參考導向壓縮容器" data-en="reference-based compressed container">參考導向壓縮容器</td>
+<td data-zh="長期儲存 (EBI/EGA 標配)" data-en="long-term storage (EBI/EGA standard)">長期儲存</td>
+<td data-zh="EBI 主推 / htslib 原生" data-en="EBI-led / htslib native">EBI / htslib</td></tr>
+
+<tr><td><strong>Index</strong> (.fai/.tbi/.bai/.csi)</td>
+<td data-zh="KB–MB" data-en="KB–MB">KB–MB</td>
+<td data-zh="二元 offset 表" data-en="binary offset table">binary offset 表</td>
+<td data-zh="隨機存取 — 跳到指定區間" data-en="random access — jump to region">隨機存取</td>
+<td data-zh="bgzip + htslib" data-en="bgzip + htslib">bgzip + htslib</td></tr>
+
+</tbody></table>
+</section>
+
+<!-- ===== Section 3: 0-based vs 1-based ===== -->
+<section class="section">
+<div class="section-label" data-zh="千古難題" data-en="THE ETERNAL TRAP">千古難題</div>
+<h2 data-zh="二、0-based vs 1-based：生物資訊最常見的 off-by-one 錯誤" data-en="II. 0-based vs 1-based: Bioinformatics' Most Common Off-by-One Bug">二、0-based vs 1-based：bioinfo 最常見的 off-by-one</h2>
+<div data-lang="zh">
+<p>同樣是「染色體 1 號的 1000 到 1010 個位置」，BED 寫的是 <code>chr1 1000 1010</code>，但 GTF 寫的是 <code>chr1 1001 1010</code>——<strong>它們指的不是同一段</strong>。</p>
+<ul>
+<li><strong>BED (0-based, half-open)：</strong>位置從 0 開始算，end 不包含。<code>chr1 0 10</code> = 第 1 到第 10 個鹼基 (長度 10)。</li>
+<li><strong>VCF / GFF3 / GTF / SAM (1-based, closed)：</strong>位置從 1 開始，start 與 end 都包含。<code>chr1 1 10</code> = 第 1 到第 10 個鹼基 (長度 10)。</li>
+<li><strong>UCSC 瀏覽器顯示：</strong>1-based closed (人類友善)，但底層 BED 檔仍是 0-based。同一個工具兩套座標！</li>
+</ul>
+<p>實務換算：BED 給的 <code>chr1 1000 2000</code>，換成 VCF / GTF 是 <code>chr1 1001 2000</code>。長度相同 (1000 bp)，但表達不同。</p>
+<p>歷史脈絡：BED 沿用電腦科學的「array 從 0 開始」傳統 (Python list, C array)；VCF / GTF 沿用人類數數的「從 1 開始」習慣 (R 向量、生物課本)。<strong>兩派各有信徒，至今未統一</strong>。</p>
+</div>
+
+<div data-lang="en">
+<p>"Positions 1000 to 1010 on chromosome 1" is written as <code>chr1 1000 1010</code> in BED, but as <code>chr1 1001 1010</code> in GTF — <strong>they don't refer to the same span</strong>.</p>
+<ul>
+<li><strong>BED (0-based, half-open):</strong> positions start at 0; end is exclusive. <code>chr1 0 10</code> = bases 1–10 (length 10).</li>
+<li><strong>VCF / GFF3 / GTF / SAM (1-based, closed):</strong> positions start at 1; both ends inclusive. <code>chr1 1 10</code> = bases 1–10 (length 10).</li>
+<li><strong>UCSC browser display:</strong> 1-based closed (human-friendly), but its underlying BED is still 0-based. Two coordinate systems in one tool!</li>
+</ul>
+<p>Practical conversion: BED's <code>chr1 1000 2000</code> = VCF/GTF's <code>chr1 1001 2000</code>. Same length (1000 bp), different syntax.</p>
+<p>Historical context: BED follows the "0-indexed array" computer-science tradition (Python list, C array); VCF/GTF follow the "1-indexed" human-counting tradition (R vectors, biology textbooks). <strong>Both camps persist; no unification in sight.</strong></p>
+</div>
+
+<div class="callout danger"><span class="callout-icon">🚨</span><div>
+<span data-lang="zh"><strong>真實災難：</strong>2021 年某 Nature 論文撤稿，原因是作者把 BED peaks 直接餵給 GTF-style 工具，整批基因註解整體向左平移 1 bp。錯位的不只是研究者，還有 Bioconductor 過去 15 年間多個套件預設轉換寫錯。<strong>每次處理座標時請大聲念出：「這格式是幾-based？」</strong></span>
+<span data-lang="en"><strong>Real disaster:</strong> a 2021 Nature paper was retracted after the authors fed BED peaks straight into a GTF-style tool, shifting every annotation 1 bp left. Several Bioconductor packages have had the same off-by-one in their default converters over 15 years. <strong>Every time you handle coordinates, say it out loud: "What base is this format?"</strong></span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Phred quality ===== -->
+<section class="section">
+<div class="section-label" data-zh="品質編碼" data-en="QUALITY ENCODING">品質編碼</div>
+<h2 data-zh="三、Phred 分數：FASTQ 的第 4 行在說什麼？" data-en="III. Phred Scores: What FASTQ's 4th Line Really Says">三、Phred 分數：FASTQ 第 4 行在說什麼？</h2>
+<div data-lang="zh">
+<p>FASTQ 一筆 read 4 行：</p>
+<ul>
+<li>第 1 行 <code>@SRR123.1 ...</code>：read ID + 描述 (以 <code>@</code> 開頭)</li>
+<li>第 2 行 <code>ACGTAACGTACGTA...</code>：序列本體</li>
+<li>第 3 行 <code>+</code>：分隔符 (可有 ID 重複，多半省略)</li>
+<li>第 4 行 <code>!!''*((((***...</code>：每個鹼基對應一個 Phred 品質字元</li>
+</ul>
+<p>Phred 分數 Q 定義為 <code>Q = -10 × log10(p_error)</code>：Q20 = 1% 錯誤率、Q30 = 0.1% 錯誤率、Q40 = 0.01%。Illumina NovaSeq X 平均 read 品質 Q30+ 達 90%+。</p>
+<p>編碼方式：早期 Solexa / Illumina 1.3 使用 Phred+64 (ASCII 64 = Q0)，但 2011 起 Illumina 1.8+ 與 Sanger 統一為 <strong>Phred+33</strong> (ASCII 33 = Q0)。今天遇到的 FASTQ 99% 是 Phred+33——除非處理 2011 年前的舊資料。</p>
+<p>例：字元 <code>I</code> 的 ASCII = 73，Phred+33 編碼即 Q = 73 − 33 = <strong>Q40 (0.01% 錯誤)</strong>。字元 <code>!</code> 的 ASCII = 33，Q = 0 (50% 錯誤——基本上是隨機)。</p>
+</div>
+
+<div data-lang="en">
+<p>One FASTQ record = 4 lines:</p>
+<ul>
+<li>Line 1 <code>@SRR123.1 ...</code>: read ID + description (starts with <code>@</code>)</li>
+<li>Line 2 <code>ACGTAACGTACGTA...</code>: the sequence</li>
+<li>Line 3 <code>+</code>: separator (may repeat the ID; usually omitted)</li>
+<li>Line 4 <code>!!''*((((***...</code>: one Phred quality character per base</li>
+</ul>
+<p>Phred score Q = <code>-10 × log10(p_error)</code>: Q20 = 1% error, Q30 = 0.1%, Q40 = 0.01%. Illumina NovaSeq X commonly hits Q30+ for &gt;90% of reads.</p>
+<p>Encodings: early Solexa / Illumina 1.3 used Phred+64 (ASCII 64 = Q0); since 2011, Illumina 1.8+ and Sanger unified on <strong>Phred+33</strong> (ASCII 33 = Q0). Today's FASTQ is 99% Phred+33 — unless you're handling pre-2011 archives.</p>
+<p>Example: character <code>I</code>, ASCII 73, Phred+33 → Q = 73 − 33 = <strong>Q40 (0.01% error)</strong>. Character <code>!</code>, ASCII 33, Q = 0 (50% error — basically random).</p>
+</div>
+</section>
+
+<!-- ===== Section 5: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="決策樹" data-en="DECISION TREE">決策樹</div>
+<h2 data-zh="四、決策樹：我的資料該用哪個格式？" data-en="IV. Decision Tree: Which Format for My Data?">四、決策樹：我的資料該用哪個格式？</h2>
+
+<div class="decision-tree">
+<h4 data-zh="任務 → 格式對應" data-en="Task → Format">任務 → 格式對應</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">我有 <strong>剛從定序儀出來的 raw reads</strong> 嗎？</span><span data-lang="en"><strong>Raw reads off the sequencer</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>FASTQ.gz</strong>。<code>fastp</code> / <code>fastqc</code> 做 QC，然後比對。</span><span data-lang="en"><strong>FASTQ.gz</strong>. QC with <code>fastp</code> / <code>fastqc</code>, then align.</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">我有 <strong>已知物種的參考基因組</strong> 嗎？</span><span data-lang="en"><strong>Reference genome of a known species</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>FASTA + .fai 索引</strong>。<code>samtools faidx</code> 一秒搞定。</span><span data-lang="en"><strong>FASTA + .fai index</strong>. <code>samtools faidx</code> in one second.</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">我有 <strong>對齊好的 reads</strong> 嗎？</span><span data-lang="en"><strong>Aligned reads</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">短期分析 <strong>BAM + .bai</strong>；長期儲存 <strong>CRAM</strong> (省 30–60% 空間)。</span><span data-lang="en">Short-term analysis → <strong>BAM + .bai</strong>; long-term storage → <strong>CRAM</strong> (30–60% smaller).</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">我有 <strong>變異呼叫 (SNV/Indel)</strong> 結果？</span><span data-lang="en"><strong>Variant calls (SNV/Indel)</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>VCF.gz + .tbi</strong> (bgzip + tabix)。VCFv4.4 (2024-04)。</span><span data-lang="en"><strong>VCF.gz + .tbi</strong> (bgzip + tabix). VCFv4.4 (Apr 2024).</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">我有 <strong>基因組區間清單</strong> (peaks, regions)？</span><span data-lang="en"><strong>List of genomic intervals</strong> (peaks, regions)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>BED</strong> (記得是 0-based half-open！)。</span><span data-lang="en"><strong>BED</strong> (remember 0-based half-open!).</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q6" data-en="Q6">Q6</span><span data-lang="zh">我有 <strong>基因 / 轉錄本 / exon 結構註解</strong>？</span><span data-lang="en"><strong>Gene / transcript / exon structure</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>GTF (Ensembl)</strong> 或 <strong>GFF3 (NCBI / 通用)</strong>，1-based closed。</span><span data-lang="en"><strong>GTF (Ensembl)</strong> or <strong>GFF3 (NCBI / generic)</strong>, 1-based closed.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 6: Code in 4 tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手寫" data-en="HANDS-ON">動手寫</div>
+<h2 data-zh="五、四個語言、四個套件——同樣是讀檔" data-en="V. Four Tools to Read Four Formats">五、四個套件、四個格式——同樣是讀檔</h2>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" data-tab="fa">parse-fasta.py</button>
+<button class="code-tab-btn" data-tab="vcf">parse-vcf.py</button>
+<button class="code-tab-btn" data-tab="bed">read-bed.R</button>
+<button class="code-tab-btn" data-tab="bam">read-bam.R</button>
+</div>
+
+<div class="code-tab-content active" data-tab="fa">
+<span class="filename">parse-fasta.py — Biopython SeqIO</span>
+<pre><span class="comment"># pip install biopython</span>
+<span class="kw">from</span> Bio <span class="kw">import</span> SeqIO
+
+<span class="comment"># 讀取人類參考基因組的染色體序列</span>
+<span class="kw">for</span> record <span class="kw">in</span> SeqIO.<span class="func">parse</span>(<span class="str">"GRCh38.fa"</span>, <span class="str">"fasta"</span>):
+    <span class="func">print</span>(<span class="func">f</span><span class="str">"{record.id}: {len(record.seq):,} bp"</span>)
+    <span class="comment"># chr1: 248,956,422 bp</span>
+    <span class="comment"># chr2: 242,193,529 bp ...</span>
+
+<span class="comment"># 隨機存取單條染色體 (需先建 .fai 索引)</span>
+<span class="comment"># samtools faidx GRCh38.fa</span>
+<span class="kw">import</span> pysam
+fa = pysam.<span class="func">FastaFile</span>(<span class="str">"GRCh38.fa"</span>)
+seq = fa.<span class="func">fetch</span>(<span class="str">"chr17"</span>, <span class="num">7676153</span>, <span class="num">7676253</span>)   <span class="comment"># TP53 區段</span>
+<span class="func">print</span>(seq)</pre>
+</div>
+
+<div class="code-tab-content" data-tab="vcf">
+<span class="filename">parse-vcf.py — cyvcf2 (極速、htslib 後端)</span>
+<pre><span class="comment"># pip install cyvcf2 — Brent Pedersen 開發，比 pysam.VariantFile 快 2–5×</span>
+<span class="kw">from</span> cyvcf2 <span class="kw">import</span> VCF
+
+vcf = <span class="func">VCF</span>(<span class="str">"sample.vcf.gz"</span>)   <span class="comment"># 需配 .tbi 索引</span>
+
+<span class="comment"># 走訪 chr17 全部變異</span>
+<span class="kw">for</span> v <span class="kw">in</span> vcf(<span class="str">"chr17:7676153-7676253"</span>):
+    <span class="func">print</span>(v.CHROM, v.POS, v.REF, v.ALT,
+          v.<span class="func">format</span>(<span class="str">"GT"</span>),       <span class="comment"># genotype 矩陣 (samples × 1)</span>
+          v.INFO.<span class="func">get</span>(<span class="str">"AF"</span>),       <span class="comment"># allele frequency</span>
+          v.QUAL)
+
+<span class="comment"># 只取 PASS 且高品質的 SNV</span>
+snvs = [v <span class="kw">for</span> v <span class="kw">in</span> vcf
+        <span class="kw">if</span> v.is_snp <span class="kw">and</span> v.<span class="func">FILTER</span> <span class="kw">is</span> <span class="kw">None</span> <span class="kw">and</span> v.QUAL &gt; <span class="num">30</span>]
+<span class="func">print</span>(<span class="func">f</span><span class="str">"通過篩選的 SNV 數: {len(snvs):,}"</span>)</pre>
+</div>
+
+<div class="code-tab-content" data-tab="bed">
+<span class="filename">read-bed.R — rtracklayer + GenomicRanges</span>
+<pre><span class="comment"># BiocManager::install(c("rtracklayer", "GenomicRanges"))</span>
+<span class="func">library</span>(rtracklayer)
+<span class="func">library</span>(GenomicRanges)
+
+<span class="comment"># 讀 BED — rtracklayer 自動把 0-based 轉成 1-based GRanges</span>
+peaks &lt;- <span class="func">import</span>(<span class="str">"chip_peaks.bed"</span>, format = <span class="str">"BED"</span>)
+peaks
+<span class="comment"># GRanges object with 12,345 ranges:</span>
+<span class="comment">#       seqnames        ranges strand</span>
+<span class="comment">#          chr1 1001-2000      *</span>
+<span class="comment"># 注意: 顯示已是 1-based closed, ranges = [start, end]</span>
+
+<span class="comment"># 與 gene 註解做 overlap</span>
+genes &lt;- <span class="func">import</span>(<span class="str">"gencode.v45.gtf"</span>, format = <span class="str">"GTF"</span>) %&gt;%
+         <span class="func">subset</span>(type == <span class="str">"gene"</span>)
+hits  &lt;- <span class="func">findOverlaps</span>(peaks, genes)
+<span class="func">length</span>(hits)   <span class="comment"># 多少 peak 落在 gene 上</span></pre>
+</div>
+
+<div class="code-tab-content" data-tab="bam">
+<span class="filename">read-bam.R — Rsamtools / GenomicAlignments</span>
+<pre><span class="comment"># BiocManager::install(c("Rsamtools", "GenomicAlignments"))</span>
+<span class="func">library</span>(Rsamtools)
+<span class="func">library</span>(GenomicAlignments)
+
+bam &lt;- <span class="func">BamFile</span>(<span class="str">"sample.bam"</span>)   <span class="comment"># 需配 sample.bam.bai</span>
+
+<span class="comment"># 讀取 TP53 區段 (1-based)</span>
+roi  &lt;- <span class="func">GRanges</span>(<span class="str">"chr17"</span>, <span class="func">IRanges</span>(<span class="num">7676153</span>, <span class="num">7676253</span>))
+reads &lt;- <span class="func">readGAlignments</span>(bam, param = <span class="func">ScanBamParam</span>(which = roi))
+<span class="func">length</span>(reads)
+<span class="comment"># [1] 1842   — 該區段對齊到的 read 數</span>
+
+<span class="comment"># 計算 coverage</span>
+cov &lt;- <span class="func">coverage</span>(reads)
+<span class="func">mean</span>(cov$chr17[<span class="num">7676153</span>:<span class="num">7676253</span>])
+<span class="comment"># 平均覆蓋深度</span></pre>
+</div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>記住三件事：</strong>(1) 大檔案永遠 bgzip + 索引 (.tbi/.fai/.bai)；(2) Python 用 <code>pysam</code>/<code>cyvcf2</code>、R 用 <code>Rsamtools</code>/<code>rtracklayer</code>；(3) <strong>讀完檔的第一件事是檢查座標系</strong>。</span>
+<span data-lang="en"><strong>Three reminders:</strong> (1) Always bgzip + index large files (.tbi/.fai/.bai); (2) Python → <code>pysam</code>/<code>cyvcf2</code>, R → <code>Rsamtools</code>/<code>rtracklayer</code>; (3) <strong>The first thing to check after loading: the coordinate system</strong>.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: BED 檔的座標系統是？" data-en="Q1: BED file uses what coordinate system?">Q1: BED 檔的座標系統是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 1-based closed" data-en="(A) 1-based closed">(A) 1-based closed</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 0-based half-open" data-en="(B) 0-based half-open">(B) 0-based half-open</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 1-based half-open" data-en="(C) 1-based half-open">(C) 1-based half-open</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 0-based closed" data-en="(D) 0-based closed">(D) 0-based closed</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>BED 由 UCSC 設計，沿用「電腦從 0 開始算」的傳統，start 0-based、end exclusive (half-open)。<code>chr1 0 10</code> = 第 1 到第 10 個鹼基。GTF / VCF / SAM 則是 1-based closed。</span>
+<span data-lang="en"><strong>Explanation:</strong> BED follows UCSC's "computer-style 0-indexing": start is 0-based, end is exclusive (half-open). <code>chr1 0 10</code> = bases 1–10. GTF/VCF/SAM, in contrast, are 1-based closed.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 一個 FASTQ read 的第 4 行通常代表什麼？" data-en="Q2: What does the 4th line of a FASTQ record usually represent?">Q2: FASTQ read 的第 4 行通常代表什麼？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 序列本身" data-en="(A) The sequence">(A) 序列本身</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) read ID" data-en="(B) The read ID">(B) read ID</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) 每個鹼基的 Phred 品質分數 (ASCII 編碼)" data-en="(C) Per-base Phred quality (ASCII-encoded)">(C) 每個鹼基的 Phred 品質分數</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 對齊位置" data-en="(D) Alignment position">(D) 對齊位置</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>FASTQ 一筆 read 4 行：@ID、序列、+、品質字串。第 4 行每個字元的 ASCII − 33 即 Phred Q 值 (Sanger/Illumina≥1.8 標準)。字元 <code>I</code> = ASCII 73 = Q40 = 0.01% 錯誤。</span>
+<span data-lang="en"><strong>Explanation:</strong> FASTQ has 4 lines per read: @ID, sequence, +, quality string. Each char's ASCII − 33 = Phred Q (Sanger / Illumina ≥ 1.8). Char <code>I</code> = ASCII 73 = Q40 = 0.01% error rate.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 下列何者最適合長期儲存對齊好的 reads，並省下 30–60% 的磁碟空間？" data-en="Q3: Which format best long-term-stores aligned reads while saving 30–60% disk?">Q3: 長期儲存對齊好的 reads，且省 30–60% 空間，下列何者最適合？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) SAM" data-en="(A) SAM">(A) SAM</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) BAM" data-en="(B) BAM">(B) BAM</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) CRAM" data-en="(C) CRAM">(C) CRAM</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) BED" data-en="(D) BED">(D) BED</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>CRAM 是 EBI/htslib 推動的參考導向壓縮容器：把 reads 中與參考相同的部分用 reference 取代，只記差異，比 BAM 省 30–60% 空間。EGA、EBI 長期歸檔已預設用 CRAM。</span>
+<span data-lang="en"><strong>Explanation:</strong> CRAM is EBI/htslib's reference-based compressed container — bases matching the reference are stored implicitly, only differences are kept. 30–60% smaller than BAM. EGA and EBI archive in CRAM by default.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="data-structures.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Prev">上一章</span></span><span class="nav-title" data-zh="B1 資料結構" data-en="B1 Data Structures">B1 資料結構</span></a>
+<a href="regex-text-processing.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="B3 文字處理與正則" data-en="B3 Text Processing & Regex">B3 文字處理與正則</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

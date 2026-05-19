@@ -1,0 +1,473 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>C2: 套件管理 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK C · CHAPTER 10 / 24</div>
+<h1 data-zh="套件管理：uv、Mamba、Pixi、renv" data-en="Package Management: uv, Mamba, Pixi, renv">套件管理：uv、Mamba、Pixi、renv</h1>
+<p class="subtitle" data-lang="zh">「在我電腦上能跑」是科學的最大謊言。lock 檔 + 套件管理器，是重現性的物質基礎。本章帶你從 2024 年起的最新生態 (uv、Pixi、Mamba) 一次認識完。</p>
+<p class="subtitle" data-lang="en">"Works on my machine" is science's biggest lie. Lock files plus package managers are the material foundation of reproducibility. This chapter surveys the 2024-onward ecosystem — uv, Pixi, Mamba — in one go.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Three isolation levels ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="三層隔離：系統、使用者、專案" data-en="Three Isolation Levels: System, User, Project">三層隔離：系統、使用者、專案</h2>
+<div data-lang="zh">
+<p>當你第一次安裝 Python 套件，大概在某個論壇看到「<code>sudo pip install pandas</code>」就照做。<strong>這是 bash 世界最常見的悲劇起點</strong>——你把套件裝進系統 Python，從此版本互衝、套件互鎖、整台機器要重灌。</p>
+<ul>
+<li><strong>系統 Python (System)：</strong>OS 自帶的 Python，例如 macOS 的 <code>/usr/bin/python3</code>、Ubuntu 的 <code>/usr/lib/python3</code>。<strong>永遠不要動它</strong>——OS 本身依賴。</li>
+<li><strong>使用者層 (User)：</strong><code>pip install --user</code> 把套件裝到 <code>~/.local</code>。比 sudo 安全，但同一台機器仍只有一份，<strong>無法為不同專案開不同版本</strong>。</li>
+<li><strong>專案環境 (Project env)：</strong>每個專案一個獨立的 Python + 套件集，存於專案資料夾 (例如 <code>.venv/</code>)。<strong>這是 2026 年的標準做法</strong>。</li>
+</ul>
+<p>專案環境的工具有多套：傳統 <code>venv</code> + <code>pip</code>、conda/Mamba 系列、新生代 <code>uv</code>、跨語言 <code>Pixi</code>。R 端則有 <code>renv</code>。本章把每一套的定位、優劣、適用場景講清楚。</p>
+</div>
+<div data-lang="en">
+<p>The first time you install a Python package, some forum will tell you "<code>sudo pip install pandas</code>" — and you copy it. <strong>That's where the most common bash tragedy starts</strong>: packages spilled into the system Python, version conflicts mount, packages lock each other, the OS has to be reinstalled.</p>
+<ul>
+<li><strong>System Python:</strong> the OS's own (macOS <code>/usr/bin/python3</code>, Ubuntu <code>/usr/lib/python3</code>). <strong>Never touch it</strong> — the OS depends on it.</li>
+<li><strong>User layer:</strong> <code>pip install --user</code> places packages under <code>~/.local</code>. Safer than sudo but still one copy per machine — <strong>no per-project versions</strong>.</li>
+<li><strong>Project env:</strong> each project owns its Python + package set, living in the project folder (e.g. <code>.venv/</code>). <strong>This is the 2026 standard</strong>.</li>
+</ul>
+<p>Multiple tools target project environments: the classic <code>venv</code>+<code>pip</code>, the conda/Mamba family, the newcomer <code>uv</code>, and the cross-language <code>Pixi</code>. On the R side: <code>renv</code>. This chapter clarifies who fits where.</p>
+</div>
+
+<div class="callout danger"><span class="callout-icon">🚨</span><div>
+<span data-lang="zh"><strong>Anaconda 商業授權變更 (2024)：</strong>Anaconda Inc. 修訂 ToS 後，<strong>員工 200+ 的公司 / 政府機關</strong>使用 <code>defaults</code> channel 或官方 Anaconda Distribution 需付費 (~USD 14–50/seat/year)。學術用途仍免費，但實務上推薦改用 <strong>Miniforge + conda-forge channel</strong> (社群維護、無此限制) 或直接走 Mamba / Pixi 路線——本章後續範例都以這條路為主。</span>
+<span data-lang="en"><strong>Anaconda commercial license change (2024):</strong> after Anaconda Inc. revised its ToS, <strong>organizations with 200+ employees</strong> using the <code>defaults</code> channel or the official Anaconda Distribution must pay (~USD 14–50/seat/year). Academic use stays free, but the safe practical move is to switch to <strong>Miniforge + the conda-forge channel</strong> (community-maintained, no such cap) or to Mamba / Pixi directly — that's the route this chapter follows.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Players ===== -->
+<section class="section">
+<div class="section-label" data-zh="工具地圖" data-en="TOOL MAP">工具地圖</div>
+<h2 data-zh="一、2026 年該認識的 6 個玩家" data-en="I. The 6 Players to Know in 2026">一、2026 年該認識的 6 個玩家</h2>
+
+<div class="card-grid cols-2">
+  <div class="card"><div class="card-icon">🐍</div>
+  <h4>pip + venv</h4>
+  <p data-lang="zh">Python 內建。<code>python -m venv .venv</code> + <code>pip install</code>。簡單、無相依求解 (deps 衝突常爆)，慢但無所不在。</p>
+  <p data-lang="en">Python's builtins. <code>python -m venv .venv</code> + <code>pip install</code>. Simple, no real dependency resolution (conflicts blow up), slow but ubiquitous.</p></div>
+
+  <div class="card"><div class="card-icon">⚡</div>
+  <h4>uv (Astral, 2024)</h4>
+  <p data-lang="zh">Rust 寫的全功能工具：env + lock + 安裝 + run，<strong>比 pip 快 10–100×</strong>。pyproject.toml + uv.lock 設計與 cargo / npm 一致。<strong>2026 年純 Python 專案的首選</strong>。</p>
+  <p data-lang="en">All-in-one tool in Rust: env + lock + install + run, <strong>10–100× faster than pip</strong>. pyproject.toml + uv.lock follow the cargo/npm model. <strong>The 2026 default for pure-Python projects</strong>.</p></div>
+
+  <div class="card"><div class="card-icon">🐍</div>
+  <h4>conda + Mamba</h4>
+  <p data-lang="zh">conda = Anaconda 系，支援 Python + C 庫 + R + Perl + ...的通用 binary 套件管理。<strong>Mamba 用 libsolv 寫的 SAT solver 比 conda 快 10×</strong>。生物資訊圈幾乎所有非 Python 工具 (bwa, samtools, GATK) 都靠它。</p>
+  <p data-lang="en">conda = the Anaconda system; manages Python + C libs + R + Perl + ... binaries universally. <strong>Mamba's libsolv SAT solver is 10× faster than conda</strong>. Almost every non-Python bioinfo tool (bwa, samtools, GATK) flows through it.</p></div>
+
+  <div class="card"><div class="card-icon">📦</div>
+  <h4>Pixi (prefix.dev, 2023+)</h4>
+  <p data-lang="zh">conda 生態的「新外殼」——Rust 寫、跨平台、跨語言 (Python + R + conda)，原生支援 task runner、lock 檔內建。<strong>多語言混合專案的最佳選</strong>。</p>
+  <p data-lang="en">A modern shell over the conda ecosystem — Rust-built, cross-platform, multi-language (Python + R + conda), task runner built-in, lock file native. <strong>Best fit for polyglot projects</strong>.</p></div>
+
+  <div class="card"><div class="card-icon">📊</div>
+  <h4>renv (R)</h4>
+  <p data-lang="zh">RStudio/Posit 出品。每個 R 專案一個獨立 library；<code>renv::init()</code> 起手、<code>renv::snapshot()</code> 凍結、<code>renv::restore()</code> 還原。R 世界的 venv + pip。</p>
+  <p data-lang="en">Made by RStudio/Posit. One library per R project; <code>renv::init()</code> to start, <code>renv::snapshot()</code> to freeze, <code>renv::restore()</code> to restore. R's venv + pip in one.</p></div>
+
+  <div class="card"><div class="card-icon">🚀</div>
+  <h4>pak (R, Posit)</h4>
+  <p data-lang="zh">Posit 推薦的 R 套件安裝器 (2020+)。並行下載 + 智能解析比 <code>install.packages</code> 快 3–10×。語法 <code>pak::pkg_install("dplyr")</code>。與 renv 配合非常順。</p>
+  <p data-lang="en">Posit's recommended R installer (2020+). Parallel downloads + smart resolution → 3–10× faster than <code>install.packages</code>. Syntax <code>pak::pkg_install("dplyr")</code>. Pairs smoothly with renv.</p></div>
+</div>
+</section>
+
+<!-- ===== Section 3: Comparison table ===== -->
+<section class="section">
+<div class="section-label" data-zh="比較表" data-en="COMPARISON">比較表</div>
+<h2 data-zh="二、uv vs pip vs Mamba vs Pixi 一張表" data-en="II. uv vs pip vs Mamba vs Pixi at a Glance">二、uv vs pip vs Mamba vs Pixi 一張表</h2>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="屬性" data-en="Attribute">屬性</th>
+<th data-zh="pip + venv" data-en="pip + venv">pip + venv</th>
+<th><strong>uv</strong></th>
+<th><strong>Mamba</strong></th>
+<th><strong>Pixi</strong></th>
+</tr></thead><tbody>
+<tr><td data-zh="實作語言" data-en="Implementation">實作語言</td>
+<td>Python (C extensions)</td>
+<td>Rust</td>
+<td>C++ (libsolv)</td>
+<td>Rust</td></tr>
+<tr><td data-zh="安裝速度" data-en="Install speed">安裝速度</td>
+<td data-zh="基準 1×" data-en="Baseline 1×">1× (基準)</td>
+<td><strong>10–100×</strong></td>
+<td><strong>10×</strong></td>
+<td><strong>10–50×</strong></td></tr>
+<tr><td data-zh="支援語言" data-en="Languages">支援語言</td>
+<td>Python only</td>
+<td>Python only</td>
+<td data-zh="Python + R + C + ..." data-en="Python + R + C + ...">Python + R + C + ...</td>
+<td data-zh="Python + R + C + ..." data-en="Python + R + C + ...">Python + R + C + ...</td></tr>
+<tr><td data-zh="binary 套件來源" data-en="Binary source">套件來源</td>
+<td>PyPI (wheel/sdist)</td>
+<td>PyPI</td>
+<td>conda-forge, bioconda</td>
+<td>conda-forge + PyPI</td></tr>
+<tr><td data-zh="lock 檔" data-en="Lock file">lock 檔</td>
+<td data-zh="❌ (需第三方)" data-en="❌ (3rd-party)">❌</td>
+<td><code>uv.lock</code></td>
+<td data-zh="⚠️ environment.yml (非真 lock)" data-en="⚠️ environment.yml (not real lock)">⚠️ env.yml</td>
+<td><code>pixi.lock</code></td></tr>
+</tbody></table>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>uv 的故事：</strong>由 <strong>Charlie Marsh (Astral)</strong> 主導，2024 年 2 月公開後 12 個月內成為 Python 工具圈最熱門專案 (GitHub stars 35K+，2026 年 5 月)。Astral 也出 <code>ruff</code> (linter) 與 <code>ty</code> (type checker)。三者全 Rust，目標是「Python 工具鏈的全面 Rust 化」。<strong>建議 2026 年起所有新專案的 Python env 都直接用 uv</strong>，pip 與 venv 改為相容備案。</span>
+<span data-lang="en"><strong>The uv story:</strong> Led by <strong>Charlie Marsh (Astral)</strong>, publicly launched Feb 2024 — within 12 months it was the hottest tool in the Python ecosystem (35K+ GitHub stars by May 2026). Astral also ships <code>ruff</code> (linter) and <code>ty</code> (type checker). All three are Rust, aiming to "Rust-ify Python's whole toolchain." <strong>For any new project starting in 2026, default to uv</strong>; treat pip and venv as compatibility fallbacks.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="決策樹" data-en="DECISION TREE">決策樹</div>
+<h2 data-zh="三、決策樹：什麼情境用什麼工具？" data-en="III. Decision Tree: Which Tool for Which Scenario?">三、決策樹：什麼情境用什麼工具？</h2>
+
+<div class="decision-tree">
+<h4 data-zh="情境 → 推薦工具" data-en="Scenario → Tool">情境 → 推薦工具</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">純 Python 專案，只用 PyPI 套件 (pandas/numpy/scikit-learn)？</span><span data-lang="en">Pure Python project using only PyPI packages (pandas/numpy/scikit-learn)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>uv</strong>。<code>uv init</code> → <code>uv add pandas</code> → <code>uv run script.py</code>。10 秒搞定一個 env。</span><span data-lang="en"><strong>uv</strong>. <code>uv init</code> → <code>uv add pandas</code> → <code>uv run script.py</code>. 10 seconds to a working env.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">需要<strong>C/Fortran 後端</strong>的生物資訊工具 (bwa, samtools, GATK, deepvariant)？</span><span data-lang="en">Need <strong>C/Fortran-backed</strong> bioinfo tools (bwa, samtools, GATK, deepvariant)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Mamba + bioconda</strong>。<code>mamba install -c bioconda bwa samtools gatk4</code>。</span><span data-lang="en"><strong>Mamba + bioconda</strong>. <code>mamba install -c bioconda bwa samtools gatk4</code>.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">同一專案<strong>同時用 Python + R + bash 工具</strong>，要單一 env？</span><span data-lang="en">Same project mixing <strong>Python + R + bash tools</strong> in one env?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Pixi</strong>。一個 <code>pixi.toml</code> 寫死全部，<code>pixi run analysis</code> 跑任務。</span><span data-lang="en"><strong>Pixi</strong>. One <code>pixi.toml</code> for everything; <code>pixi run analysis</code> dispatches tasks.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">純 R 專案 (Bioconductor / tidyverse)？</span><span data-lang="en">Pure R project (Bioconductor / tidyverse)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>renv + pak</strong>。<code>renv::init()</code> 起頭，<code>pak::pkg_install()</code> 加速。</span><span data-lang="en"><strong>renv + pak</strong>. <code>renv::init()</code> kicks off, <code>pak::pkg_install()</code> speeds installs.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">已是用 <code>requirements.txt</code> 的舊專案，預算限制不能換工具？</span><span data-lang="en">Legacy project locked to <code>requirements.txt</code> and no budget to migrate?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>uv pip install -r requirements.txt</strong> — uv 完全相容 pip 介面，可漸進過渡。</span><span data-lang="en"><strong>uv pip install -r requirements.txt</strong> — uv is pip-compatible, so adopt incrementally.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 5: Lock files ===== -->
+<section class="section">
+<div class="section-label" data-zh="重現性核心" data-en="REPRODUCIBILITY CORE">重現性核心</div>
+<h2 data-zh="四、lock 檔：為什麼它是科學論文的物理證據" data-en="IV. Lock Files: Why They Are a Paper's Physical Evidence">四、lock 檔：為什麼它是論文的物理證據</h2>
+<div data-lang="zh">
+<p>「我用 pandas 1.5 分析」這句話不夠——pandas 1.5 又依賴 numpy 1.23、numpy 又依賴…一層套一層。每一層的小版本差異都可能改變數值結果 (浮點累加順序、隨機種子實作)。<strong>lock 檔記錄的是「全部直接 + 間接依賴 + 確切版本 + 雜湊」</strong>，是科學重現性的物理證據。</p>
+<ul>
+<li><code>requirements.txt</code>：傳統 pip 格式。可只記直接依賴 (不嚴格)，也可用 <code>pip freeze</code> 生成 full pin (準 lock)。<strong>缺確切雜湊，不算真 lock</strong>。</li>
+<li><code>uv.lock</code>：uv 原生格式，TOML 風格，含直接 + 間接依賴 + sha256 雜湊。提交到 Git。</li>
+<li><code>environment.yml</code> (conda)：人寫的「想要什麼」清單，<strong>不是 lock</strong>。要真 lock 用 <code>conda-lock</code> 工具。</li>
+<li><code>pixi.lock</code>：Pixi 原生 lock，含跨平台 (linux-64 / osx-arm64 / win-64) 解析結果。</li>
+<li><code>renv.lock</code>：R 端 lock，JSON 格式，含 R 版本 + 每個套件 + 來源 (CRAN/Bioconductor/GitHub)。</li>
+</ul>
+<p><strong>規則：lock 檔一律進 Git，不要把 <code>.venv/</code> 或 <code>conda 環境資料夾</code>放進 Git</strong>。前者體積小、定義環境；後者體積大且機器專屬。</p>
+</div>
+<div data-lang="en">
+<p>"I used pandas 1.5" is not enough — pandas 1.5 depends on numpy 1.23, numpy depends on... layer by layer. Any minor version drift can change numerical results (float accumulation order, random-seed implementation). <strong>A lock file records "all direct + transitive deps + exact versions + hashes"</strong> — the physical evidence for scientific reproducibility.</p>
+<ul>
+<li><code>requirements.txt</code>: classic pip format. May list only direct deps (not strict), or be a <code>pip freeze</code> full pin (quasi-lock). <strong>Without hashes it isn't a true lock</strong>.</li>
+<li><code>uv.lock</code>: uv's native TOML format, with direct + transitive deps + sha256 hashes. Commit to Git.</li>
+<li><code>environment.yml</code> (conda): a human-written wishlist, <strong>not a lock</strong>. For a real lock use <code>conda-lock</code>.</li>
+<li><code>pixi.lock</code>: Pixi's native lock, with cross-platform (linux-64 / osx-arm64 / win-64) resolution baked in.</li>
+<li><code>renv.lock</code>: R lock, JSON, with R version + each package + source (CRAN/Bioconductor/GitHub).</li>
+</ul>
+<p><strong>Rule: always commit the lock file; never commit <code>.venv/</code> or the conda env folder.</strong> The former is small and defines the env; the latter is huge and machine-specific.</p>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>真實災難：</strong>Hutson 2018 在 <em>Science</em> 360 報導，某神經科學論文重跑同一份程式碼，<strong>因 OS / 編譯器 / numpy 版本差異</strong>得到不同顯著性結論。Beaulieu-Jones &amp; Greene (2017) <em>Nat. Biotech.</em> 35:342 對 50 篇生物資訊論文重做，<strong>僅 30% 能完整重現</strong>。lock 檔在這些案例都能挽救。</span>
+<span data-lang="en"><strong>Real disaster:</strong> Hutson 2018 in <em>Science</em> 360 reported a neuroscience paper whose same code, rerun, <strong>changed its significance verdict</strong> due to OS / compiler / numpy drift. Beaulieu-Jones &amp; Greene (2017) <em>Nat. Biotech.</em> 35:342 re-ran 50 bioinfo papers and <strong>only 30% reproduced fully</strong>. A lock file would have saved every one of them.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 6: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手寫" data-en="HANDS-ON">動手寫</div>
+<h2 data-zh="五、五種工具、五個範例" data-en="V. Five Tools, Five Examples">五、五種工具、五個範例</h2>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" data-tab="uv">uv-cmds.sh</button>
+<button class="code-tab-btn" data-tab="mamba">mamba-env.yml</button>
+<button class="code-tab-btn" data-tab="pixi">pixi-toml.toml</button>
+<button class="code-tab-btn" data-tab="renv">renv-cmds.R</button>
+<button class="code-tab-btn" data-tab="pak">pak-cmds.R</button>
+</div>
+
+<div class="code-tab-content active" data-tab="uv">
+<span class="filename">uv-cmds.sh — Python 專案的 2026 標配</span>
+<pre><span class="comment"># === 安裝 uv (一次性) ===</span>
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+<span class="comment"># === 初始化新專案 ===</span>
+uv init my_rnaseq
+cd my_rnaseq
+<span class="comment"># 產生 pyproject.toml + .python-version + README.md</span>
+
+<span class="comment"># === 加套件 (自動建 venv、寫 lock) ===</span>
+uv add pandas numpy scikit-learn
+uv add biopython pysam cyvcf2
+uv add --dev pytest ruff       <span class="comment"># 只放 dev 群組</span>
+
+<span class="comment"># === 跑腳本 / 啟動 Jupyter ===</span>
+uv run python analysis.py
+uv run jupyter lab
+
+<span class="comment"># === 對應一個 lock 檔的還原 (CI / 同事的電腦) ===</span>
+git clone &lt;repo&gt; &amp;&amp; cd repo
+uv sync                         <span class="comment"># 讀 uv.lock 還原一模一樣的 env</span>
+
+<span class="comment"># === 從現有 requirements.txt 過渡 ===</span>
+uv pip install -r requirements.txt
+uv pip compile requirements.in -o requirements.txt   <span class="comment"># 解析 + pin</span>
+
+<span class="comment"># === 升級套件並更新 lock ===</span>
+uv lock --upgrade-package pandas
+uv sync</pre>
+</div>
+
+<div class="code-tab-content" data-tab="mamba">
+<span class="filename">mamba-env.yml — 生物資訊跨語言環境</span>
+<pre><span class="comment"># Miniforge 安裝 (含 mamba 從 24.x 起預設)</span>
+<span class="comment"># https://github.com/conda-forge/miniforge</span>
+
+<span class="comment"># === environment.yml ===</span>
+name: rnaseq2026
+channels:
+  - conda-forge          <span class="comment"># 一律放第一</span>
+  - bioconda             <span class="comment"># 生物資訊工具</span>
+dependencies:
+  - python=<span class="num">3.12</span>
+  - <span class="comment"># Python 端</span>
+  - pandas&gt;=<span class="num">2.2</span>
+  - scanpy=<span class="num">1.10</span>
+  - pysam
+  - <span class="comment"># 生物資訊 CLI</span>
+  - bwa-mem2=<span class="num">2.2</span>
+  - samtools=<span class="num">1.20</span>
+  - bcftools=<span class="num">1.20</span>
+  - gatk4=<span class="num">4.5</span>
+  - fastp=<span class="num">0.23</span>
+  - multiqc=<span class="num">1.25</span>
+  - <span class="comment"># pip-only 套件 (透過 pip subsection)</span>
+  - pip
+  - pip:
+      - cyvcf2&gt;=<span class="num">0.30</span>
+
+<span class="comment"># === 建 / 啟動 / 刪 env ===</span>
+mamba env create -f environment.yml
+mamba activate rnaseq2026
+mamba env remove -n rnaseq2026
+
+<span class="comment"># === 產生真 lock 檔 (跨平台、含 hash) ===</span>
+<span class="comment"># pip install conda-lock</span>
+conda-lock lock -f environment.yml -p linux-64 -p osx-arm64</pre>
+</div>
+
+<div class="code-tab-content" data-tab="pixi">
+<span class="filename">pixi.toml — 多語言、多任務專案</span>
+<pre><span class="comment"># === 安裝 pixi (一次性) ===</span>
+<span class="comment"># curl -fsSL https://pixi.sh/install.sh | bash</span>
+<span class="comment"># pixi init rnaseq_proj &amp;&amp; cd rnaseq_proj</span>
+
+[project]
+name = <span class="str">"rnaseq_proj"</span>
+version = <span class="str">"0.1.0"</span>
+description = <span class="str">"RNA-seq pipeline w/ Python + R + bash"</span>
+authors = [<span class="str">"Charlene"</span>]
+channels = [<span class="str">"conda-forge"</span>, <span class="str">"bioconda"</span>]
+platforms = [<span class="str">"linux-64"</span>, <span class="str">"osx-arm64"</span>]
+
+[dependencies]
+python = <span class="str">"3.12.*"</span>
+pandas = <span class="str">"&gt;=2.2"</span>
+scanpy = <span class="str">"1.10.*"</span>
+
+<span class="comment"># 同一個檔可同時管 R</span>
+r-base = <span class="str">"4.4.*"</span>
+r-tidyverse = <span class="str">"*"</span>
+bioconductor-deseq2 = <span class="str">"*"</span>
+
+<span class="comment"># 生物 CLI</span>
+bwa-mem2 = <span class="str">"*"</span>
+samtools = <span class="str">"1.20.*"</span>
+fastp = <span class="str">"*"</span>
+
+[tasks]
+qc = <span class="str">"fastp -i raw/R1.fq.gz -o trim/R1.fq.gz"</span>
+align = { cmd = <span class="str">"bwa-mem2 mem ref.fa trim/R1.fq.gz &gt; aln.sam"</span>, depends-on = [<span class="str">"qc"</span>] }
+analyze = <span class="str">"Rscript scripts/deseq2.R"</span>
+
+<span class="comment"># === 用法 ===</span>
+<span class="comment"># pixi install   # 解析依賴 + 寫 pixi.lock</span>
+<span class="comment"># pixi run qc    # 跑單一 task</span>
+<span class="comment"># pixi shell     # 進入這個 env 的 shell</span></pre>
+</div>
+
+<div class="code-tab-content" data-tab="renv">
+<span class="filename">renv-cmds.R — R 專案的環境隔離</span>
+<pre><span class="comment"># install.packages("renv")</span>
+
+<span class="comment"># === 在 R 專案根目錄啟動 renv ===</span>
+renv::<span class="func">init</span>()
+<span class="comment"># 產生:</span>
+<span class="comment">#   renv/         — 專案私有 R 套件庫</span>
+<span class="comment">#   renv.lock     — 鎖定當下所有套件版本</span>
+<span class="comment">#   .Rprofile     — 自動載入</span>
+
+<span class="comment"># === 安裝套件 (進專案庫，不污染全域) ===</span>
+install.<span class="func">packages</span>(<span class="func">c</span>(<span class="str">"tidyverse"</span>, <span class="str">"ggplot2"</span>, <span class="str">"DT"</span>))
+BiocManager::<span class="func">install</span>(<span class="func">c</span>(<span class="str">"DESeq2"</span>, <span class="str">"edgeR"</span>, <span class="str">"limma"</span>, <span class="str">"GenomicRanges"</span>))
+
+<span class="comment"># === 凍結現狀到 lock ===</span>
+renv::<span class="func">snapshot</span>()      <span class="comment"># 把目前 library 寫進 renv.lock</span>
+
+<span class="comment"># === 同事 / CI 還原 env (新機器、新 clone) ===</span>
+<span class="comment"># R -e 'renv::restore()'</span>
+renv::<span class="func">restore</span>()
+
+<span class="comment"># === 查看 lock 內容 ===</span>
+renv::<span class="func">status</span>()       <span class="comment"># 對照 library vs lock 差異</span>
+<span class="func">jsonlite::fromJSON</span>(<span class="str">"renv.lock"</span>)$Packages |&gt; <span class="func">names</span>() |&gt; <span class="func">length</span>()
+
+<span class="comment"># === Git: 哪些要進版控 ===</span>
+<span class="comment"># YES → renv.lock, renv/activate.R, renv/settings.dcf</span>
+<span class="comment"># NO  → renv/library/ (機器專屬，由 restore 重建)</span></pre>
+</div>
+
+<div class="code-tab-content" data-tab="pak">
+<span class="filename">pak-cmds.R — Posit 推薦的快速安裝器</span>
+<pre><span class="comment"># install.packages("pak")</span>
+<span class="func">library</span>(pak)
+
+<span class="comment"># === 單一套件 (CRAN) ===</span>
+pak::<span class="func">pkg_install</span>(<span class="str">"dplyr"</span>)
+
+<span class="comment"># === 多個 (並行下載 / 編譯) ===</span>
+pak::<span class="func">pkg_install</span>(<span class="func">c</span>(<span class="str">"ggplot2"</span>, <span class="str">"tidyr"</span>, <span class="str">"readr"</span>, <span class="str">"DT"</span>))
+
+<span class="comment"># === Bioconductor ===</span>
+pak::<span class="func">pkg_install</span>(<span class="str">"bioc::DESeq2"</span>)
+pak::<span class="func">pkg_install</span>(<span class="func">c</span>(<span class="str">"bioc::edgeR"</span>, <span class="str">"bioc::limma"</span>))
+
+<span class="comment"># === GitHub 開發版 ===</span>
+pak::<span class="func">pkg_install</span>(<span class="str">"satijalab/seurat@develop"</span>)
+pak::<span class="func">pkg_install</span>(<span class="str">"tidyverse/dplyr@v1.1.4"</span>)
+
+<span class="comment"># === 查相依 / 系統需求 ===</span>
+pak::<span class="func">pkg_deps</span>(<span class="str">"DESeq2"</span>)
+pak::<span class="func">pkg_system_requirements</span>(<span class="str">"DESeq2"</span>, <span class="str">"ubuntu-22.04"</span>)
+
+<span class="comment"># === 為什麼快: 並行 + cache + 預編譯 binary ===</span>
+<span class="comment"># pak 預設用 Posit Package Manager 的預編譯 wheels-equivalent,</span>
+<span class="comment"># 在 Linux / macOS 上免去原始碼編譯時間.</span>
+
+<span class="comment"># === 與 renv 整合 ===</span>
+options(renv.config.pak.enabled = <span class="kw">TRUE</span>)   <span class="comment"># 讓 renv::restore 走 pak</span>
+renv::<span class="func">restore</span>()</pre>
+</div>
+</div>
+</section>
+
+<!-- ===== Section 7: Best practice ===== -->
+<section class="section">
+<div class="section-label" data-zh="最佳實務" data-en="BEST PRACTICE">最佳實務</div>
+<h2 data-zh="六、2026 年的最佳實務組合" data-en="VI. The Best 2026 Stack">六、2026 年的最佳實務組合</h2>
+<div data-lang="zh">
+<p>不需要全部都會。<strong>挑一條路、做熟、寫進 README</strong>。以下是依專案類型的推薦：</p>
+<ul>
+<li><strong>純 Python 資料分析 / ML：</strong>uv (Astral)。<code>uv init → uv add → uv run</code>。</li>
+<li><strong>NGS / single-cell / 多 CLI 工具：</strong>Miniforge + Mamba + bioconda。</li>
+<li><strong>Python + R 混合 (本系列教程的主軸)：</strong>Pixi。一個 toml 解決全部。</li>
+<li><strong>純 R / Bioconductor：</strong>renv + pak。</li>
+<li><strong>HPC 限制：</strong>很多 HPC 禁裝 Docker，但 conda / Apptainer (Singularity) 通常允許——可以把 conda env 直接打成 Apptainer image (見 F3 章)。</li>
+</ul>
+<p>不論哪一條，都遵守三條紀律：(1) <strong>lock 檔進 Git</strong>；(2) <strong>環境資料夾進 .gitignore</strong>；(3) <strong>README 第一句寫「如何重建環境」</strong>。</p>
+</div>
+<div data-lang="en">
+<p>You don't need them all. <strong>Pick one path, master it, document it in your README.</strong> Recommended by project type:</p>
+<ul>
+<li><strong>Pure Python data / ML:</strong> uv (Astral). <code>uv init → uv add → uv run</code>.</li>
+<li><strong>NGS / single-cell / many CLIs:</strong> Miniforge + Mamba + bioconda.</li>
+<li><strong>Python + R mix (this tutorial's spine):</strong> Pixi. One toml, full coverage.</li>
+<li><strong>Pure R / Bioconductor:</strong> renv + pak.</li>
+<li><strong>HPC constraints:</strong> many HPCs disallow Docker, but conda / Apptainer (Singularity) are usually permitted — package a conda env into an Apptainer image (Ch. F3).</li>
+</ul>
+<p>Whichever you pick, follow three rules: (1) <strong>commit the lock file</strong>; (2) <strong>add env folder to .gitignore</strong>; (3) <strong>make "how to recreate the env" the first sentence in your README</strong>.</p>
+</div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 為什麼 2024 年起建議改用 Miniforge 而不是官方 Anaconda Distribution？" data-en="Q1: Why is Miniforge preferred over the official Anaconda Distribution from 2024 onward?">Q1: 為什麼 2024 起建議用 Miniforge 而非官方 Anaconda Distribution？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) Miniforge 套件更多" data-en="(A) Miniforge has more packages">(A) Miniforge 套件更多</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) Anaconda 2024 修改 ToS，員工 200+ 機構商用 defaults channel 需付費" data-en="(B) Anaconda's 2024 ToS revision: orgs with 200+ employees must pay to use the defaults channel commercially">(B) Anaconda 2024 修 ToS，員工 200+ 機構商用要付費</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) Miniforge 速度比較快" data-en="(C) Miniforge is faster">(C) Miniforge 速度比較快</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) Miniforge 跨平台支援較佳" data-en="(D) Miniforge has better cross-platform support">(D) Miniforge 跨平台支援較佳</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>2024 年 Anaconda Inc 修訂 ToS，超過 200 名員工的公司 / 政府機關使用 <code>defaults</code> channel 或 Anaconda Distribution 需付費 (約 USD 14–50/seat/year)。Miniforge 由 conda-forge 社群維護、預設只用 conda-forge channel，無此商業限制。學術用途仍免費，但實務上多數團隊已轉至 Miniforge。</span>
+<span data-lang="en"><strong>Explanation:</strong> In 2024 Anaconda Inc revised its ToS — orgs with 200+ employees now pay (~USD 14–50/seat/year) to use the <code>defaults</code> channel or the Anaconda Distribution. Miniforge is community-maintained and ships with conda-forge as the default channel — no such cap. Academic use stays free, but most teams have moved to Miniforge.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 下列哪個檔案是「真 lock 檔」(含 transitive deps + hash)？" data-en="Q2: Which of these is a true lock file (with transitive deps + hashes)?">Q2: 下列哪個是「真 lock 檔」(含間接依賴 + hash)？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) environment.yml" data-en="(A) environment.yml">(A) environment.yml</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) requirements.txt (一般版本)" data-en="(B) plain requirements.txt">(B) requirements.txt (一般版本)</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) uv.lock" data-en="(C) uv.lock">(C) uv.lock</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) pyproject.toml" data-en="(D) pyproject.toml">(D) pyproject.toml</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(A) environment.yml 是人寫的「想要清單」、非 lock；(B) 一般 requirements.txt 通常只有直接依賴、無 hash、無平台分支；(D) pyproject.toml 是專案描述檔。<strong>(C) uv.lock</strong> 與 <code>pixi.lock</code>、<code>renv.lock</code>、<code>conda-lock</code> 產物才是真 lock：含直接 + 間接依賴 + 確切版本 + sha256 雜湊。</span>
+<span data-lang="en"><strong>Explanation:</strong> (A) environment.yml is a human "wishlist," not a lock; (B) plain requirements.txt typically lists only direct deps without hashes or platform branches; (D) pyproject.toml is a project descriptor. <strong>(C) uv.lock</strong>, together with <code>pixi.lock</code>, <code>renv.lock</code>, and <code>conda-lock</code> output, are true locks: direct + transitive deps + exact versions + sha256.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 你的專案同時用 Python (scanpy) + R (DESeq2) + bash 工具 (samtools)。最簡潔的選擇？" data-en="Q3: Your project mixes Python (scanpy) + R (DESeq2) + bash tools (samtools). The cleanest choice?">Q3: 專案混 Python + R + bash 工具。最簡潔的選擇？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 兩個獨立 env：uv 給 Python、renv 給 R、apt 裝 samtools" data-en="(A) Two separate envs: uv for Python, renv for R, apt for samtools">(A) 三個獨立工具</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) Pixi 一個 pixi.toml" data-en="(B) Pixi with a single pixi.toml">(B) Pixi 一個 pixi.toml</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 全部用 pip install" data-en="(C) Everything via pip install">(C) 全部 pip install</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 寫成 Docker 一個 image 即可" data-en="(D) Pack everything in one Docker image">(D) 全部包進一個 Docker</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(A) 可行但要維護三套 lock；(C) pip 沒有 R 也沒有 samtools；(D) Docker 是更上一層的容器化 (F3 章)、不是套件管理。<strong>(B) Pixi</strong> 用一個 <code>pixi.toml</code> + <code>pixi.lock</code> 同時管 Python、R、conda 套件、bash 工具，並原生支援 cross-platform 解析——是 polyglot 專案最簡潔解。</span>
+<span data-lang="en"><strong>Explanation:</strong> (A) works but maintains three locks; (C) pip handles neither R nor samtools; (D) Docker is a higher-level container (Ch. F3), not a package manager. <strong>(B) Pixi</strong> handles Python, R, conda packages, and CLI tools in one <code>pixi.toml</code> + <code>pixi.lock</code>, with native cross-platform resolution — the cleanest answer for polyglot projects.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="linux-bash.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="C1 Linux 與 Bash" data-en="C1 Linux & Bash">C1 Linux 與 Bash</span></a>
+<a href="git-version-control.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="C3 Git 與版本控制" data-en="C3 Git & Version Control">C3 Git 與版本控制</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

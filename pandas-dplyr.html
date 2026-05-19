@@ -1,0 +1,546 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>D1: pandas 與 dplyr 雙語 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html" class="active">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK D · CHAPTER 13 / 24</div>
+<h1 data-zh="pandas 與 dplyr 雙語：資料處理的兩條路" data-en="pandas &amp; dplyr Side by Side">pandas 與 dplyr 雙語：資料處理的兩條路</h1>
+<p class="subtitle" data-lang="zh">Wickham 2014 的「tidy data」是兩個生態系共同的北極星。本章把 pandas 與 dplyr 並排對照——五動詞、indexing、joins、group_by——讓你在 Python 與 R 之間自由切換。</p>
+<p class="subtitle" data-lang="en">Wickham's 2014 "tidy data" is the North Star both ecosystems share. This chapter places pandas and dplyr side by side — five verbs, indexing, joins, group_by — so you can switch between Python and R at will.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Tidy Data ===== -->
+<section class="section">
+<div class="section-label" data-zh="基礎理論" data-en="FOUNDATION">基礎理論</div>
+<h2 data-zh="一、Tidy Data：兩個生態系共用的語言" data-en="I. Tidy Data: The Shared Language of Both Ecosystems">一、Tidy Data：兩個生態系共用的語言</h2>
+<div data-lang="zh">
+<p>2014 年 Hadley Wickham 在 <em>Journal of Statistical Software</em> 發表「<strong>Tidy Data</strong>」(DOI <a href="https://doi.org/10.18637/jss.v059.i10">10.18637/jss.v059.i10</a>)。這篇論文不長 (23 頁)、不深奧 (沒有定理證明)，卻徹底改變了過去 10 年資料分析的設計哲學。</p>
+
+<h3>Tidy Data 的三條規則</h3>
+<ul>
+<li><strong>每欄是一個變數</strong> (each variable forms a column)。</li>
+<li><strong>每列是一個觀測值</strong> (each observation forms a row)。</li>
+<li><strong>每張表只裝一種觀測單位</strong> (each type of observational unit forms a table)。</li>
+</ul>
+
+<p>聽起來像廢話，但實務上 80% 的資料分析痛苦都來自違反這三條。常見的「非 tidy」型態：</p>
+<ul>
+<li><strong>欄頭是值而非變數：</strong>欄名是 <code>2019, 2020, 2021</code>，應該攤開成 <code>year</code> 變數。</li>
+<li><strong>一格塞多個值：</strong><code>genotype = "A/T"</code> 該拆成 ref/alt 兩欄。</li>
+<li><strong>變數被拆到列名：</strong>列名是 <code>BRCA1_expression, BRCA1_pvalue</code> 而非 <code>gene + metric</code> 兩欄。</li>
+<li><strong>多個變數塞在一張表：</strong>把樣本中繼資訊和基因表現量糊在一起。</li>
+</ul>
+
+<p>tidy 的好處：所有 dplyr 動詞、所有 pandas 動詞、ggplot2 與 plotnine、scikit-learn 的 <code>fit(X, y)</code>、statsmodels 的 <code>formula</code>——<strong>全部假設輸入是 tidy</strong>。把資料整成 tidy，是進入整個生態系的入場券。</p>
+</div>
+
+<div data-lang="en">
+<p>In 2014, Hadley Wickham published "<strong>Tidy Data</strong>" in the <em>Journal of Statistical Software</em> (DOI <a href="https://doi.org/10.18637/jss.v059.i10">10.18637/jss.v059.i10</a>). The paper is short (23 pages), unflashy (no theorems), and quietly reshaped a decade of data-analysis design.</p>
+
+<h3>The three rules of tidy data</h3>
+<ul>
+<li><strong>Each variable forms a column.</strong></li>
+<li><strong>Each observation forms a row.</strong></li>
+<li><strong>Each type of observational unit forms a table.</strong></li>
+</ul>
+
+<p>Sounds obvious — yet 80% of real-world analysis pain comes from breaking these. Classic non-tidy shapes:</p>
+<ul>
+<li><strong>Column headers are values, not variables:</strong> columns named <code>2019, 2020, 2021</code> should melt into a <code>year</code> variable.</li>
+<li><strong>Multiple values in one cell:</strong> <code>genotype = "A/T"</code> should split into ref/alt.</li>
+<li><strong>Variable buried in row name:</strong> rows like <code>BRCA1_expression</code> / <code>BRCA1_pvalue</code> should split into <code>gene</code> + <code>metric</code> columns.</li>
+<li><strong>Several observational units in one table:</strong> sample metadata and gene expression mashed together.</li>
+</ul>
+
+<p>The payoff: every dplyr verb, every pandas method, ggplot2 and plotnine, scikit-learn's <code>fit(X, y)</code>, statsmodels' <code>formula</code> — <strong>all assume tidy input</strong>. Tidying is the ticket into the entire ecosystem.</p>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>核心引述：</strong>"Like families, tidy datasets are all alike, but every messy dataset is messy in its own way." — Wickham 2014, 致敬托爾斯泰《安娜·卡列尼娜》。</span>
+<span data-lang="en"><strong>Famous line:</strong> "Like families, tidy datasets are all alike, but every messy dataset is messy in its own way." — Wickham 2014, riffing on Tolstoy's <em>Anna Karenina</em>.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Five Verbs ===== -->
+<section class="section">
+<div class="section-label" data-zh="五動詞" data-en="FIVE VERBS">五動詞</div>
+<h2 data-zh="二、五動詞並排：dplyr ↔ pandas" data-en="II. The Five Verbs Side by Side: dplyr ↔ pandas">二、五動詞並排：dplyr ↔ pandas</h2>
+<div data-lang="zh">
+<p>Wickham 把資料處理收斂到 <strong>5 個動詞</strong>。McKinney 2010 的 pandas (SciPy proceedings, "Data Structures for Statistical Computing in Python") 雖然在 R 之外發展，但每個動詞都有對應 API。學會這 5 條對應，跨語言只是換語法。</p>
+</div>
+<div data-lang="en">
+<p>Wickham condensed wrangling to <strong>five verbs</strong>. McKinney 2010 pandas (SciPy proceedings, "Data Structures for Statistical Computing in Python") developed independently, but every verb has a counterpart. Learn the five mappings and switching languages is just syntax.</p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="動作" data-en="Action">動作</th>
+<th data-zh="dplyr (R)" data-en="dplyr (R)">dplyr (R)</th>
+<th data-zh="pandas (Python)" data-en="pandas (Python)">pandas (Python)</th>
+</tr></thead><tbody>
+<tr><td data-zh="篩選列" data-en="Filter rows">篩選列</td><td><code>filter(expr &gt; 10)</code></td><td><code>df.query("expr &gt; 10")</code> / <code>df.loc[df.expr &gt; 10]</code></td></tr>
+<tr><td data-zh="選欄" data-en="Select columns">選欄</td><td><code>select(gene, expr)</code></td><td><code>df[["gene","expr"]]</code></td></tr>
+<tr><td data-zh="新增 / 修改欄" data-en="Add / modify cols">新增欄</td><td><code>mutate(log_e = log2(expr))</code></td><td><code>df.assign(log_e=lambda d: np.log2(d.expr))</code></td></tr>
+<tr><td data-zh="分組摘要" data-en="Group summary">分組摘要</td><td><code>group_by(chr) |&gt; summarise(m = mean(expr))</code></td><td><code>df.groupby("chr")["expr"].mean()</code></td></tr>
+<tr><td data-zh="排序" data-en="Sort rows">排序</td><td><code>arrange(desc(expr))</code></td><td><code>df.sort_values("expr", ascending=False)</code></td></tr>
+<tr><td data-zh="重新命名欄" data-en="Rename column">重新命名欄</td><td><code>rename(symbol = gene_id)</code></td><td><code>df.rename(columns={"gene_id":"symbol"})</code></td></tr>
+<tr><td data-zh="去重" data-en="Distinct rows">去重</td><td><code>distinct(sample)</code></td><td><code>df.drop_duplicates("sample")</code></td></tr>
+<tr><td data-zh="抽前 N 列" data-en="Top N rows">抽前 N 列</td><td><code>slice_max(expr, n = 10)</code></td><td><code>df.nlargest(10, "expr")</code></td></tr>
+<tr><td data-zh="長轉寬" data-en="Long → wide">長轉寬</td><td><code>tidyr::pivot_wider()</code></td><td><code>df.pivot(...)</code></td></tr>
+<tr><td data-zh="寬轉長" data-en="Wide → long">寬轉長</td><td><code>tidyr::pivot_longer()</code></td><td><code>df.melt(...)</code></td></tr>
+<tr><td data-zh="左連接" data-en="Left join">左連接</td><td><code>left_join(meta, by = "sample")</code></td><td><code>df.merge(meta, how="left", on="sample")</code></td></tr>
+<tr><td data-zh="管線 / 鏈" data-en="Pipe / chain">管線</td><td><code>df |&gt; f() |&gt; g()</code></td><td><code>df.f().g()</code> 或 <code>(df.pipe(f).pipe(g))</code></td></tr>
+<tr><td data-zh="計數" data-en="Count">計數</td><td><code>count(chr)</code></td><td><code>df["chr"].value_counts()</code></td></tr>
+<tr><td data-zh="條件新增欄" data-en="Conditional col">條件新增</td><td><code>case_when()</code></td><td><code>np.select()</code> / <code>np.where()</code></td></tr>
+<tr><td data-zh="多欄套用函數" data-en="Across columns">多欄套用</td><td><code>across(where(is.numeric), mean)</code></td><td><code>df.select_dtypes("number").mean()</code></td></tr>
+</tbody></table>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>引用：</strong>Wickham H. (2014) <em>Tidy Data</em>. JSS 59(10). DOI 10.18637/jss.v059.i10｜McKinney W. (2010) <em>Data Structures for Statistical Computing in Python</em>. Proc. 9th Python in Science Conf.</span>
+<span data-lang="en"><strong>Citations:</strong> Wickham H. (2014) <em>Tidy Data</em>. JSS 59(10). DOI 10.18637/jss.v059.i10 | McKinney W. (2010) <em>Data Structures for Statistical Computing in Python</em>. Proc. 9th Python in Science Conf.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: Indexing ===== -->
+<section class="section">
+<div class="section-label" data-zh="索引" data-en="INDEXING">索引</div>
+<h2 data-zh="三、pandas indexing：.loc / .iloc / boolean 三條路" data-en="III. pandas Indexing: .loc / .iloc / boolean">三、pandas indexing：.loc / .iloc / boolean</h2>
+<div data-lang="zh">
+<p>pandas 比 dplyr 多了一個概念——<strong>索引 (Index)</strong>。每個 DataFrame 都有一個 row index 與一個 column index。dplyr 的 tibble 沒有這個概念，所以從 R 轉到 pandas 的人常被卡住。</p>
+<ul>
+<li><code><strong>df.loc[row_label, col_label]</strong></code>——以「標籤」存取。<code>df.loc["BRCA1", "expression"]</code> 是按列名與欄名取值。</li>
+<li><code><strong>df.iloc[row_int, col_int]</strong></code>——以「位置整數」存取。<code>df.iloc[0, 1]</code> 是第 0 列、第 1 欄。<strong>注意：i = integer，從 0 起。</strong></li>
+<li><strong>布林索引：</strong><code>df[df["expr"] &gt; 10]</code>，或更新版的 <code>df.loc[df["expr"] &gt; 10]</code>，或 <code>df.query("expr &gt; 10")</code>。</li>
+</ul>
+<p>三條路各有適用情境：知道列名 → <code>.loc</code>；知道位置 → <code>.iloc</code>；要根據值篩選 → 布林或 <code>.query()</code>。</p>
+
+<h3>SettingWithCopyWarning：pandas 的經典坑</h3>
+<p>新手最常見的陷阱是「chained assignment」——<code>df[df.expr&gt;10]["new_col"] = 0</code>。pandas 會發出 SettingWithCopyWarning，因為前半段可能回傳 view 也可能回傳 copy。<strong>正確寫法用 <code>.loc</code></strong>：<code>df.loc[df.expr&gt;10, "new_col"] = 0</code>。</p>
+</div>
+
+<div data-lang="en">
+<p>pandas has one concept dplyr lacks — the <strong>Index</strong>. Every DataFrame carries a row index and a column index. dplyr tibbles don't, so R-to-pandas migrants stumble here.</p>
+<ul>
+<li><code><strong>df.loc[row_label, col_label]</strong></code> — access by label. <code>df.loc["BRCA1", "expression"]</code> uses row and column names.</li>
+<li><code><strong>df.iloc[row_int, col_int]</strong></code> — access by integer position. <code>df.iloc[0, 1]</code> is row 0, column 1. <strong>i = integer, zero-based.</strong></li>
+<li><strong>Boolean indexing:</strong> <code>df[df["expr"] &gt; 10]</code>, or the safer <code>df.loc[df["expr"] &gt; 10]</code>, or <code>df.query("expr &gt; 10")</code>.</li>
+</ul>
+<p>Pick by intent: row label → <code>.loc</code>; row position → <code>.iloc</code>; filter by value → boolean or <code>.query()</code>.</p>
+
+<h3>SettingWithCopyWarning — the classic pandas pothole</h3>
+<p>Beginners trip on chained assignment: <code>df[df.expr&gt;10]["new_col"] = 0</code>. pandas warns "SettingWithCopyWarning" because the first slice may return a view or a copy. <strong>Use <code>.loc</code> instead</strong>: <code>df.loc[df.expr&gt;10, "new_col"] = 0</code>.</p>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>從 R 來的常見錯誤：</strong>R 的 <code>df[df$x &gt; 10, ]</code> 永遠 copy、永遠安全；pandas 的 <code>df[df.x &gt; 10]</code> 可能 copy 可能 view，賦值就出包。一律改用 <code>.loc[]</code>，pandas 2.x 開始 <code>copy_on_write</code> 模式也已穩定，可在 <code>pd.options.mode.copy_on_write = True</code> 打開。</span>
+<span data-lang="en"><strong>Classic R-migrant bug:</strong> R's <code>df[df$x &gt; 10, ]</code> always copies and is always safe; pandas' <code>df[df.x &gt; 10]</code> may copy or view — assignment then breaks. Always use <code>.loc[]</code>. pandas 2.x has a stable Copy-on-Write mode: <code>pd.options.mode.copy_on_write = True</code>.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Joins ===== -->
+<section class="section">
+<div class="section-label" data-zh="關聯" data-en="JOINS">關聯</div>
+<h2 data-zh="四、五種 join：合併兩張表的標準操作" data-en="IV. Five Joins: The Standard Way to Combine Tables">四、五種 join：合併兩張表的標準操作</h2>
+<div data-lang="zh">
+<p>實務上「樣本中繼資料 (sample metadata)」與「基因表現矩陣 (counts)」是分開的兩張表，分析時要 join 在一起。SQL 的 5 種 join 是 dplyr / pandas 共同的祖宗：</p>
+<ul>
+<li><strong>inner join：</strong>只留兩邊都有的鍵——最嚴格、最安全。</li>
+<li><strong>left join：</strong>保留左表所有列，右邊配不上補 NA。最常見：以左表為主、右表是「附加資訊」。</li>
+<li><strong>right join：</strong>對稱於 left。實務少用（直接交換 left/right 即可）。</li>
+<li><strong>full / outer join：</strong>保留兩邊所有列，配不上補 NA。看「兩邊各有哪些不對應」時用。</li>
+<li><strong>anti join：</strong>保留左邊「在右邊沒對到」的列——除錯時最常用。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>In practice, sample metadata and the gene-counts matrix live in separate tables — joining them is routine. SQL's five joins are the shared ancestor of dplyr and pandas:</p>
+<ul>
+<li><strong>inner join:</strong> keep only keys present in both — strictest and safest.</li>
+<li><strong>left join:</strong> keep all left rows; missing right side fills NA. Most common: left is "primary", right is "extra info".</li>
+<li><strong>right join:</strong> mirror of left. Rarely used in practice (just swap arguments).</li>
+<li><strong>full / outer join:</strong> keep all rows from both sides, NA-pad mismatches. Use when comparing "what's only on each side".</li>
+<li><strong>anti join:</strong> rows in left that have NO match in right — the debugging workhorse.</li>
+</ul>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="join 類型" data-en="Join type">join 類型</th>
+<th data-zh="dplyr" data-en="dplyr">dplyr</th>
+<th data-zh="pandas" data-en="pandas">pandas</th>
+</tr></thead><tbody>
+<tr><td>inner</td><td><code>inner_join(meta, by="sample")</code></td><td><code>df.merge(meta, how="inner", on="sample")</code></td></tr>
+<tr><td>left</td><td><code>left_join(meta, by="sample")</code></td><td><code>df.merge(meta, how="left", on="sample")</code></td></tr>
+<tr><td>right</td><td><code>right_join(meta, by="sample")</code></td><td><code>df.merge(meta, how="right", on="sample")</code></td></tr>
+<tr><td>full / outer</td><td><code>full_join(meta, by="sample")</code></td><td><code>df.merge(meta, how="outer", on="sample", indicator=True)</code></td></tr>
+<tr><td>anti</td><td><code>anti_join(meta, by="sample")</code></td><td><code>df.merge(meta, how="left", indicator=True).query('_merge=="left_only"')</code></td></tr>
+<tr><td>semi (左在右存在)</td><td><code>semi_join(meta, by="sample")</code></td><td><code>df[df["sample"].isin(meta["sample"])]</code></td></tr>
+</tbody></table>
+
+<div class="callout danger"><span class="callout-icon">🚨</span><div>
+<span data-lang="zh"><strong>join 的最大隱患——意外的多對多：</strong>若鍵在某一邊不是唯一 (例如同一個 sample_id 出現兩次)，join 後列數會「相乘」。dplyr 1.1.0 (2023) 起會主動警告 <code>Detected an unexpected many-to-many relationship</code>；pandas 用 <code>validate="one_to_many"</code> 等參數做同樣檢查。每次 join 後都該檢查列數是否合理。</span>
+<span data-lang="en"><strong>The hidden hazard — accidental many-to-many:</strong> if the key isn't unique on one side (same sample_id appears twice), the join row-count <em>multiplies</em>. dplyr 1.1.0 (2023) emits "Detected an unexpected many-to-many relationship"; pandas accepts <code>validate="one_to_many"</code> etc. Always sanity-check row counts after every join.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="工具選擇" data-en="TOOL CHOICE">工具選擇</div>
+<h2 data-zh="五、何時離開 pandas / dplyr？" data-en="V. When to Leave pandas / dplyr Behind">五、何時離開 pandas / dplyr？</h2>
+<div data-lang="zh">
+<p>pandas 和 dplyr 都不是萬靈丹。當資料量、效能、記憶體、平行度成為瓶頸時，要知道下一步往哪走。</p>
+</div>
+<div data-lang="en">
+<p>Neither pandas nor dplyr is a universal answer. When data volume, performance, memory, or parallelism becomes the bottleneck, know where to jump next.</p>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="該繼續用 pandas / dplyr，還是換工具？" data-en="Stay with pandas / dplyr, or switch?">該繼續用 pandas / dplyr，還是換工具？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">資料 <strong>&lt; 100 萬列</strong> 且能完全裝進記憶體？</span><span data-lang="en">Data <strong>&lt; 1M rows</strong> and fits comfortably in RAM?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">繼續用 <strong>pandas / dplyr</strong>。可讀性 &gt; 速度，習慣與生態系才是 KPI。</span><span data-lang="en">Stay with <strong>pandas / dplyr</strong>. Readability beats speed; familiarity and ecosystem are the real KPI.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh"><strong>100 萬–1 億列</strong>，記憶體勉強裝得下但太慢？</span><span data-lang="en"><strong>1M–100M rows</strong>, fits in RAM but feels slow?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">Python 改用 <strong>polars</strong> (Ritchie Vink, 2020 起; Rust 寫；lazy evaluation; 多執行緒)；R 改用 <strong>data.table</strong> (Matt Dowle 2008 起; C 寫; <code>DT[i, j, by]</code>)。pandas 2.x 也有 Arrow backend，速度顯著提升但 API 不變。</span><span data-lang="en">In Python switch to <strong>polars</strong> (Ritchie Vink, since 2020; written in Rust; lazy evaluation; multi-threaded). In R switch to <strong>data.table</strong> (Matt Dowle, since 2008; in C; <code>DT[i, j, by]</code>). pandas 2.x also has an Arrow backend — much faster, same API.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">資料超過 RAM 但是 <strong>單機 SSD 裝得下</strong>？</span><span data-lang="en">Data exceeds RAM but <strong>fits on a local SSD</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>DuckDB</strong> (1.0 釋出 2024-06) 直接掃 Parquet；或 R 的 <strong>arrow + dbplyr</strong>——把資料留在硬碟，dplyr 語法照寫。</span><span data-lang="en">Use <strong>DuckDB</strong> (1.0 released Jun 2024) over Parquet, or R's <strong>arrow + dbplyr</strong> — keep data on disk, write dplyr as usual.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">資料分散在 <strong>多台機器</strong> 或 PB 級？</span><span data-lang="en">Data is on <strong>multiple machines</strong> or PB-scale?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>Spark (PySpark)</strong> 或 <strong>Dask</strong>，或雲端 BigQuery / Snowflake / Databricks。生物資訊圈在 UK Biobank RAP 上多以 Spark + dxdata 處理。</span><span data-lang="en">Use <strong>Spark (PySpark)</strong> or <strong>Dask</strong>, or cloud BigQuery / Snowflake / Databricks. Bioinformatics on UK Biobank RAP typically uses Spark + dxdata.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">要做 <strong>差異表現 / 統計建模 / Bioconductor 標準流程</strong>？</span><span data-lang="en">Need <strong>DE analysis / statistical modeling / standard Bioconductor</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">無論資料量多大，仍要回到 <strong>R + Bioconductor</strong>。DESeq2 / limma / edgeR 沒有等價的 Python 替代品。</span><span data-lang="en">No matter the size, go back to <strong>R + Bioconductor</strong>. DESeq2 / limma / edgeR have no Python equivalent.</span></div>
+</div>
+
+<div class="card-grid cols-3">
+  <div class="card"><div class="card-icon">⚡</div>
+  <h4>polars</h4>
+  <p data-lang="zh">Rust 引擎、lazy evaluation、Apache Arrow 記憶體格式。比 pandas 快 5-30 倍，API 受 dplyr 啟發。</p>
+  <p data-lang="en">Rust engine, lazy evaluation, Apache Arrow memory format. 5-30× faster than pandas; API inspired by dplyr.</p></div>
+
+  <div class="card"><div class="card-icon">🦆</div>
+  <h4>DuckDB</h4>
+  <p data-lang="zh">「分析界的 SQLite」。單檔、無伺服器、columnar、可直接 SELECT FROM 'data.parquet'。Python / R / CLI 三套 API。</p>
+  <p data-lang="en">"SQLite for analytics". Single-file, serverless, columnar; can <code>SELECT FROM 'data.parquet'</code> directly. Python, R, and CLI APIs.</p></div>
+
+  <div class="card"><div class="card-icon">🚀</div>
+  <h4>data.table</h4>
+  <p data-lang="zh">R 老牌效能套件 (Dowle 2008)。in-place 修改、<code>fread()</code> 是最快的 CSV 讀取器之一。</p>
+  <p data-lang="en">Veteran R performance package (Dowle, 2008). In-place mutation; <code>fread()</code> is among the fastest CSV readers.</p></div>
+</div>
+</section>
+
+<!-- ===== Section 6: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="六、四段範例：counts.tsv 雙語走一輪" data-en="VI. Four Tabs: counts.tsv in Both Languages">六、四段範例：counts.tsv 雙語走一輪</h2>
+<div data-lang="zh">
+<p>底下四個分頁用同一筆假想資料 <code>counts.tsv</code>——欄位 <code>gene_id, sample, expression, fdr, gene_type</code>——把 dplyr 五動詞與 pandas 對照寫出來，然後實作 inner / left / anti join。建議在 Positron 開兩個 console：R 與 Python，並排執行。</p>
+</div>
+<div data-lang="en">
+<p>Four tabs share a synthetic <code>counts.tsv</code> with columns <code>gene_id, sample, expression, fdr, gene_type</code>. We mirror the five verbs across dplyr and pandas, then do inner / left / anti joins. Open two Positron consoles — R and Python — and run side by side.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">dplyr-five-verbs.R</button>
+<button class="code-tab-btn" onclick="ct(this,1)">pandas-equivalent.py</button>
+<button class="code-tab-btn" onclick="ct(this,2)">joins-dplyr.R</button>
+<button class="code-tab-btn" onclick="ct(this,3)">joins-pandas.py</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">dplyr-five-verbs.R</span><pre><span class="comment"># ─── Five dplyr verbs on counts.tsv ───</span>
+<span class="func">library</span>(readr); <span class="func">library</span>(dplyr)
+
+counts &lt;- <span class="func">read_tsv</span>(<span class="str">"data/counts.tsv"</span>)
+<span class="comment"># # A tibble: 50,000 × 5
+#   gene_id  sample   expression    fdr gene_type
+#   &lt;chr&gt;    &lt;chr&gt;         &lt;dbl&gt;  &lt;dbl&gt; &lt;chr&gt;</span>
+
+<span class="comment"># 1. filter — significant + protein-coding</span>
+sig &lt;- counts |&gt;
+  <span class="func">filter</span>(fdr &lt; <span class="num">0.05</span>, gene_type == <span class="str">"protein_coding"</span>)
+
+<span class="comment"># 2. select — keep only what we plot</span>
+sig |&gt;
+  <span class="func">select</span>(gene_id, sample, expression)
+
+<span class="comment"># 3. mutate — log-transform + flag highly expressed</span>
+counts |&gt;
+  <span class="func">mutate</span>(
+    log_expr = <span class="func">log2</span>(expression + <span class="num">1</span>),
+    is_high  = expression &gt; <span class="num">100</span>
+  )
+
+<span class="comment"># 4. group_by + summarise — mean expression per gene type</span>
+counts |&gt;
+  <span class="func">group_by</span>(gene_type) |&gt;
+  <span class="func">summarise</span>(
+    n_obs     = <span class="func">n</span>(),
+    mean_expr = <span class="func">mean</span>(expression, na.rm = <span class="kw">TRUE</span>),
+    med_expr  = <span class="func">median</span>(expression, na.rm = <span class="kw">TRUE</span>),
+    .groups   = <span class="str">"drop"</span>
+  )
+
+<span class="comment"># 5. arrange — top 20 expressed genes</span>
+counts |&gt;
+  <span class="func">arrange</span>(<span class="func">desc</span>(expression)) |&gt;
+  <span class="func">slice_head</span>(n = <span class="num">20</span>)
+
+<span class="comment"># Chain — bioinfo idiom: filter + group + summarise + arrange</span>
+counts |&gt;
+  <span class="func">filter</span>(fdr &lt; <span class="num">0.05</span>) |&gt;
+  <span class="func">group_by</span>(gene_type) |&gt;
+  <span class="func">summarise</span>(n_sig = <span class="func">n</span>(), mean_e = <span class="func">mean</span>(expression)) |&gt;
+  <span class="func">arrange</span>(<span class="func">desc</span>(n_sig))</pre></div>
+
+<div class="code-tab-content"><span class="filename">pandas-equivalent.py</span><pre><span class="comment"># ─── Same five steps in pandas ───</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+counts = pd.<span class="func">read_csv</span>(<span class="str">"data/counts.tsv"</span>, sep=<span class="str">"\t"</span>)
+counts.<span class="func">head</span>()
+<span class="comment">#   gene_id  sample   expression    fdr  gene_type
+# 0  ENSG..   S01           12.4  0.001  protein_coding</span>
+
+<span class="comment"># 1. filter — significant + protein-coding</span>
+sig = counts.<span class="func">query</span>(<span class="str">"fdr &lt; 0.05 and gene_type == 'protein_coding'"</span>)
+<span class="comment"># or: counts.loc[(counts.fdr&lt;0.05) &amp; (counts.gene_type=='protein_coding')]</span>
+
+<span class="comment"># 2. select — keep columns</span>
+sig[[<span class="str">"gene_id"</span>, <span class="str">"sample"</span>, <span class="str">"expression"</span>]]
+
+<span class="comment"># 3. mutate — assign returns a new df (chain-friendly)</span>
+counts.<span class="func">assign</span>(
+    log_expr=<span class="kw">lambda</span> d: np.<span class="func">log2</span>(d.expression + <span class="num">1</span>),
+    is_high =<span class="kw">lambda</span> d: d.expression &gt; <span class="num">100</span>,
+)
+
+<span class="comment"># 4. group_by + summarise — agg with named aggregations</span>
+counts.<span class="func">groupby</span>(<span class="str">"gene_type"</span>, dropna=<span class="kw">False</span>).<span class="func">agg</span>(
+    n_obs    =(<span class="str">"expression"</span>, <span class="str">"size"</span>),
+    mean_expr=(<span class="str">"expression"</span>, <span class="str">"mean"</span>),
+    med_expr =(<span class="str">"expression"</span>, <span class="str">"median"</span>),
+).<span class="func">reset_index</span>()
+
+<span class="comment"># 5. arrange — top 20</span>
+counts.<span class="func">nlargest</span>(<span class="num">20</span>, <span class="str">"expression"</span>)
+
+<span class="comment"># Method chain — same workflow, all-in-one</span>
+(
+    counts
+    .<span class="func">query</span>(<span class="str">"fdr &lt; 0.05"</span>)
+    .<span class="func">groupby</span>(<span class="str">"gene_type"</span>)
+    .<span class="func">agg</span>(n_sig=(<span class="str">"expression"</span>, <span class="str">"size"</span>),
+         mean_e=(<span class="str">"expression"</span>, <span class="str">"mean"</span>))
+    .<span class="func">reset_index</span>()
+    .<span class="func">sort_values</span>(<span class="str">"n_sig"</span>, ascending=<span class="kw">False</span>)
+)</pre></div>
+
+<div class="code-tab-content"><span class="filename">joins-dplyr.R</span><pre><span class="comment"># ─── 5 dplyr joins on counts + sample metadata ───</span>
+<span class="func">library</span>(dplyr)
+
+meta &lt;- <span class="func">tibble</span>(
+  sample    = <span class="func">c</span>(<span class="str">"S01"</span>, <span class="str">"S02"</span>, <span class="str">"S03"</span>, <span class="str">"S99"</span>),  <span class="comment"># S99 not in counts</span>
+  condition = <span class="func">c</span>(<span class="str">"ctrl"</span>, <span class="str">"ctrl"</span>, <span class="str">"trt"</span>, <span class="str">"trt"</span>),
+  batch     = <span class="func">c</span>(<span class="str">"B1"</span>, <span class="str">"B1"</span>, <span class="str">"B2"</span>, <span class="str">"B2"</span>)
+)
+
+<span class="comment"># inner — only samples present in BOTH tables</span>
+counts |&gt; <span class="func">inner_join</span>(meta, by = <span class="str">"sample"</span>)
+
+<span class="comment"># left — keep ALL counts rows; missing meta becomes NA</span>
+counts |&gt; <span class="func">left_join</span>(meta, by = <span class="str">"sample"</span>)
+
+<span class="comment"># full — union of keys; mismatches become NA on either side</span>
+counts |&gt; <span class="func">full_join</span>(meta, by = <span class="str">"sample"</span>)
+
+<span class="comment"># anti — counts rows with NO matching sample in meta (orphans)</span>
+counts |&gt; <span class="func">anti_join</span>(meta, by = <span class="str">"sample"</span>)
+<span class="comment"># → useful sanity check: which samples lack metadata?</span>
+
+<span class="comment"># semi — counts rows that DO have meta (no extra columns)</span>
+counts |&gt; <span class="func">semi_join</span>(meta, by = <span class="str">"sample"</span>)
+
+<span class="comment"># dplyr 1.1.0+ multi-key + many-to-many guard</span>
+counts |&gt;
+  <span class="func">left_join</span>(meta, by = <span class="str">"sample"</span>, relationship = <span class="str">"many-to-one"</span>)
+<span class="comment"># Errors if the relationship isn't actually many-to-one — guards real bugs.</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">joins-pandas.py</span><pre><span class="comment"># ─── Same joins in pandas ───</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+
+meta = pd.<span class="func">DataFrame</span>({
+    <span class="str">"sample"</span>:    [<span class="str">"S01"</span>, <span class="str">"S02"</span>, <span class="str">"S03"</span>, <span class="str">"S99"</span>],
+    <span class="str">"condition"</span>: [<span class="str">"ctrl"</span>, <span class="str">"ctrl"</span>, <span class="str">"trt"</span>, <span class="str">"trt"</span>],
+    <span class="str">"batch"</span>:     [<span class="str">"B1"</span>, <span class="str">"B1"</span>, <span class="str">"B2"</span>, <span class="str">"B2"</span>],
+})
+
+<span class="comment"># inner</span>
+counts.<span class="func">merge</span>(meta, on=<span class="str">"sample"</span>, how=<span class="str">"inner"</span>)
+
+<span class="comment"># left — and ALWAYS validate the relationship</span>
+counts.<span class="func">merge</span>(meta, on=<span class="str">"sample"</span>, how=<span class="str">"left"</span>,
+              validate=<span class="str">"many_to_one"</span>)  <span class="comment"># raises if violated</span>
+
+<span class="comment"># outer + indicator gives the membership flag</span>
+out = counts.<span class="func">merge</span>(meta, on=<span class="str">"sample"</span>, how=<span class="str">"outer"</span>, indicator=<span class="kw">True</span>)
+out._merge.<span class="func">value_counts</span>()
+<span class="comment"># both          NN
+# left_only     ..  → counts with no meta
+# right_only    ..  → meta sample S99 not in counts</span>
+
+<span class="comment"># anti — pandas has no anti_join, so use indicator + filter</span>
+anti = (counts
+        .<span class="func">merge</span>(meta, on=<span class="str">"sample"</span>, how=<span class="str">"left"</span>, indicator=<span class="kw">True</span>)
+        .<span class="func">query</span>(<span class="str">'_merge == "left_only"'</span>)
+        .<span class="func">drop</span>(columns=[<span class="str">"_merge"</span>, <span class="str">"condition"</span>, <span class="str">"batch"</span>]))
+
+<span class="comment"># semi — rows in counts that exist in meta</span>
+semi = counts[counts[<span class="str">"sample"</span>].<span class="func">isin</span>(meta[<span class="str">"sample"</span>])]
+
+<span class="comment"># multi-key join: by=c("sample","gene_id") in dplyr → on=[...] in pandas</span>
+<span class="comment"># counts.merge(other, on=["sample","gene_id"], how="inner")</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 7: Pipe vs chain ===== -->
+<section class="section">
+<div class="section-label" data-zh="風格" data-en="STYLE">風格</div>
+<h2 data-zh="七、|&gt; vs 方法鏈：兩種敘事節奏" data-en="VII. |&gt; vs Method Chains: Two Narrative Rhythms">七、|&gt; vs 方法鏈：兩種敘事節奏</h2>
+<div data-lang="zh">
+<p>R 4.1 (2021-05) 加入原生管線 <code>|&gt;</code>，把「左邊的東西塞給右邊的函數第一個參數」變成核心語法。Python 沒有管線運算子，但 pandas 從一開始就支援 <strong>方法鏈 (method chaining)</strong>——所有 DataFrame 方法回傳新 DataFrame，可以一路 <code>.</code> 下去。</p>
+
+<h3>同一個分析的兩種寫法</h3>
+<p><strong>R (|&gt;)：</strong></p>
+<pre style="background:#f0f6f5;padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">counts |&gt;
+  filter(fdr &lt; 0.05) |&gt;
+  group_by(gene_type) |&gt;
+  summarise(n = n(), m = mean(expression)) |&gt;
+  arrange(desc(n))</pre>
+
+<p><strong>Python (方法鏈)：</strong></p>
+<pre style="background:#f0f6f5;padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">(counts
+   .query("fdr &lt; 0.05")
+   .groupby("gene_type")
+   .agg(n=("expression","size"), m=("expression","mean"))
+   .reset_index()
+   .sort_values("n", ascending=False))</pre>
+
+<p>兩者都做同一件事，可讀性也差不多。<strong>關鍵差異：</strong></p>
+<ul>
+<li>R 的 <code>|&gt;</code> 是<strong>語言層級</strong>運算子，可用於任何函數；Python 的方法鏈只能用 DataFrame 自帶的方法。要把外部函數塞進來，要用 <code>.pipe(my_func)</code>。</li>
+<li>pandas 的「沒有 <code>reset_index()</code> 結果就會帶 MultiIndex」是常見的隱形痛點——R tibble 沒有 index 所以乾淨。</li>
+<li>Python 在外面包 <code>(...)</code> 才能跨行；dplyr 因 <code>|&gt;</code> 是運算子，可自然換行。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>R 4.1 (May 2021) introduced the native pipe <code>|&gt;</code>, making "left-hand → first arg of right-hand function" a core syntax. Python has no pipe operator, but pandas has always supported <strong>method chaining</strong> — every DataFrame method returns a new DataFrame, so you can dot-chain.</p>
+
+<h3>The same analysis, two voices</h3>
+<p><strong>R (|&gt;):</strong></p>
+<pre style="background:#f0f6f5;padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">counts |&gt;
+  filter(fdr &lt; 0.05) |&gt;
+  group_by(gene_type) |&gt;
+  summarise(n = n(), m = mean(expression)) |&gt;
+  arrange(desc(n))</pre>
+
+<p><strong>Python (method chain):</strong></p>
+<pre style="background:#f0f6f5;padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">(counts
+   .query("fdr &lt; 0.05")
+   .groupby("gene_type")
+   .agg(n=("expression","size"), m=("expression","mean"))
+   .reset_index()
+   .sort_values("n", ascending=False))</pre>
+
+<p>Both do the same thing with similar readability. <strong>Key differences:</strong></p>
+<ul>
+<li>R's <code>|&gt;</code> is a <strong>language-level</strong> operator usable with any function; Python method chains only work with DataFrame's own methods. To insert a custom function, use <code>.pipe(my_func)</code>.</li>
+<li>pandas leaves you with MultiIndex unless you <code>.reset_index()</code> — a quiet papercut R tibbles avoid (no index).</li>
+<li>Python needs <code>(...)</code> to span lines; dplyr's <code>|&gt;</code> being an operator lets you break naturally.</li>
+</ul>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>歷史細節：</strong>magrittr 的 <code>%&gt;%</code> 由 Stefan Milton Bache 2014 發明，是 R 管線的起源。R 4.1 後 base R 也內建 <code>|&gt;</code>。Python 圈長期討論「pipe operator」(PEP 8016 等被拒)，最後社群選擇「method chaining + <code>.pipe()</code>」作為慣例。</span>
+<span data-lang="en"><strong>History:</strong> magrittr's <code>%&gt;%</code> (Stefan Milton Bache, 2014) was R's first pipe. R 4.1 baked <code>|&gt;</code> into base. Python has long debated a pipe operator (PEP 8016 etc. rejected); the community settled on method chaining + <code>.pipe()</code>.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: Wickham 2014「Tidy Data」三條規則，下列何者不是？" data-en="Q1: Which is NOT one of Wickham 2014's three tidy-data rules?">Q1: Wickham 2014「Tidy Data」三條規則，下列何者不是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 每欄是一個變數" data-en="(A) Each variable is one column">(A) 每欄是一個變數</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 每列是一個觀測值" data-en="(B) Each observation is one row">(B) 每列是一個觀測值</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 每張表只裝一種觀測單位" data-en="(C) Each table holds one observational unit">(C) 每張表只裝一種觀測單位</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(D) 每個檔案必須是 Parquet 格式" data-en="(D) Every file must be in Parquet format">(D) 每個檔案必須是 Parquet 格式</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>tidy data 是邏輯層級的規範，與儲存格式無關——CSV、TSV、Parquet、SQLite、HDF5 都可以裝 tidy 資料。(A)(B)(C) 三條才是 Wickham 2014 的原規則。Parquet 是 Apache 2013 開源的 columnar 格式，效能優異但不是 tidy 的必要條件。</span>
+<span data-lang="en"><strong>Explanation:</strong> Tidy is a logical principle, independent of storage format — CSV, TSV, Parquet, SQLite, HDF5 can all hold tidy data. (A)(B)(C) are Wickham's original rules. Parquet (Apache, 2013) is a columnar format with great perf but is not a tidy requirement.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 在 pandas 中要做「對 fdr < 0.05 的列，把 new_col 設為 0」最不會踩到 SettingWithCopyWarning 的寫法？" data-en="Q2: In pandas, the safest way to 'set new_col = 0 where fdr < 0.05' without SettingWithCopyWarning is?">Q2: 在 pandas 中要做「對 fdr &lt; 0.05 的列，把 new_col 設為 0」最不會踩坑的寫法？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) df[df.fdr&lt;0.05][&quot;new_col&quot;] = 0" data-en="(A) df[df.fdr<0.05][&quot;new_col&quot;] = 0">(A) df[df.fdr&lt;0.05][&quot;new_col&quot;] = 0</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) df.loc[df.fdr<0.05, &quot;new_col&quot;] = 0" data-en="(B) df.loc[df.fdr<0.05, &quot;new_col&quot;] = 0">(B) df.loc[df.fdr&lt;0.05, &quot;new_col&quot;] = 0</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) df.query(&quot;fdr<0.05&quot;).new_col = 0" data-en="(C) df.query(&quot;fdr<0.05&quot;).new_col = 0">(C) df.query(&quot;fdr&lt;0.05&quot;).new_col = 0</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 把 df 轉成 list 再回填" data-en="(D) Convert to list and reassign">(D) 把 df 轉成 list 再回填</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(A) 是 chained assignment 的經典反模式——前半段 <code>df[df.fdr&lt;0.05]</code> 可能回傳 view 也可能 copy，pandas 會發 SettingWithCopyWarning。(B) 用 <code>.loc[row, col]</code> 把列選擇與欄賦值合成單一操作，pandas 保證 in-place。(C) query 回傳的是 copy，賦值不會影響原 df。(D) 多此一舉。pandas 2.x 開啟 Copy-on-Write 後 (B) 寫法仍是首選。</span>
+<span data-lang="en"><strong>Explanation:</strong> (A) is the classic chained-assignment anti-pattern — the first slice may be view or copy, triggering SettingWithCopyWarning. (B) combines row-select and column-assign in one <code>.loc[]</code>, which pandas guarantees in-place. (C) <code>query()</code> returns a copy; the assignment is lost. (D) overkill. Even under pandas 2.x Copy-on-Write, (B) remains the canonical form.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 你有 5,000 萬列的 RNA-seq 表，pandas 在 16 GB 筆電上跑很慢。最務實的下一步是？" data-en="Q3: You have 50M-row RNA-seq data; pandas is slow on a 16 GB laptop. Most practical next step?">Q3: 5,000 萬列 RNA-seq 表，pandas 在 16 GB 筆電上慢。最務實的下一步？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 改寫成純 for 迴圈" data-en="(A) Rewrite as pure for-loops">(A) 改寫成純 for 迴圈</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 立刻買 Spark 叢集" data-en="(B) Immediately buy a Spark cluster">(B) 立刻買 Spark 叢集</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) 改用 polars 或把資料存成 Parquet 後用 DuckDB" data-en="(C) Switch to polars, or store as Parquet and query via DuckDB">(C) 改用 polars，或存成 Parquet 後用 DuckDB</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 把資料分成 100 個 CSV 分別跑" data-en="(D) Split into 100 CSVs and run separately">(D) 把資料分成 100 個 CSV 分別跑</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>5,000 萬列在 16 GB RAM 是「勉強裝得下、但慢」的典型甜蜜點。(A) 反向；(B) 過度工程，雲端費用先燒一筆；(D) 失去 group_by 與 join 的全域視角，且每塊還是要載入。最務實是 (C)：polars 的 lazy evaluation + 多執行緒能把 pandas 的 30 秒分析壓到 1-2 秒，DuckDB 直接掃 Parquet 也可以做到不用全部載入記憶體。決策樹的 Q2/Q3 路徑。</span>
+<span data-lang="en"><strong>Explanation:</strong> 50M rows on 16 GB RAM is the classic "fits but slow" sweet spot. (A) backward; (B) overkill, cloud bill first; (D) loses global view for group_by/join and each chunk still loads. The pragmatic move is (C): polars' lazy + multi-threaded execution can drop a 30 s pandas analysis to 1-2 s, and DuckDB scans Parquet without loading everything into RAM. This is the Q2/Q3 path in the decision tree.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="workflow-intro.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="C4 工作流入門" data-en="C4 Workflow Intro">C4 工作流入門</span></a>
+<a href="data-cleaning.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="D2 資料清理與整理" data-en="D2 Data Cleaning &amp; Tidying">D2 資料清理與整理</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script></body></html>

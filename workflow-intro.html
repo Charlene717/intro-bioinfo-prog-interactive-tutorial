@@ -1,0 +1,547 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>C4: 工作流引擎入門 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK C · CHAPTER 12 / 24</div>
+<h1 data-zh="工作流引擎入門：Snakemake 與 Nextflow" data-en="Workflow Engines Intro: Snakemake & Nextflow">工作流引擎入門：Snakemake 與 Nextflow</h1>
+<p class="subtitle" data-lang="zh">100 個樣本、5 道工序、3 種輸出——shell script 為什麼會崩潰，工作流引擎怎麼救你。從 Snakemake 2012 到 nf-core 2026，一次看懂。</p>
+<p class="subtitle" data-lang="en">100 samples × 5 steps × 3 outputs — why a shell script collapses and how a workflow engine saves you. From Snakemake 2012 to nf-core 2026, all in one chapter.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Motivation ===== -->
+<section class="section">
+<div class="section-label" data-zh="動機" data-en="MOTIVATION">動機</div>
+<h2 data-zh="為什麼 100 樣本之後 shell script 會崩潰" data-en="Why a Shell Script Breaks Past 100 Samples">為什麼 100 樣本之後 shell script 會崩潰</h2>
+<div data-lang="zh">
+<p>上一章 (C3) 你學會用 bash 寫 30 行 mini pipeline。看似已足夠——直到專案規模超過某個臨界點，<strong>四個痛點同時爆發</strong>：</p>
+<ul>
+<li><strong>失敗中斷整批：</strong>第 47 個樣本 align 失敗，<code>set -e</code> 讓 script 停掉。要重新跑——前 46 個浪費 8 小時的 CPU。</li>
+<li><strong>無法平行：</strong>shell <code>for</code> 一個個跑；想用 <code>xargs -P</code> 平行又要手動調，且不能跨節點分散到 HPC。</li>
+<li><strong>檔案相依無法表達：</strong>step 3 要等 step 2 的兩個輸出都好——shell 無法宣告 DAG (有向無環圖)。</li>
+<li><strong>不可重現：</strong>30 行的 bash 三個月後沒人看得懂；每個工具版本沒紀錄；中間檔有沒有過期不知道。</li>
+</ul>
+<p>工作流引擎用同一套語法解決這四個問題：<strong>宣告式描述「誰依賴誰」，引擎自動建 DAG、排程、平行、續跑、log、容器化</strong>。本章帶你認識四大主流引擎，並用同一個小範例對比語法。</p>
+</div>
+<div data-lang="en">
+<p>In the last chapter (C3) you wrote a 30-line bash mini-pipeline. Fine — until the project crosses a threshold and <strong>four pains hit at once</strong>:</p>
+<ul>
+<li><strong>One failure kills the batch:</strong> sample #47 fails alignment; <code>set -e</code> stops the script. Restart means redoing samples 1–46 — 8 hours of wasted CPU.</li>
+<li><strong>No real parallelism:</strong> the shell <code>for</code> goes serial; <code>xargs -P</code> can parallelize on one node but can't scatter across an HPC cluster.</li>
+<li><strong>Cannot express file dependencies:</strong> step 3 needs both outputs of step 2 — shell can't declare a DAG (directed acyclic graph).</li>
+<li><strong>Not reproducible:</strong> a 30-line bash script is gibberish three months later; tool versions aren't pinned; stale intermediates go undetected.</li>
+</ul>
+<p>Workflow engines tackle all four with one syntax: <strong>declare "who depends on whom"; the engine builds a DAG, schedules, parallelizes, resumes, logs, and containerizes</strong>. This chapter introduces the four main engines and contrasts their syntax on the same toy example.</p>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>歷史轉捩：</strong>2012 年 Johannes Köster 在 Bioinformatics 發表 <strong>Snakemake</strong> (F1000Research, 2012) — 用 Python 為骨幹、套用 GNU Make 的「rule based」思維。2017 年 Paolo Di Tommaso 等在 <em>Nature Biotechnology</em> 發表 <strong>Nextflow</strong> (DOI: 10.1038/nbt.3820) — 走 dataflow 模型，原生 Docker/Singularity。2020 年 Phil Ewels 等在 <em>Nature Biotech</em> (DOI: 10.1038/s41587-020-0439-x) 發表 <strong>nf-core</strong> 社群——標準化的高品質 Nextflow pipeline 套組，2026 年已超過 100 個。</span>
+<span data-lang="en"><strong>Turning points:</strong> 2012 Johannes Köster published <strong>Snakemake</strong> in Bioinformatics (F1000Research 2012) — Python-spined, "rule-based" like GNU Make. 2017 Paolo Di Tommaso et al. introduced <strong>Nextflow</strong> in <em>Nature Biotechnology</em> (DOI: 10.1038/nbt.3820) — dataflow model with native Docker/Singularity. In 2020 Phil Ewels et al. (<em>Nature Biotech</em>, DOI: 10.1038/s41587-020-0439-x) announced the <strong>nf-core</strong> community — a curated set of standardized Nextflow pipelines, now 100+ as of 2026.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: What an engine does ===== -->
+<section class="section">
+<div class="section-label" data-zh="核心能力" data-en="WHAT IT DOES">核心能力</div>
+<h2 data-zh="一、工作流引擎做的五件事" data-en="I. Five Things a Workflow Engine Does">一、工作流引擎做的五件事</h2>
+
+<div class="card-grid cols-2">
+  <div class="card"><div class="card-icon">🗺️</div>
+  <h4 data-zh="DAG 自動解析" data-en="Automatic DAG resolution">DAG 自動解析</h4>
+  <p data-lang="zh">你只說「Output A 由 input B + C 生成」、引擎自動推斷整條 pipeline 的依賴順序。新增樣本時不用改主結構。</p>
+  <p data-lang="en">You only declare "Output A comes from inputs B + C." The engine derives the full pipeline order automatically. Add a sample without rewriting the structure.</p></div>
+
+  <div class="card"><div class="card-icon">♻️</div>
+  <h4 data-zh="續跑 / 快取" data-en="Resume / cache">續跑 / 快取</h4>
+  <p data-lang="zh">中途失敗或新增樣本，只重跑「過期」的步驟。Snakemake 用檔案時間戳、Nextflow 用 work 目錄雜湊。</p>
+  <p data-lang="en">After a failure or when adding samples, only "stale" steps rerun. Snakemake uses file timestamps; Nextflow uses hashed work dirs.</p></div>
+
+  <div class="card"><div class="card-icon">⚡</div>
+  <h4 data-zh="自動平行" data-en="Auto parallelism">自動平行</h4>
+  <p data-lang="zh">同層獨立的任務 (e.g. 100 樣本各自 align) 自動並發；<code>--cores 32</code> 一參數搞定。</p>
+  <p data-lang="en">Independent tasks at the same DAG level (e.g. 100 samples aligning) run concurrently; one flag <code>--cores 32</code> handles it.</p></div>
+
+  <div class="card"><div class="card-icon">☁️</div>
+  <h4 data-zh="叢集 / 雲端整合" data-en="Cluster / cloud integration">叢集 / 雲端整合</h4>
+  <p data-lang="zh">同一份 workflow 可在本機、Slurm、SGE、Kubernetes、AWS Batch、Google Cloud Batch 上跑——只換 profile。</p>
+  <p data-lang="en">The same workflow runs on laptop, Slurm, SGE, Kubernetes, AWS Batch, Google Cloud Batch — just swap the profile.</p></div>
+
+  <div class="card"><div class="card-icon">📦</div>
+  <h4 data-zh="容器化執行" data-en="Containerized exec">容器化執行</h4>
+  <p data-lang="zh">每個 rule / process 指定 conda env 或 Docker image，自動拉、自動啟、自動回收。<strong>= 重現性物理保證</strong>。</p>
+  <p data-lang="en">Each rule/process pins a conda env or Docker image; auto-pull, auto-launch, auto-clean. <strong>= physical reproducibility guarantee.</strong></p></div>
+
+  <div class="card"><div class="card-icon">📊</div>
+  <h4 data-zh="報告 / 視覺化" data-en="Reports / viz">報告 / 視覺化</h4>
+  <p data-lang="zh">Snakemake <code>--report</code> 產生 HTML、Nextflow Tower 提供 web 儀表板與失敗 trace；發表時直接附 supplementary。</p>
+  <p data-lang="en">Snakemake <code>--report</code> emits HTML; Nextflow Tower provides a web dashboard with failure traces — submit them as supplementary material.</p></div>
+</div>
+</section>
+
+<!-- ===== Section 3: Lifecycle ===== -->
+<section class="section">
+<div class="section-label" data-zh="生命週期" data-en="LIFECYCLE">生命週期</div>
+<h2 data-zh="二、Pipeline 的執行生命週期" data-en="II. Pipeline Execution Lifecycle">二、Pipeline 的執行生命週期</h2>
+
+<div class="workflow">
+<div class="workflow-step" data-step="1"><h4 data-zh="定義 rules / processes" data-en="Define rules / processes">定義 rules / processes</h4>
+<p data-lang="zh">用 DSL 寫每個步驟：input、output、執行的指令、所需 conda env / image。</p>
+<p data-lang="en">Use the engine's DSL to declare each step: inputs, outputs, the command, conda env / image.</p></div>
+
+<div class="workflow-step" data-step="2"><h4 data-zh="DAG 解析" data-en="DAG resolution">DAG 解析</h4>
+<p data-lang="zh">引擎讀目標 output，逆推所有必要 rule，建立 DAG。可用 <code>--dag | dot -Tpng</code> 視覺化。</p>
+<p data-lang="en">Engine reads the target outputs, traces back required rules, builds the DAG. Visualize with <code>--dag | dot -Tpng</code>.</p></div>
+
+<div class="workflow-step" data-step="3"><h4 data-zh="排程 + 平行執行" data-en="Schedule + parallel exec">排程 + 平行執行</h4>
+<p data-lang="zh">依 DAG 與資源 (CPU/RAM) 分配；獨立節點同時跑；HPC 模式直接 submit Slurm job。</p>
+<p data-lang="en">Schedule by DAG and resources (CPU/RAM); independent nodes run in parallel; HPC mode submits Slurm jobs directly.</p></div>
+
+<div class="workflow-step" data-step="4"><h4 data-zh="快取 / 續跑" data-en="Cache / resume">快取 / 續跑</h4>
+<p data-lang="zh">完成的 output 落地後，下次再執行該 rule 直接 skip — 除非 input 變新、code 改、強制重跑。</p>
+<p data-lang="en">Once outputs are persisted, re-running skips them — unless inputs are newer, code changed, or you force a re-run.</p></div>
+
+<div class="workflow-step" data-step="5"><h4 data-zh="報告 + 發表" data-en="Report + publish">報告 + 發表</h4>
+<p data-lang="zh"><code>--report</code> 出 HTML、附 software stack 與 log；GitHub release + Zenodo DOI 給論文引用。</p>
+<p data-lang="en"><code>--report</code> emits HTML with the software stack and logs; GitHub release + Zenodo DOI for paper citation.</p></div>
+</div>
+</section>
+
+<!-- ===== Section 4: Comparison table ===== -->
+<section class="section">
+<div class="section-label" data-zh="比較表" data-en="COMPARISON">比較表</div>
+<h2 data-zh="三、五大引擎一張表" data-en="III. The Five Engines at a Glance">三、五大引擎一張表</h2>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="引擎" data-en="Engine">引擎</th>
+<th data-zh="年 / 作者" data-en="Year / Author">年 / 作者</th>
+<th data-zh="語法基底" data-en="Syntax base">語法基底</th>
+<th data-zh="主要場域" data-en="Main domain">主要場域</th>
+<th data-zh="社群 pipeline" data-en="Community pipelines">社群 pipeline</th>
+</tr></thead><tbody>
+<tr><td><strong>Snakemake</strong></td>
+<td>2012 / Köster</td>
+<td>Python DSL (Make-like rules)</td>
+<td data-zh="學術生物資訊主流" data-en="Academic bioinfo mainstream">學術生物資訊</td>
+<td data-zh="snakemake-workflows GitHub org" data-en="snakemake-workflows GitHub org">snakemake-workflows</td></tr>
+<tr><td><strong>Nextflow</strong></td>
+<td>2017 / Di Tommaso</td>
+<td>Groovy DSL2 (dataflow channels)</td>
+<td data-zh="工業 / 臨床 / 雲端" data-en="Industry / clinic / cloud">工業 / 臨床</td>
+<td data-zh="nf-core 100+ pipelines" data-en="nf-core 100+ pipelines"><strong>nf-core</strong> 100+</td></tr>
+<tr><td><strong>WDL + Cromwell</strong></td>
+<td>2012 / Broad</td>
+<td>WDL DSL</td>
+<td data-zh="Broad / GATK / Terra" data-en="Broad / GATK / Terra">Broad / Terra</td>
+<td data-zh="WARP, GATK Best Practices" data-en="WARP, GATK Best Practices">WARP, GATK BP</td></tr>
+<tr><td><strong>Airflow</strong></td>
+<td>2014 / Airbnb</td>
+<td>Python (DAG objects)</td>
+<td data-zh="資料工程 / ETL / BI" data-en="Data engineering / ETL / BI">資料工程</td>
+<td data-zh="天文社群 (Astronomer)" data-en="Astronomer community">Astronomer</td></tr>
+<tr><td><strong>Make</strong></td>
+<td>1976 / Feldman</td>
+<td>Makefile</td>
+<td data-zh="C/C++ build、迷你 pipeline" data-en="C/C++ builds, tiny pipelines">C 編譯</td>
+<td data-zh="無 (太簡單)" data-en="None (too minimal)">無</td></tr>
+</tbody></table>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>選誰？2026 年的實務指引：</strong>(1) 個人 / 小組學術專案 → <strong>Snakemake</strong> (Python 寫 rule、學習曲線溫和)；(2) 多人 / 跨機構 / 公司 / 臨床 → <strong>Nextflow + nf-core</strong> (社群維護 pipeline 是金礦)；(3) Broad / GATK 生態 → <strong>WDL + Cromwell</strong>；(4) 純資料工程 (ETL, 排程定時報表) → <strong>Airflow</strong>。Make 仍適合 5 步以下的迷你流程。</span>
+<span data-lang="en"><strong>Which one? 2026 practical guide:</strong> (1) Solo / small-team academic projects → <strong>Snakemake</strong> (Python rules, gentle learning curve); (2) Multi-person / multi-org / industrial / clinical → <strong>Nextflow + nf-core</strong> (the community pipeline catalog is gold); (3) Broad / GATK ecosystem → <strong>WDL + Cromwell</strong>; (4) Pure data engineering (ETL, scheduled BI) → <strong>Airflow</strong>. Make remains fine for sub-5-step toys.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="決策樹" data-en="DECISION TREE">決策樹</div>
+<h2 data-zh="四、決策樹：Snakemake 還是 Nextflow？" data-en="IV. Decision Tree: Snakemake or Nextflow?">四、決策樹：Snakemake 還是 Nextflow？</h2>
+
+<div class="decision-tree">
+<h4 data-zh="二選一的指引" data-en="Picking between the two">二選一的指引</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">你 / 團隊主要寫 <strong>Python</strong>？</span><span data-lang="en">You / your team are primarily <strong>Python</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Snakemake</strong>。rule 內可直接寫 Python，學習曲線最短。</span><span data-lang="en"><strong>Snakemake</strong>. Rules can embed Python directly; shortest learning curve.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">需要<strong>多單位協作 / 臨床送審 / 雲端大規模</strong> (1000+ 樣本)？</span><span data-lang="en">Need <strong>multi-site collab / clinical submission / cloud-scale</strong> (1000+ samples)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Nextflow + nf-core</strong>。Tower 監控、Docker 強制、AWS Batch 原生支援。</span><span data-lang="en"><strong>Nextflow + nf-core</strong>. Tower monitoring, Docker enforcement, native AWS Batch support.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">想<strong>抄一份成熟 pipeline 改個參數就跑</strong> (e.g. RNA-seq, scRNA, variant calling)？</span><span data-lang="en">Want to <strong>grab a mature pipeline and just tweak params</strong> (e.g. RNA-seq, scRNA, variant calling)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>nf-core/&lt;pipeline&gt;</strong>。nf-core/rnaseq、nf-core/sarek、nf-core/scrnaseq——直接跑、社群維護。</span><span data-lang="en"><strong>nf-core/&lt;pipeline&gt;</strong>. nf-core/rnaseq, nf-core/sarek, nf-core/scrnaseq — community-maintained, ready to run.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh"><strong>HPC 沒有 Java 21 也沒有 Docker</strong>、只有 Singularity？</span><span data-lang="en"><strong>HPC lacks Java 21 and Docker</strong>, only Singularity?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Snakemake + Apptainer</strong>。Nextflow 需 Java，Snakemake 純 Python。</span><span data-lang="en"><strong>Snakemake + Apptainer</strong>. Nextflow needs Java; Snakemake is pure Python.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">兩個都不會、想學一個就停？</span><span data-lang="en">Don't know either, want to pick one and stop?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">大方向：<strong>學術選 Snakemake，工業選 Nextflow</strong>。但兩者觀念相通，學一個半年內可上手另一個。</span><span data-lang="en">Rule of thumb: <strong>academic → Snakemake, industry → Nextflow</strong>. Concepts cross over — learn one and you'll get the other within six months.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 6: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手寫" data-en="HANDS-ON">動手寫</div>
+<h2 data-zh="五、同一個 FastQC 任務、四種語法" data-en="V. Same FastQC Task, Four Syntaxes">五、同一個 FastQC 任務、四種語法</h2>
+<div data-lang="zh">
+<p>場景：對 N 個 FASTQ 樣本各跑 FastQC，最後合一份 MultiQC 報告。</p>
+</div>
+<div data-lang="en">
+<p>Scenario: run FastQC on N FASTQ samples, then merge into one MultiQC report.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" data-tab="snake">Snakefile</button>
+<button class="code-tab-btn" data-tab="nf">nextflow-main.nf</button>
+<button class="code-tab-btn" data-tab="wdl">wdl-task.wdl</button>
+<button class="code-tab-btn" data-tab="nfconfig">nextflow.config</button>
+</div>
+
+<div class="code-tab-content active" data-tab="snake">
+<span class="filename">Snakefile — Snakemake v8 (2024+)</span>
+<pre><span class="comment"># Snakefile — FastQC + MultiQC for N samples</span>
+
+<span class="comment"># === 樣本清單 (從 samples.tsv 讀也行) ===</span>
+SAMPLES = [<span class="str">"S01"</span>, <span class="str">"S02"</span>, <span class="str">"S03"</span>, <span class="str">"S04"</span>]
+
+<span class="comment"># === 目標 (final target rule) ===</span>
+<span class="kw">rule</span> all:
+    <span class="kw">input</span>:
+        <span class="str">"results/multiqc_report.html"</span>
+
+<span class="comment"># === Rule 1: FastQC per sample ===</span>
+<span class="kw">rule</span> fastqc:
+    <span class="kw">input</span>:
+        <span class="str">"raw/{sample}.fq.gz"</span>
+    <span class="kw">output</span>:
+        html=<span class="str">"results/fastqc/{sample}_fastqc.html"</span>,
+        zip =<span class="str">"results/fastqc/{sample}_fastqc.zip"</span>
+    <span class="kw">conda</span>:
+        <span class="str">"envs/qc.yaml"</span>     <span class="comment"># Mamba 自動建</span>
+    <span class="kw">threads</span>: <span class="num">4</span>
+    <span class="kw">resources</span>:
+        mem_mb=<span class="num">4000</span>,
+        runtime=<span class="num">30</span>           <span class="comment"># 分鐘</span>
+    <span class="kw">shell</span>:
+        <span class="str">"fastqc -t {threads} -o results/fastqc {input}"</span>
+
+<span class="comment"># === Rule 2: MultiQC aggregate ===</span>
+<span class="kw">rule</span> multiqc:
+    <span class="kw">input</span>:
+        <span class="func">expand</span>(<span class="str">"results/fastqc/{sample}_fastqc.zip"</span>, sample=SAMPLES)
+    <span class="kw">output</span>:
+        <span class="str">"results/multiqc_report.html"</span>
+    <span class="kw">conda</span>:
+        <span class="str">"envs/qc.yaml"</span>
+    <span class="kw">shell</span>:
+        <span class="str">"multiqc -o results -n multiqc_report.html results/fastqc"</span>
+
+<span class="comment"># === 執行 ===</span>
+<span class="comment"># snakemake --cores 8 --use-conda           # 本機</span>
+<span class="comment"># snakemake --executor slurm --jobs 50      # Slurm (v8 executor plugin)</span>
+<span class="comment"># snakemake --dag | dot -Tpng &gt; dag.png    # 視覺化 DAG</span>
+<span class="comment"># snakemake --report report.html            # 完整 HTML 報告</span></pre>
+</div>
+
+<div class="code-tab-content" data-tab="nf">
+<span class="filename">main.nf — Nextflow DSL2 (2020+)</span>
+<pre><span class="comment">// main.nf — FastQC + MultiQC, DSL2</span>
+
+nextflow.enable.dsl = <span class="num">2</span>
+
+params.reads  = <span class="str">"raw/*.fq.gz"</span>
+params.outdir = <span class="str">"results"</span>
+
+<span class="comment">// === Process 1: FastQC ===</span>
+process FASTQC {
+    tag <span class="str">"$sample_id"</span>                       <span class="comment">// log 標籤</span>
+    publishDir <span class="str">"${params.outdir}/fastqc"</span>, mode: <span class="str">'copy'</span>
+    container <span class="str">'biocontainers/fastqc:v0.12.1'</span>
+
+    cpus <span class="num">4</span>
+    memory <span class="str">'4 GB'</span>
+    time <span class="str">'30m'</span>
+
+    input:
+        tuple val(sample_id), path(reads)
+
+    output:
+        path <span class="str">"*_fastqc.{html,zip}"</span>
+
+    script:
+        <span class="str">"""
+        fastqc -t ${task.cpus} ${reads}
+        """</span>
+}
+
+<span class="comment">// === Process 2: MultiQC ===</span>
+process MULTIQC {
+    publishDir params.outdir, mode: <span class="str">'copy'</span>
+    container <span class="str">'biocontainers/multiqc:v1.25'</span>
+
+    input:
+        path <span class="str">'fastqc_*'</span>
+
+    output:
+        path <span class="str">'multiqc_report.html'</span>
+
+    script:
+        <span class="str">"""
+        multiqc .
+        """</span>
+}
+
+<span class="comment">// === Workflow 主流程 ===</span>
+workflow {
+    reads_ch = Channel.fromPath(params.reads)
+                      .map { f -&gt; tuple(f.baseName.replace(<span class="str">'.fq'</span>, <span class="str">''</span>), f) }
+
+    qc_out = FASTQC(reads_ch)
+    MULTIQC(qc_out.collect())
+}
+
+<span class="comment">// === 執行 ===</span>
+<span class="comment">// nextflow run main.nf -profile docker</span>
+<span class="comment">// nextflow run main.nf -profile slurm,singularity</span>
+<span class="comment">// nextflow run main.nf -profile awsbatch</span></pre>
+</div>
+
+<div class="code-tab-content" data-tab="wdl">
+<span class="filename">qc.wdl — WDL 1.1 (Broad / Cromwell)</span>
+<pre><span class="comment"># qc.wdl — WDL 1.1, run with Cromwell or miniwdl</span>
+
+version <span class="num">1.1</span>
+
+workflow QC_Workflow {
+    input {
+        Array[File] fastqs
+    }
+
+    scatter (fq in fastqs) {
+        call <span class="func">FastQC</span> { input: read = fq }
+    }
+
+    call <span class="func">MultiQC</span> { input: zips = FastQC.zip_out }
+
+    output {
+        File multiqc_html = MultiQC.html_out
+    }
+}
+
+task FastQC {
+    input {
+        File read
+        Int  threads = <span class="num">4</span>
+    }
+    command &lt;&lt;&lt;
+        fastqc -t ~{threads} -o . ~{read}
+    &gt;&gt;&gt;
+    runtime {
+        docker: <span class="str">"biocontainers/fastqc:v0.12.1"</span>
+        cpu:    threads
+        memory: <span class="str">"4 GB"</span>
+        time:   <span class="str">"30m"</span>
+    }
+    output {
+        File zip_out  = glob(<span class="str">"*_fastqc.zip"</span>)[<span class="num">0</span>]
+        File html_out = glob(<span class="str">"*_fastqc.html"</span>)[<span class="num">0</span>]
+    }
+}
+
+task MultiQC {
+    input { Array[File] zips }
+    command &lt;&lt;&lt;
+        multiqc .
+    &gt;&gt;&gt;
+    runtime { docker: <span class="str">"biocontainers/multiqc:v1.25"</span> }
+    output {
+        File html_out = <span class="str">"multiqc_report.html"</span>
+    }
+}
+
+<span class="comment"># === 執行 ===</span>
+<span class="comment"># java -jar cromwell.jar run qc.wdl -i inputs.json</span>
+<span class="comment"># 或在 Terra / DNAnexus / AnVIL 上整合執行</span></pre>
+</div>
+
+<div class="code-tab-content" data-tab="nfconfig">
+<span class="filename">nextflow.config — profiles 切換執行環境</span>
+<pre><span class="comment">// nextflow.config — 一份 workflow, 多個執行 profile</span>
+
+profiles {
+
+    <span class="comment">// === 本機 + docker ===</span>
+    docker {
+        docker.enabled  = true
+        process.executor = <span class="str">'local'</span>
+    }
+
+    <span class="comment">// === HPC + Slurm + Singularity (學界最常見) ===</span>
+    slurm_sif {
+        singularity.enabled = true
+        singularity.autoMounts = true
+        process {
+            executor = <span class="str">'slurm'</span>
+            queue    = <span class="str">'normal'</span>
+            clusterOptions = <span class="str">'--account=BIO123'</span>
+            cpus   = <span class="num">4</span>
+            memory = <span class="str">'8 GB'</span>
+            time   = <span class="str">'2h'</span>
+        }
+    }
+
+    <span class="comment">// === AWS Batch (雲端) ===</span>
+    awsbatch {
+        process.executor = <span class="str">'awsbatch'</span>
+        process.queue    = <span class="str">'nextflow-q'</span>
+        aws.region       = <span class="str">'us-east-1'</span>
+        aws.batch.cliPath = <span class="str">'/home/ec2-user/miniconda/bin/aws'</span>
+    }
+
+    <span class="comment">// === Kubernetes ===</span>
+    k8s {
+        process.executor = <span class="str">'k8s'</span>
+        k8s.namespace    = <span class="str">'nf'</span>
+        k8s.storageClaimName = <span class="str">'nf-pvc'</span>
+    }
+}
+
+<span class="comment">// === 全域報告 ===</span>
+report.enabled  = true
+timeline.enabled = true
+trace.enabled    = true
+dag.enabled      = true
+
+<span class="comment">// === 執行 ===</span>
+<span class="comment">// nextflow run main.nf -profile docker            # 本機</span>
+<span class="comment">// nextflow run main.nf -profile slurm_sif         # HPC</span>
+<span class="comment">// nextflow run main.nf -profile awsbatch          # AWS</span></pre>
+</div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>對比心法：</strong>Snakemake 是「<strong>檔案中心</strong>」(從 output 倒推 input)、Nextflow 是「<strong>資料中心</strong>」(channel 串流 process)、WDL 是「<strong>任務中心</strong>」(scatter/gather 任務節點)。三種模型表達力相同，但寫起來感覺不一樣——選你團隊讀起來最自然的。</span>
+<span data-lang="en"><strong>Mental contrast:</strong> Snakemake is <strong>file-centric</strong> (derive inputs from outputs), Nextflow is <strong>data-centric</strong> (channels flow into processes), WDL is <strong>task-centric</strong> (scatter/gather over nodes). Expressive power is equivalent — pick whichever feels natural to your team's reading style.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 7: nf-core ===== -->
+<section class="section">
+<div class="section-label" data-zh="社群力量" data-en="COMMUNITY">社群力量</div>
+<h2 data-zh="六、nf-core：抄一份成熟 pipeline 直接跑" data-en="VI. nf-core: Grab a Mature Pipeline and Run">六、nf-core：抄一份成熟 pipeline 直接跑</h2>
+<div data-lang="zh">
+<p><strong>nf-core</strong> (Ewels 2020 <em>Nat Biotechnol</em>) 是 Nextflow 之上的社群——他們把最常用的生物資訊分析做成<strong>高品質、可重現、Docker/Singularity 化、CI 持續測試</strong>的 pipeline 套組。2026 年常用清單：</p>
+<ul>
+<li><code>nf-core/rnaseq</code> — bulk RNA-seq (STAR/Salmon/HISAT2 + DESeq2)</li>
+<li><code>nf-core/scrnaseq</code> — single-cell RNA-seq (Cell Ranger / Alevin-fry / STARsolo)</li>
+<li><code>nf-core/sarek</code> — 體細胞 / 種系變異 (Mutect2, Strelka2, DeepVariant)</li>
+<li><code>nf-core/atacseq</code>, <code>nf-core/chipseq</code></li>
+<li><code>nf-core/proteomicslfq</code> — DDA proteomics</li>
+<li><code>nf-core/methylseq</code> — Bisulfite / EM-seq</li>
+<li><code>nf-core/raredisease</code> — 罕病 WGS pipeline (2024 v1.0)</li>
+<li><code>nf-core/ampliseq</code> — 16S/ITS metagenomics</li>
+</ul>
+<p>用法極簡：</p>
+<pre style="background:var(--c-code-bg);color:var(--c-code-text);padding:14px;border-radius:8px;font-family:var(--font-mono);font-size:.85rem;line-height:1.6"><span class="comment"># 安裝 nf-core 工具</span>
+pip install nf-core
+
+<span class="comment"># 抓 pipeline</span>
+nextflow pull nf-core/rnaseq
+
+<span class="comment"># 跑 (給 samplesheet + 參考基因組)</span>
+nextflow run nf-core/rnaseq \
+    -profile docker \
+    --input samplesheet.csv \
+    --genome GRCh38 \
+    --outdir results/</pre>
+<p>每個 nf-core pipeline 都有：(1) 完整 README + 圖；(2) 預設 test profile (1 分鐘跑完小資料驗證安裝)；(3) GitHub release 對應 DOI；(4) 過往 5 年的 changelog。<strong>論文 Methods 直接寫「Analysis was performed with nf-core/rnaseq v3.18 (DOI: ...)」一句搞定方法可重現性</strong>。</p>
+</div>
+<div data-lang="en">
+<p><strong>nf-core</strong> (Ewels 2020 <em>Nat Biotechnol</em>) is a community atop Nextflow — they package the most common bioinfo analyses into <strong>high-quality, reproducible, Docker/Singularity-ized, CI-tested</strong> pipeline suites. The 2026 highlights:</p>
+<ul>
+<li><code>nf-core/rnaseq</code> — bulk RNA-seq (STAR/Salmon/HISAT2 + DESeq2)</li>
+<li><code>nf-core/scrnaseq</code> — single-cell (Cell Ranger / Alevin-fry / STARsolo)</li>
+<li><code>nf-core/sarek</code> — somatic / germline variant calling (Mutect2, Strelka2, DeepVariant)</li>
+<li><code>nf-core/atacseq</code>, <code>nf-core/chipseq</code></li>
+<li><code>nf-core/proteomicslfq</code> — DDA proteomics</li>
+<li><code>nf-core/methylseq</code> — bisulfite / EM-seq</li>
+<li><code>nf-core/raredisease</code> — rare-disease WGS pipeline (v1.0 in 2024)</li>
+<li><code>nf-core/ampliseq</code> — 16S/ITS metagenomics</li>
+</ul>
+<p>Each nf-core pipeline ships with: (1) full README + figures; (2) a default <code>test</code> profile (verifies install in &lt;1 minute on tiny data); (3) GitHub release with DOI; (4) 5+ years of changelog. <strong>One Methods line — "Analysis was performed with nf-core/rnaseq v3.18 (DOI: ...)" — covers method reproducibility</strong>.</p>
+</div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 工作流引擎 (Snakemake/Nextflow) 相較純 shell 腳本，最大的優勢是？" data-en="Q1: The biggest advantage of a workflow engine over a plain shell script is?">Q1: 工作流引擎相較純 shell 腳本，最大的優勢是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 程式碼比較短" data-en="(A) Code is shorter">(A) 程式碼比較短</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 不需要任何依賴" data-en="(B) No dependencies needed">(B) 不需要任何依賴</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) 自動 DAG + 續跑 + 平行 + 容器化整合" data-en="(C) Auto DAG + resume + parallelism + containerization">(C) 自動 DAG + 續跑 + 平行 + 容器化</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 比較好看" data-en="(D) Prettier">(D) 比較好看</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>引擎用宣告式 DSL 描述「output ← input」，自動建 DAG → 平行排程 → 失敗只重跑該節點 → 整合 Docker/Conda 確保軟體版本一致。Shell <code>for</code> 沒有任何一項。當樣本數超過 50 或步驟超過 5，這四項是研究者真正需要的——時間與正確性的差距會以「天 × 樣本」的單位累積。</span>
+<span data-lang="en"><strong>Explanation:</strong> Engines use a declarative DSL ("output ← input"), then auto-build a DAG → parallel schedule → re-run only the failed node → integrate Docker/Conda for version pinning. A shell <code>for</code> has none of these. Past ~50 samples or 5 steps, these four traits become the practical need — time-and-correctness gaps grow in units of "days × samples."</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 在 HPC 上要跑 1000 樣本、要 Docker/Singularity、要 AWS 也能跑，最合適的引擎組合是？" data-en="Q2: For 1000 samples on HPC requiring Docker/Singularity and also runnable on AWS, the best engine choice is?">Q2: HPC 跑 1000 樣本、要容器化、AWS 也要能跑，選誰？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) bash + GNU parallel" data-en="(A) bash + GNU parallel">(A) bash + GNU parallel</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) Make" data-en="(B) Make">(B) Make</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) Nextflow + nf-core" data-en="(C) Nextflow + nf-core">(C) Nextflow + nf-core</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) Airflow" data-en="(D) Airflow">(D) Airflow</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(A) shell 沒 DAG / 沒容器整合；(B) Make 沒分散式 / 沒雲端；(D) Airflow 為資料工程 ETL 設計，生物資訊容器整合與 nf-core 一級套件量遠不及。<strong>(C) Nextflow + nf-core</strong> 內建 Docker/Singularity、AWS Batch / Google Batch profile、Tower 監控，1000+ 樣本臨床等級已驗證——這是 2026 年大規模生物資訊的事實工業標準。</span>
+<span data-lang="en"><strong>Explanation:</strong> (A) shell has no DAG / no container integration; (B) Make has no distribution / no cloud; (D) Airflow targets data-engineering ETL — bio container support and curated pipelines lag nf-core badly. <strong>(C) Nextflow + nf-core</strong> ships native Docker/Singularity, AWS Batch / Google Batch profiles, Tower monitoring, with 1000+ sample clinical workloads proven — the 2026 de-facto industrial standard for large-scale bioinfo.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 下列哪一個是 Snakemake 的「rule all」典型用途？" data-en="Q3: What is the typical purpose of `rule all` in Snakemake?">Q3: Snakemake 的「rule all」典型用途是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 載入所有 Python 套件" data-en="(A) Load all Python packages">(A) 載入所有 Python 套件</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 一次性印出 log" data-en="(B) Print all logs">(B) 一次印 log</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) 宣告整條 pipeline 的最終目標檔案，讓引擎倒推 DAG" data-en="(C) Declare the final target files so the engine derives the DAG by back-tracing">(C) 宣告最終目標檔，引擎倒推 DAG</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 設定 CPU 核心數" data-en="(D) Set CPU core count">(D) 設 CPU 核心數</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>Snakemake 走「<strong>檔案中心</strong>」: 你告訴它「我要這些 output」，引擎從目標檔倒推所有需要先跑的 rule、自動建 DAG。<code>rule all</code> 慣例上放在 Snakefile 最前面，<code>input:</code> 列出所有最終要產生的檔案。沒寫 <code>rule all</code> 時必須指定 target，否則 Snakemake 不知道要做到哪。</span>
+<span data-lang="en"><strong>Explanation:</strong> Snakemake is <strong>file-centric</strong>: you declare "these are the outputs I want," and the engine back-traces all required rules and assembles the DAG. <code>rule all</code> by convention sits at the top of the Snakefile, its <code>input:</code> listing every final file. Without it you must pass a target on the CLI, or Snakemake won't know where to stop.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="git-version-control.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="C3 Git 與版本控制" data-en="C3 Git & Version Control">C3 Git 與版本控制</span></a>
+<a href="pandas-dplyr.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="D1 pandas 與 dplyr" data-en="D1 pandas & dplyr">D1 pandas 與 dplyr</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

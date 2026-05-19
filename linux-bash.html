@@ -1,0 +1,502 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>C1: Linux 與 Bash 入門 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html" class="active">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK C · CHAPTER 9 / 24</div>
+<h1 data-zh="Linux 與 Bash：生物資訊的母語" data-en="Linux & Bash: The Native Language of Bioinformatics">Linux 與 Bash：生物資訊的母語</h1>
+<p class="subtitle" data-lang="zh">99% 的定序資料、99% 的計算叢集、99% 的生物資訊工具都在 Linux 上跑。學會 bash 一行指令，等於把一台超級電腦變成你的 Excel。</p>
+<p class="subtitle" data-lang="en">99% of sequencing data, 99% of compute clusters, 99% of bioinformatics tools run on Linux. One line of bash can turn a supercomputer into your spreadsheet.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Overview ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="為什麼 bash 仍是 2026 年的核心技能" data-en="Why Bash Is Still a Core 2026 Skill">為什麼 bash 仍是 2026 年的核心技能</h2>
+<div data-lang="zh">
+<p>很多新手會問：「都 2026 年了，還要學黑色螢幕的命令列嗎？難道不能全在 VS Code 點滑鼠？」答案是：<strong>必須學</strong>。原因：</p>
+<ul>
+<li><strong>所有 HPC / 雲端都用 Linux：</strong>NCHC、TWCC、AWS、GCP、Azure 的計算節點清一色 Linux + SSH。連入後唯一介面就是 shell。</li>
+<li><strong>生物資訊工具 80% 是 CLI：</strong><code>bwa</code>、<code>samtools</code>、<code>bcftools</code>、<code>gatk</code>、<code>star</code>、<code>salmon</code>、<code>fastp</code>——全部命令列。</li>
+<li><strong>大檔案無法用滑鼠：</strong>30 GB BAM 點兩下 = 當機；<code>samtools view file.bam | head</code> 一秒鐘看到結果。</li>
+<li><strong>可重現性：</strong>shell script + Git commit = 三年後同事仍能跑出同樣結果；點擊操作沒有歷史。</li>
+<li><strong>自動化：</strong>把 1 個樣本的 5 個步驟，變成 100 個樣本的 500 個步驟，用 <code>for</code> 迴圈一行搞定。</li>
+</ul>
+<p>本章目標：學完後，你能在 SSH 連到 HPC 後不慌張、能用 pipes 串聯 5 個工具、能寫 30 行 shell script 包成一個 pipeline 雛形。</p>
+</div>
+<div data-lang="en">
+<p>Beginners often ask: "It's 2026 — do I still need that black-screen command line? Can't I just click buttons in VS Code?" Answer: <strong>yes, you must</strong>. Reasons:</p>
+<ul>
+<li><strong>Every HPC / cloud runs Linux:</strong> NCHC, TWCC, AWS, GCP, Azure compute nodes are uniformly Linux + SSH. Once you log in, the shell is your only interface.</li>
+<li><strong>80% of bio tools are CLI:</strong> <code>bwa</code>, <code>samtools</code>, <code>bcftools</code>, <code>gatk</code>, <code>star</code>, <code>salmon</code>, <code>fastp</code> — all command line.</li>
+<li><strong>Big files can't be clicked:</strong> double-click a 30 GB BAM = crash; <code>samtools view file.bam | head</code> shows the answer in a second.</li>
+<li><strong>Reproducibility:</strong> shell script + Git commit means a colleague can rerun your work in 3 years; clicks leave no trail.</li>
+<li><strong>Automation:</strong> turning a 5-step single-sample workflow into a 500-step 100-sample one is one <code>for</code> loop.</li>
+</ul>
+<p>By the end of this chapter you can: SSH into an HPC without panic, chain 5 tools with pipes, and write a 30-line shell script that prototypes a pipeline.</p>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>歷史一瞥：</strong>bash = <em>Bourne Again Shell</em>，由 Brian Fox 於 1989 年為 GNU 計畫所寫，取代 1977 年 Stephen Bourne 的原始 <code>sh</code>。1995 年起成為大多數 Linux 發行版的預設 shell；macOS 從 10.15 (2019) 改用 zsh，但 bash 仍隨附。POSIX 1003.1 定義 shell 行為的最低標準——學會 bash 等於學會所有 Unix-like 系統的入口。</span>
+<span data-lang="en"><strong>A quick history:</strong> bash = <em>Bourne Again Shell</em>, written by Brian Fox in 1989 for the GNU project, replacing Stephen Bourne's 1977 <code>sh</code>. Default on most Linux distros since 1995; macOS switched to zsh in 10.15 (2019) but bash is still shipped. POSIX 1003.1 codifies a minimum behavior — learn bash and you have the entry key to every Unix-like OS.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: shell vs terminal vs bash ===== -->
+<section class="section">
+<div class="section-label" data-zh="名詞釐清" data-en="TERMINOLOGY">名詞釐清</div>
+<h2 data-zh="一、Terminal、Shell、Bash：三者不同！" data-en="I. Terminal, Shell, Bash — They Are Different!">一、Terminal、Shell、Bash：三者不同！</h2>
+
+<div data-lang="zh">
+<p>初學者最常把這三個詞搞混。其實它們是三層不同的東西：</p>
+<ul>
+<li><strong>Terminal (終端機)：</strong>「視窗應用程式」，負責顯示文字與接收鍵盤——Windows Terminal、macOS Terminal.app、iTerm2、Alacritty、Kitty 都是 terminal。它本身不執行任何命令。</li>
+<li><strong>Shell：</strong>「指令解譯器」，把你輸入的文字翻譯成系統呼叫——sh、bash、zsh、fish、dash 都是 shell。</li>
+<li><strong>Bash：</strong>shell 的一種具體實作 (Bourne Again Shell)，2026 年仍是 Linux 預設、生物資訊主流。</li>
+</ul>
+<p>類比：terminal 是「電視機」、shell 是「電視訊號解碼器」、bash 是「特定品牌的解碼器」。三者可任意組合 (e.g. iTerm2 跑 zsh、Windows Terminal 跑 bash via WSL2)。</p>
+</div>
+<div data-lang="en">
+<p>Beginners conflate these three terms constantly. They are three distinct layers:</p>
+<ul>
+<li><strong>Terminal:</strong> the GUI window app that displays text and accepts keystrokes — Windows Terminal, macOS Terminal.app, iTerm2, Alacritty, Kitty. It doesn't run anything itself.</li>
+<li><strong>Shell:</strong> the command interpreter that translates your text into system calls — sh, bash, zsh, fish, dash.</li>
+<li><strong>Bash:</strong> a specific shell implementation (Bourne Again Shell), still the Linux default and bioinfo mainstream in 2026.</li>
+</ul>
+<p>Analogy: terminal = TV set, shell = decoder box, bash = a particular brand of decoder. Any combination works (e.g. iTerm2 + zsh, Windows Terminal + bash via WSL2).</p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="Shell" data-en="Shell">Shell</th>
+<th data-zh="年份 / 來源" data-en="Year / Origin">年份 / 來源</th>
+<th data-zh="主要場景" data-en="Main use">主要場景</th>
+<th data-zh="優點" data-en="Pros">優點</th>
+<th data-zh="缺點" data-en="Cons">缺點</th>
+</tr></thead><tbody>
+<tr><td><strong>sh (POSIX)</strong></td><td>1977 / Bourne</td>
+<td data-zh="腳本最大相容" data-en="Maximum script portability">腳本最大相容</td>
+<td data-zh="所有 Unix 都有" data-en="Everywhere">所有 Unix 都有</td>
+<td data-zh="互動體驗陽春" data-en="Sparse interactive UX">互動體驗陽春</td></tr>
+<tr><td><strong>bash</strong></td><td>1989 / GNU</td>
+<td data-zh="Linux 預設、HPC、CI" data-en="Linux default, HPC, CI">Linux 預設 / HPC</td>
+<td data-zh="生態最廣、教學資源最多" data-en="Largest ecosystem & tutorials">生態最廣</td>
+<td data-zh="陷阱多 (word splitting)" data-en="Many footguns (word splitting)">陷阱多</td></tr>
+<tr><td><strong>zsh</strong></td><td>1990 / Falstad</td>
+<td data-zh="macOS 預設、互動偏好" data-en="macOS default, interactive">macOS 預設</td>
+<td data-zh="自動補完、外掛 (oh-my-zsh)" data-en="Smart completion, oh-my-zsh">補完強</td>
+<td data-zh="腳本可移植性略差" data-en="Slightly less portable scripts">移植性略差</td></tr>
+<tr><td><strong>fish</strong></td><td>2005 / Peters</td>
+<td data-zh="新手友善互動 shell" data-en="Beginner-friendly interactive">新手友善</td>
+<td data-zh="即時建議、語法高亮" data-en="Live suggestions, syntax color">提示即時</td>
+<td data-zh="語法非 POSIX (寫腳本要轉)" data-en="Non-POSIX syntax (port scripts)">非 POSIX</td></tr>
+<tr><td><strong>dash</strong></td><td>1997 / Debian</td>
+<td data-zh="輕量、開機 init" data-en="Lightweight, boot init">系統 init</td>
+<td data-zh="極小、極快" data-en="Tiny, very fast">極小</td>
+<td data-zh="不適合互動" data-en="Not for interactive use">不適合互動</td></tr>
+</tbody></table>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>選擇建議：</strong>互動時用 zsh + Starship 提示字元，享受美觀補完；寫腳本時開頭一定要 <code>#!/usr/bin/env bash</code>，因為 HPC 與 CI 預設都是 bash。在 macOS 上把 <code>~/.zshrc</code> 設好別名，但腳本檔副檔名 <code>.sh</code> 永遠用 bash 跑。</span>
+<span data-lang="en"><strong>Recommendation:</strong> interactive shell = zsh + Starship prompt for nice completion; scripts always start with <code>#!/usr/bin/env bash</code> since HPCs and CI default to bash. On macOS, configure <code>~/.zshrc</code> aliases but always run <code>.sh</code> files with bash.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: Filesystem ===== -->
+<section class="section">
+<div class="section-label" data-zh="檔案系統" data-en="FILESYSTEM">檔案系統</div>
+<h2 data-zh="二、Linux 檔案系統階層 (FHS)" data-en="II. Linux Filesystem Hierarchy (FHS)">二、Linux 檔案系統階層 (FHS)</h2>
+
+<div data-lang="zh">
+<p>Linux 不像 Windows 有 <code>C:\</code>、<code>D:\</code>。整個系統只有一棵樹，從根目錄 <code>/</code> 開始：</p>
+<ul>
+<li><code>/</code> — <strong>根目錄</strong>，所有路徑的起點。</li>
+<li><code>/home/&lt;user&gt;</code> — 使用者家目錄，即 <code>~</code>。HPC 上通常配額 50 GB 左右、有定期備份，<strong>大檔案不要丟這裡</strong>。</li>
+<li><code>/tmp</code> — 暫存區，重開機就刪。許多工具中間檔放這。</li>
+<li><code>/usr/local/bin</code> — 自行編譯 / 安裝的程式 (例如自編 samtools)。一般使用者不能寫，需 <code>sudo</code>。</li>
+<li><code>/usr/bin</code>、<code>/bin</code> — 系統內建命令 (ls, cp, mv, grep...)。</li>
+<li><code>/etc</code> — 系統設定檔 (例如 <code>/etc/passwd</code>、<code>/etc/fstab</code>)。</li>
+<li><code>/var</code> — 變動資料 (log、cache、套件管理器資料庫)。</li>
+<li><code>/proc</code>、<code>/sys</code> — 虛擬檔案系統，反映核心與行程狀態 (e.g. <code>/proc/cpuinfo</code>)。</li>
+<li><code>/mnt</code>、<code>/media</code> — 外接磁碟、網路磁區掛載點。</li>
+<li><strong>HPC 慣例：</strong><code>/scratch</code> 或 <code>/work</code> — 高速 IO、無備份、有 30 天保留期；<strong>BAM、FASTQ 等大檔案放這</strong>。</li>
+</ul>
+<p>絕對路徑 (absolute) 一定從 <code>/</code> 開頭，如 <code>/home/charlene/data/sample01.fq.gz</code>。相對路徑從目前位置 (用 <code>pwd</code> 查) 出發，如 <code>./data/sample01.fq.gz</code>。<code>~</code> 永遠是你的家、<code>..</code> 永遠是上一層、<code>.</code> 永遠是目前。</p>
+</div>
+<div data-lang="en">
+<p>Unlike Windows with <code>C:\</code>, <code>D:\</code>, Linux has a single tree rooted at <code>/</code>:</p>
+<ul>
+<li><code>/</code> — <strong>root</strong>, start of every path.</li>
+<li><code>/home/&lt;user&gt;</code> — your home, aka <code>~</code>. HPC quota is usually ~50 GB with backup — <strong>don't store big files here</strong>.</li>
+<li><code>/tmp</code> — scratch area; wiped on reboot. Many tools write intermediate files here.</li>
+<li><code>/usr/local/bin</code> — self-compiled / installed binaries (e.g. your own samtools). Needs <code>sudo</code> to write.</li>
+<li><code>/usr/bin</code>, <code>/bin</code> — system builtins (ls, cp, mv, grep...).</li>
+<li><code>/etc</code> — system config (<code>/etc/passwd</code>, <code>/etc/fstab</code>).</li>
+<li><code>/var</code> — variable data (logs, cache, package DB).</li>
+<li><code>/proc</code>, <code>/sys</code> — virtual filesystems exposing kernel / process state (e.g. <code>/proc/cpuinfo</code>).</li>
+<li><code>/mnt</code>, <code>/media</code> — mount points for external/network volumes.</li>
+<li><strong>HPC convention:</strong> <code>/scratch</code> or <code>/work</code> — fast IO, no backup, 30-day retention; <strong>put your BAM / FASTQ here</strong>.</li>
+</ul>
+<p>Absolute paths start with <code>/</code> (e.g. <code>/home/charlene/data/sample01.fq.gz</code>). Relative paths are interpreted from your current directory (run <code>pwd</code> to see it), like <code>./data/sample01.fq.gz</code>. <code>~</code> is always your home, <code>..</code> the parent, <code>.</code> the current dir.</p>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>新手陷阱：</strong>(1) 永遠別在 <code>/home</code> 跑 <code>rm -rf *</code>——一秒鐘清空你三年的研究；(2) HPC 的 <code>~</code> 滿了會讓你連 ssh 都登不入；(3) <code>/scratch</code> 通常沒有備份，重要結果必須回拷到 <code>/home</code> 或 NAS。</span>
+<span data-lang="en"><strong>Newbie traps:</strong> (1) Never run <code>rm -rf *</code> in <code>/home</code> — three years of work gone in a second; (2) a full <code>~</code> on HPC blocks even SSH login; (3) <code>/scratch</code> usually has no backup — copy critical results back to <code>/home</code> or NAS.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Core commands ===== -->
+<section class="section">
+<div class="section-label" data-zh="核心命令" data-en="CORE COMMANDS">核心命令</div>
+<h2 data-zh="三、20 個你一定要會的命令" data-en="III. The 20 Commands You Must Know">三、20 個你一定要會的命令</h2>
+<div data-lang="zh">
+<p>不需要記三百個指令——95% 的日常工作只用以下這 20 個：</p>
+<ul>
+<li><strong>移動 / 探索：</strong> <code>pwd</code> (我在哪)、<code>cd</code> (切目錄)、<code>ls -la</code> (列出含隱藏檔)、<code>tree -L 2</code> (顯示樹狀)。</li>
+<li><strong>檔案操作：</strong> <code>cp -r</code> (拷)、<code>mv</code> (搬 / 改名)、<code>rm -i</code> (刪——<strong>加 -i 確認！</strong>)、<code>mkdir -p</code> (建目錄含中間層)、<code>touch</code> (建空檔)、<code>ln -s</code> (建立 symlink，常見於 HPC 連結資料)。</li>
+<li><strong>檢視內容：</strong> <code>cat</code> (整檔)、<code>less -S</code> (分頁、不自動換行)、<code>head -n 20</code>、<code>tail -n 20</code>、<code>tail -f</code> (持續追蹤 log)。</li>
+<li><strong>統計 / 篩選：</strong> <code>wc -l</code> (行數)、<code>sort</code> (排序)、<code>uniq -c</code> (去重 + 計次)、<code>cut -f 1,3</code> (取欄)、<code>tr 'a-z' 'A-Z'</code> (字元轉換)。</li>
+<li><strong>搜尋：</strong> <code>grep -E "pattern" file</code>、<code>find . -name "*.bam"</code>。</li>
+<li><strong>權限 / 屬性：</strong> <code>chmod +x script.sh</code>、<code>chown</code>、<code>stat</code>。</li>
+<li><strong>系統觀察：</strong> <code>top</code> / <code>htop</code> (CPU)、<code>df -h</code> (磁碟)、<code>du -sh</code> (目錄大小)、<code>free -h</code> (記憶體)。</li>
+</ul>
+<p><strong>口訣：</strong>不確定指令做什麼，先 <code>man &lt;cmd&gt;</code> 或 <code>&lt;cmd&gt; --help</code>。`man` 是任何 Unix-like 系統的官方說明書，永遠在地、不需上網。</p>
+</div>
+<div data-lang="en">
+<p>You don't need 300 commands — 95% of daily work uses these 20:</p>
+<ul>
+<li><strong>Navigate / explore:</strong> <code>pwd</code> (where am I), <code>cd</code> (change dir), <code>ls -la</code> (list incl. hidden), <code>tree -L 2</code>.</li>
+<li><strong>File ops:</strong> <code>cp -r</code>, <code>mv</code>, <code>rm -i</code> (<strong>use -i to confirm!</strong>), <code>mkdir -p</code>, <code>touch</code>, <code>ln -s</code> (symlinks — common on HPCs to link data).</li>
+<li><strong>View content:</strong> <code>cat</code>, <code>less -S</code> (paged, no line-wrap), <code>head -n 20</code>, <code>tail -n 20</code>, <code>tail -f</code> (follow a log).</li>
+<li><strong>Count / filter:</strong> <code>wc -l</code>, <code>sort</code>, <code>uniq -c</code>, <code>cut -f 1,3</code>, <code>tr 'a-z' 'A-Z'</code>.</li>
+<li><strong>Search:</strong> <code>grep -E "pattern" file</code>, <code>find . -name "*.bam"</code>.</li>
+<li><strong>Permissions:</strong> <code>chmod +x script.sh</code>, <code>chown</code>, <code>stat</code>.</li>
+<li><strong>System:</strong> <code>top</code> / <code>htop</code> (CPU), <code>df -h</code> (disk), <code>du -sh</code> (dir size), <code>free -h</code> (RAM).</li>
+</ul>
+<p><strong>Mantra:</strong> when in doubt, run <code>man &lt;cmd&gt;</code> or <code>&lt;cmd&gt; --help</code>. <code>man</code> is the official offline manual on every Unix-like system.</p>
+</div>
+</section>
+
+<!-- ===== Section 5: Pipes & redirection ===== -->
+<section class="section">
+<div class="section-label" data-zh="UNIX 哲學" data-en="UNIX PHILOSOPHY">UNIX 哲學</div>
+<h2 data-zh="四、管線與重導向：Unix 真正的魔法" data-en="IV. Pipes & Redirection: The Real Unix Magic">四、管線與重導向：Unix 真正的魔法</h2>
+<div data-lang="zh">
+<p>1978 年 Doug McIlroy 在 Bell Labs 寫下「<strong>Do one thing well, and combine via pipes</strong>」這條 Unix 哲學。50 年後它仍是處理大資料最高效的方式之一。</p>
+<ul>
+<li><code>cmd1 | cmd2</code>：把 <code>cmd1</code> 的 stdout 餵給 <code>cmd2</code> 的 stdin——記憶體中串流，<strong>不寫中間檔</strong>。</li>
+<li><code>cmd &gt; out.txt</code>：把 stdout 覆寫到檔案 (若檔案存在會直接被清掉，<strong>小心</strong>)。</li>
+<li><code>cmd &gt;&gt; out.txt</code>：附加 (append) 到檔案結尾。</li>
+<li><code>cmd &lt; in.txt</code>：用 in.txt 當作 stdin (取代鍵盤)。</li>
+<li><code>cmd 2&gt; err.log</code>：只把 stderr 寫到 err.log (stream 編號 0=stdin, 1=stdout, 2=stderr)。</li>
+<li><code>cmd &gt; out.log 2&gt;&amp;1</code>：stdout 與 stderr 全部寫到同一檔；常見於 nohup / HPC job log。</li>
+<li><code>cmd1 &amp;&amp; cmd2</code>：cmd1 成功才跑 cmd2；<code>cmd1 || cmd2</code> 反之 (失敗才跑)。</li>
+</ul>
+<p>實戰：把 100 GB FASTQ 中的所有 read ID 抓出來、排序、去重、計數——<strong>記憶體用不到 100 MB</strong>：</p>
+<p><code>zcat sample.fq.gz | awk 'NR%4==1' | sort | uniq | wc -l</code></p>
+</div>
+<div data-lang="en">
+<p>In 1978 at Bell Labs, Doug McIlroy crystallized the Unix philosophy: "<strong>Do one thing well, and combine via pipes</strong>." Fifty years on it's still one of the most efficient ways to munch big data.</p>
+<ul>
+<li><code>cmd1 | cmd2</code>: pipe <code>cmd1</code>'s stdout into <code>cmd2</code>'s stdin — in-memory streaming, <strong>no intermediate files</strong>.</li>
+<li><code>cmd &gt; out.txt</code>: overwrite stdout to file (clobbers existing — <strong>careful</strong>).</li>
+<li><code>cmd &gt;&gt; out.txt</code>: append.</li>
+<li><code>cmd &lt; in.txt</code>: use in.txt as stdin (replaces keyboard).</li>
+<li><code>cmd 2&gt; err.log</code>: write only stderr (stream IDs: 0=stdin, 1=stdout, 2=stderr).</li>
+<li><code>cmd &gt; out.log 2&gt;&amp;1</code>: write both stdout and stderr to one file — typical for nohup / HPC job logs.</li>
+<li><code>cmd1 &amp;&amp; cmd2</code>: run cmd2 only if cmd1 succeeds; <code>cmd1 || cmd2</code>: run cmd2 only if cmd1 fails.</li>
+</ul>
+<p>Real example: extract all read IDs from a 100 GB FASTQ, sort, dedupe, count — using <strong>under 100 MB RAM</strong>:</p>
+<p><code>zcat sample.fq.gz | awk 'NR%4==1' | sort | uniq | wc -l</code></p>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="bash one-liner 還是 Python 腳本？" data-en="Bash one-liner or Python script?">bash one-liner 還是 Python 腳本？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">要做的是<strong>檔案層級的過濾 / 計數 / 抓欄位</strong>？</span><span data-lang="en">Task is <strong>file-level filter / count / column extraction</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>bash 一行</strong>。<code>awk</code>、<code>cut</code>、<code>sort</code>、<code>uniq</code> 比 pandas 快 10–100×，因為純串流。</span><span data-lang="en"><strong>One bash line.</strong> <code>awk</code>, <code>cut</code>, <code>sort</code>, <code>uniq</code> are 10–100× faster than pandas — pure streaming.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">需要<strong>多檔合併 + 複雜 join + 重塑 (pivot)</strong>？</span><span data-lang="en">Need <strong>multi-file merge + complex joins + reshape (pivot)</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Python (pandas / polars) 或 R (dplyr)</strong>。bash 寫得出來但會超痛苦。</span><span data-lang="en"><strong>Python (pandas/polars) or R (dplyr).</strong> Bash can technically do it but pain awaits.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">需要<strong>統計檢定 / 機器學習 / 視覺化</strong>？</span><span data-lang="en">Need <strong>stats / ML / visualization</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>Python / R 必須</strong>。bash 沒有原生數值運算庫。</span><span data-lang="en"><strong>Python / R required.</strong> Bash has no native numeric library.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">需要<strong>串接 5+ 個外部 CLI 工具，跑 100 樣本</strong>？</span><span data-lang="en">Need to <strong>chain 5+ external CLIs across 100 samples</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>Snakemake / Nextflow</strong> (C4 章) — 別再寫成 200 行 bash。</span><span data-lang="en">Move to <strong>Snakemake / Nextflow</strong> (Ch. C4) — don't grow a 200-line bash script.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 6: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手寫" data-en="HANDS-ON">動手寫</div>
+<h2 data-zh="五、四個情境：從基礎指令到 shell script" data-en="V. Four Scenarios: From Basic Commands to Shell Scripts">五、四個情境：從基礎指令到 shell script</h2>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" data-tab="basics">basics.sh</button>
+<button class="code-tab-btn" data-tab="pipes">pipes-redirect.sh</button>
+<button class="code-tab-btn" data-tab="awksed">awk-sed.sh</button>
+<button class="code-tab-btn" data-tab="script">shell-script.sh</button>
+</div>
+
+<div class="code-tab-content active" data-tab="basics">
+<span class="filename">basics.sh — 入門 20 條</span>
+<pre><span class="comment"># === 位置與目錄 ===</span>
+pwd                          <span class="comment"># /home/charlene/proj</span>
+cd ~/proj/data               <span class="comment"># 切到家目錄下的子目錄</span>
+ls -la                       <span class="comment"># 列出全部 (含 .hidden)</span>
+ls -lhSr *.bam               <span class="comment"># BAM 檔依大小由小到大排</span>
+tree -L <span class="num">2</span> .                  <span class="comment"># 顯示 2 層目錄樹</span>
+
+<span class="comment"># === 建立 / 拷貝 / 移動 / 刪除 ===</span>
+mkdir -p results/qc/{fastqc,multiqc}    <span class="comment"># 一次建多層 + brace expansion</span>
+touch results/qc/.gitkeep
+cp -r raw/ backup/raw_$(date +%F)        <span class="comment"># 帶日期備份</span>
+mv old_name.fq.gz new_name.fq.gz
+rm -i tmp_*.txt                           <span class="comment"># -i 逐檔確認，避免悲劇</span>
+
+<span class="comment"># === 檢視大檔案 ===</span>
+zcat sample.fq.gz | head -n <span class="num">8</span>          <span class="comment"># 看 FASTQ 前 2 reads</span>
+less -S huge_table.tsv                    <span class="comment"># -S 不自動換行 (適合寬表)</span>
+tail -f pipeline.log                      <span class="comment"># 即時追蹤 log</span>
+
+<span class="comment"># === 統計 ===</span>
+wc -l *.fastq                             <span class="comment"># 每個檔的行數</span>
+du -sh data/                              <span class="comment"># 該目錄總大小</span>
+df -h /scratch                            <span class="comment"># 磁碟用量</span>
+
+<span class="comment"># === 權限與環境變數 ===</span>
+chmod +x run_pipeline.sh                  <span class="comment"># 加上執行權限</span>
+echo $PATH                                <span class="comment"># 搜尋路徑</span>
+<span class="kw">export</span> REF=$HOME/ref/GRCh38.fa          <span class="comment"># 設環境變數</span>
+echo $REF</pre>
+</div>
+
+<div class="code-tab-content" data-tab="pipes">
+<span class="filename">pipes-redirect.sh — 管線與重導向實戰</span>
+<pre><span class="comment"># === 計算 FASTQ 的 reads 數 (每筆 4 行) ===</span>
+zcat sample.fq.gz | wc -l | awk <span class="str">'{print $1/4}'</span>
+<span class="comment"># 或更簡潔:</span>
+<span class="kw">echo</span> $(( $(zcat sample.fq.gz | wc -l) / <span class="num">4</span> ))
+
+<span class="comment"># === 抓 chr17 的 BED 區段並數量 ===</span>
+grep -P <span class="str">"^chr17\t"</span> peaks.bed | wc -l
+
+<span class="comment"># === GTF: 計算各 feature 類別數量 ===</span>
+gunzip -c gencode.v45.gtf.gz | \
+    awk <span class="str">'$1 !~ /^#/ {print $3}'</span> | \
+    sort | uniq -c | sort -rn
+<span class="comment"># 輸出範例:</span>
+<span class="comment">#   1530000 exon</span>
+<span class="comment">#    250000 CDS</span>
+<span class="comment">#     63000 gene</span>
+
+<span class="comment"># === 重導向: 同時保留 stdout 與 stderr ===</span>
+bwa mem ref.fa r1.fq r2.fq &gt; aln.sam <span class="num">2</span>&gt; bwa.log
+<span class="comment"># 或合併:</span>
+bwa mem ref.fa r1.fq r2.fq &gt; aln.sam <span class="num">2</span>&gt;&amp;<span class="num">1</span>
+
+<span class="comment"># === &amp;&amp; 串聯: 前面成功才繼續 ===</span>
+samtools sort -@ <span class="num">8</span> aln.sam -o aln.bam &amp;&amp; \
+    samtools index aln.bam &amp;&amp; \
+    rm aln.sam
+
+<span class="comment"># === tee: 同時看畫面又存檔 ===</span>
+samtools flagstat aln.bam | tee flagstat.txt</pre>
+</div>
+
+<div class="code-tab-content" data-tab="awksed">
+<span class="filename">awk-sed.sh — 文字處理瑞士刀</span>
+<pre><span class="comment"># === awk: 欄位導向的迷你語言 ===</span>
+<span class="comment"># 取 BED 的第 1 與第 3 欄</span>
+awk <span class="str">'{print $1, $3}'</span> peaks.bed
+
+<span class="comment"># 篩選 score &gt; 100 的 peak</span>
+awk <span class="str">'$5 &gt; 100 {print}'</span> peaks.bed &gt; high_score.bed
+
+<span class="comment"># GTF 只留 gene 那一行，並印出 chr + gene_id</span>
+awk <span class="str">'-F\t'</span> <span class="str">'$3=="gene" {print $1, $9}'</span> gencode.gtf | head
+
+<span class="comment"># 計算 BAM 中 mapped reads (flag 第 2 bit = 0x4 = unmapped)</span>
+samtools view aln.bam | awk <span class="str">'!and($2, 4)'</span> | wc -l
+
+<span class="comment"># === sed: 流式編輯 ===</span>
+<span class="comment"># 把 BED 的 chr1 改成 1 (UCSC ↔ Ensembl)</span>
+sed <span class="str">'s/^chr//'</span> peaks.bed &gt; peaks.ensembl.bed
+
+<span class="comment"># 多筆替換: 把 SEPT2 → SEPTIN2, MARCH1 → MARCHF1</span>
+sed -e <span class="str">'s/SEPT2/SEPTIN2/g'</span> -e <span class="str">'s/MARCH1/MARCHF1/g'</span> genes.txt
+
+<span class="comment"># 只刪掉 FASTA 標頭前的描述</span>
+sed -E <span class="str">'s/^(&gt;[^ ]+).*/\1/'</span> hg38.fa
+
+<span class="comment"># === find + xargs: 批次處理 ===</span>
+find raw/ -name <span class="str">"*.fastq"</span> | xargs -I{} gzip -<span class="num">9</span> {}
+<span class="comment"># 平行 8 核壓縮</span>
+find raw/ -name <span class="str">"*.fastq"</span> | xargs -P <span class="num">8</span> -I{} gzip {}</pre>
+</div>
+
+<div class="code-tab-content" data-tab="script">
+<span class="filename">shell-script.sh — 一個 30 行的 mini pipeline</span>
+<pre><span class="comment">#!/usr/bin/env bash</span>
+<span class="comment"># run_qc.sh — 對一批 FASTQ 跑 QC + 合併報告</span>
+
+<span class="kw">set</span> -euo pipefail   <span class="comment"># 任一錯誤、未定義變數、pipeline 失敗就立刻中止</span>
+<span class="kw">set</span> -x              <span class="comment"># 印出每一行被執行 (除錯時打開)</span>
+
+<span class="comment"># === 參數 ===</span>
+INPUT_DIR=<span class="str">"${1:-./raw}"</span>          <span class="comment"># 第 1 個參數，預設 ./raw</span>
+OUT_DIR=<span class="str">"${2:-./results/qc}"</span>
+THREADS=<span class="str">"${THREADS:-8}"</span>         <span class="comment"># 也可由環境變數覆蓋</span>
+
+mkdir -p <span class="str">"$OUT_DIR/fastqc"</span> <span class="str">"$OUT_DIR/multiqc"</span>
+
+<span class="comment"># === 1. 對每個 FASTQ 跑 FastQC ===</span>
+<span class="kw">for</span> fq <span class="kw">in</span> <span class="str">"$INPUT_DIR"</span>/*.fq.gz; <span class="kw">do</span>
+    sample=$(basename <span class="str">"$fq"</span> .fq.gz)
+    <span class="kw">if</span> [[ -f <span class="str">"$OUT_DIR/fastqc/${sample}_fastqc.html"</span> ]]; <span class="kw">then</span>
+        echo <span class="str">"[skip] $sample 已存在"</span>
+        <span class="kw">continue</span>
+    <span class="kw">fi</span>
+    echo <span class="str">"[run ] FastQC on $sample"</span>
+    fastqc -t <span class="str">"$THREADS"</span> -o <span class="str">"$OUT_DIR/fastqc"</span> <span class="str">"$fq"</span>
+<span class="kw">done</span>
+
+<span class="comment"># === 2. 用 MultiQC 合併 ===</span>
+multiqc -o <span class="str">"$OUT_DIR/multiqc"</span> <span class="str">"$OUT_DIR/fastqc"</span>
+
+<span class="comment"># === 3. 統計 reads 總數 ===</span>
+total=<span class="num">0</span>
+<span class="kw">for</span> fq <span class="kw">in</span> <span class="str">"$INPUT_DIR"</span>/*.fq.gz; <span class="kw">do</span>
+    n=$(( $(zcat <span class="str">"$fq"</span> | wc -l) / <span class="num">4</span> ))
+    total=$(( total + n ))
+    echo -e <span class="str">"$(basename $fq)\t$n"</span>
+<span class="kw">done</span> | tee <span class="str">"$OUT_DIR/read_counts.tsv"</span>
+echo <span class="str">"TOTAL reads: $total"</span></pre>
+</div>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>shell script 三大護身符：</strong>(1) <code>#!/usr/bin/env bash</code> shebang；(2) <code>set -euo pipefail</code> 嚴格模式 (錯誤、未定義變數、pipeline 失敗都中止)；(3) 變數一律 <code>"$var"</code> 加雙引號——避免空白與 glob 展開意外。把這三條當宗教信條，省下 90% 的 bash 怪錯誤。</span>
+<span data-lang="en"><strong>The three bash amulets:</strong> (1) shebang <code>#!/usr/bin/env bash</code>; (2) strict mode <code>set -euo pipefail</code> (abort on error / unset var / pipeline fail); (3) always quote variables as <code>"$var"</code> to avoid word-splitting and glob expansion. Treat these as religion — they prevent 90% of mystery bash bugs.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 7: Bioinfo one-liners ===== -->
+<section class="section">
+<div class="section-label" data-zh="實戰範例" data-en="ONE-LINERS">實戰範例</div>
+<h2 data-zh="六、十條救你命的生物資訊 one-liner" data-en="VI. Ten Bioinfo One-Liners That Will Save You">六、十條救你命的生物資訊 one-liner</h2>
+<div data-lang="zh">
+<p>把這些抄下、貼到你 <code>~/.bashrc</code> 旁邊的記事本：</p>
+<ol>
+<li><strong>計算 FASTQ 的 read 數：</strong><br><code>zcat file.fq.gz | echo $(( $(wc -l) / 4 ))</code></li>
+<li><strong>取 BED 的某一條染色體：</strong><br><code>awk '$1=="chr17"' peaks.bed &gt; chr17.bed</code></li>
+<li><strong>GTF 中各 feature 數量：</strong><br><code>awk '$3 !~ /^#/ {print $3}' a.gtf | sort | uniq -c | sort -rn</code></li>
+<li><strong>VCF 中過了 PASS 篩選的變異數：</strong><br><code>bcftools view -f PASS a.vcf.gz | grep -vc "^#"</code></li>
+<li><strong>BAM 平均覆蓋深度：</strong><br><code>samtools depth -a a.bam | awk '{s+=$3; n++} END{print s/n}'</code></li>
+<li><strong>BAM 已對齊 read 數：</strong><br><code>samtools flagstat a.bam | grep "mapped ("</code></li>
+<li><strong>FASTA 中每條序列的長度：</strong><br><code>awk '/^&gt;/{if(n)print n; n=0; next}{n+=length($0)} END{print n}' a.fa</code></li>
+<li><strong>取 sample 欄位的唯一值並計數：</strong><br><code>cut -f 5 metadata.tsv | sort | uniq -c | sort -rn</code></li>
+<li><strong>批次重新命名 (rename 工具)：</strong><br><code>rename 's/sample_/SAMP/' *.fq.gz</code></li>
+<li><strong>顯示前 3 行 tab 分隔 (用 column 對齊)：</strong><br><code>head -n 3 a.tsv | column -t -s $'\t'</code></li>
+</ol>
+</div>
+<div data-lang="en">
+<p>Copy these into a notepad next to your <code>~/.bashrc</code>:</p>
+<ol>
+<li><strong>FASTQ read count:</strong><br><code>zcat file.fq.gz | echo $(( $(wc -l) / 4 ))</code></li>
+<li><strong>Subset BED by chromosome:</strong><br><code>awk '$1=="chr17"' peaks.bed &gt; chr17.bed</code></li>
+<li><strong>Count features in a GTF:</strong><br><code>awk '$3 !~ /^#/ {print $3}' a.gtf | sort | uniq -c | sort -rn</code></li>
+<li><strong>PASS variants in a VCF:</strong><br><code>bcftools view -f PASS a.vcf.gz | grep -vc "^#"</code></li>
+<li><strong>Mean BAM coverage:</strong><br><code>samtools depth -a a.bam | awk '{s+=$3; n++} END{print s/n}'</code></li>
+<li><strong>BAM mapped reads:</strong><br><code>samtools flagstat a.bam | grep "mapped ("</code></li>
+<li><strong>FASTA per-sequence length:</strong><br><code>awk '/^&gt;/{if(n)print n; n=0; next}{n+=length($0)} END{print n}' a.fa</code></li>
+<li><strong>Unique values in a column:</strong><br><code>cut -f 5 metadata.tsv | sort | uniq -c | sort -rn</code></li>
+<li><strong>Batch rename:</strong><br><code>rename 's/sample_/SAMP/' *.fq.gz</code></li>
+<li><strong>Pretty-print TSV header:</strong><br><code>head -n 3 a.tsv | column -t -s $'\t'</code></li>
+</ol>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>常見坑：</strong>(1) macOS 的 BSD <code>sed</code>/<code>awk</code> 與 GNU 版稍有差異，HPC 通常 GNU——遇 in-place 編輯 <code>-i</code> 要小心；(2) <code>grep -P</code> 在 BSD 上沒有，請改用 <code>-E</code>；(3) 中文檔名 / 含空白檔名一定 <code>"$var"</code>，否則 word splitting 會炸。</span>
+<span data-lang="en"><strong>Common pitfalls:</strong> (1) macOS BSD <code>sed</code>/<code>awk</code> differ slightly from GNU; HPCs are usually GNU — be careful with in-place <code>-i</code>; (2) <code>grep -P</code> doesn't exist on BSD, use <code>-E</code>; (3) always quote <code>"$var"</code> for filenames with spaces or non-ASCII chars, else word splitting explodes.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 下列哪一行可正確計算 gzipped FASTQ 的 read 數？" data-en="Q1: Which line correctly counts reads in a gzipped FASTQ?">Q1: 下列哪一行可正確計算 gzipped FASTQ 的 read 數？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) cat sample.fq.gz | wc -l" data-en="(A) cat sample.fq.gz | wc -l">(A) cat sample.fq.gz | wc -l</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) wc -l sample.fq.gz" data-en="(B) wc -l sample.fq.gz">(B) wc -l sample.fq.gz</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) echo $(( $(zcat sample.fq.gz | wc -l) / 4 ))" data-en="(C) echo $(( $(zcat sample.fq.gz | wc -l) / 4 ))">(C) echo $(( $(zcat sample.fq.gz | wc -l) / 4 ))</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) grep '@' sample.fq.gz | wc -l" data-en="(D) grep '@' sample.fq.gz | wc -l">(D) grep '@' sample.fq.gz | wc -l</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(A) 看的是壓縮後的二進位、行數無意義；(B) 把 gz 檔當文字也讀不到正解；(D) 序列裡也可能出現 <code>@</code> 字元 (Phred ASCII 64 = Q31)，會多算。正確做法是 <code>zcat</code> 解壓後算總行數，再除以 4 (每筆 read 4 行)。</span>
+<span data-lang="en"><strong>Explanation:</strong> (A) reads the compressed bytes; (B) treats gz as text — wrong; (D) <code>@</code> can also appear inside quality lines (Phred ASCII 64 = Q31), inflating the count. The right way: <code>zcat</code>, total lines, divide by 4 (each read = 4 lines).</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 在 shell script 開頭加 set -euo pipefail 的最主要目的是？" data-en="Q2: The main purpose of `set -euo pipefail` at the top of a shell script is?">Q2: 在 shell script 開頭加 set -euo pipefail 最主要目的是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 加速執行" data-en="(A) Speed up execution">(A) 加速執行</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) 印出 debug 訊息" data-en="(B) Print debug messages">(B) 印出 debug 訊息</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) 遇錯誤 / 未定義變數 / pipeline 失敗時立刻中止" data-en="(C) Abort on any error / unset variable / pipeline failure">(C) 遇錯誤 / 未定義變數 / pipeline 失敗就中止</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 設定亂數種子" data-en="(D) Set random seed">(D) 設定亂數種子</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong><code>-e</code> 任一指令非零退出就中止；<code>-u</code> 用到未定義變數就報錯；<code>-o pipefail</code> pipeline 中任何一段失敗整條視為失敗。三者合用是 bash 嚴格模式 (strict mode)，<strong>所有正式腳本必備</strong>。Debug 用 <code>set -x</code>。</span>
+<span data-lang="en"><strong>Explanation:</strong> <code>-e</code> aborts on any non-zero exit; <code>-u</code> errors on any unset variable; <code>-o pipefail</code> makes a pipeline fail if any stage fails. Together this is bash "strict mode" — <strong>required for any production script</strong>. For debug add <code>set -x</code>.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 重導向 2&gt;&amp;1 的含意是？" data-en="Q3: What does the redirection `2>&1` mean?">Q3: 重導向 2&gt;&amp;1 的含意是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 把 stdout 重導向到 stderr" data-en="(A) Redirect stdout to stderr">(A) 把 stdout 重導向到 stderr</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 把 stderr 重導向到目前 stdout 所指的位置" data-en="(B) Redirect stderr to wherever stdout currently points">(B) 把 stderr 導到 stdout 目前所指位置</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 把 stdout 與 stderr 都關掉" data-en="(C) Close both stdout and stderr">(C) 把 stdout 與 stderr 都關掉</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 把 stdin 重導向到 stdout" data-en="(D) Redirect stdin to stdout">(D) 把 stdin 重導向到 stdout</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>檔案描述符 0=stdin、1=stdout、2=stderr。<code>2&gt;&amp;1</code> 意思是「把 fd 2 指向 fd 1 目前所指的位置」。常見搭配 <code>cmd &gt; log.txt 2&gt;&amp;1</code> — 先把 stdout 導去 log.txt，再讓 stderr 一起寫進 log.txt。順序很重要：<code>2&gt;&amp;1 &gt; log.txt</code> 反而沒效果！</span>
+<span data-lang="en"><strong>Explanation:</strong> File descriptors: 0=stdin, 1=stdout, 2=stderr. <code>2&gt;&amp;1</code> means "duplicate fd 2 onto wherever fd 1 currently points." Idiomatic pairing: <code>cmd &gt; log.txt 2&gt;&amp;1</code> — first redirect stdout to log.txt, then make stderr follow. Order matters: <code>2&gt;&amp;1 &gt; log.txt</code> does NOT do what you'd hope!</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="biopython-bioconductor.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="B4 Biopython 與 Bioconductor" data-en="B4 Biopython & Bioconductor">B4 Biopython 與 Bioconductor</span></a>
+<a href="package-management.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="C2 套件管理" data-en="C2 Package Management">C2 套件管理</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

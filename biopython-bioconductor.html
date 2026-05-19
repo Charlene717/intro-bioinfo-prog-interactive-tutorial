@@ -1,0 +1,448 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>B4: Biopython 與 Bioconductor · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK B · CHAPTER 8 / 24</div>
+<h1 data-zh="Biopython 與 Bioconductor：兩大社群的雙引擎" data-en="Biopython & Bioconductor: The Two Community Engines">Biopython 與 Bioconductor：兩大社群的雙引擎</h1>
+<p class="subtitle" data-lang="zh">Python 的 Biopython (2009)、R 的 Bioconductor (2004)——20 年來，這兩個社群打造了生物資訊裡 80% 的開源工具。本章帶你看懂它們的哲學差別與互通法則。</p>
+<p class="subtitle" data-lang="en">Python's Biopython (2009) and R's Bioconductor (2004) have built 80% of open-source bioinformatics tooling over 20 years. This chapter contrasts their philosophies and shows how they interoperate.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Overview ===== -->
+<section class="section">
+<div class="section-label" data-zh="概覽" data-en="OVERVIEW">概覽</div>
+<h2 data-zh="兩個社群、兩種哲學、一個目標" data-en="Two Communities, Two Philosophies, One Goal">兩個社群、兩種哲學、一個目標</h2>
+<div data-lang="zh">
+<p>2004 年 Robert Gentleman 與 Vincent Carey 在 Fred Hutch 發表 <em>Genome Biology</em> 論文「Bioconductor: open software development for computational biology and bioinformatics」(DOI <code>10.1186/gb-2004-5-10-r80</code>)——把 R 從統計工具轉型為基因組學分析平台。同年成立的 Bioconductor 專案，2024-10 釋出 release 3.20，包含 <strong>2,300+ 套件</strong>。</p>
+<p>2009 年 Peter Cock 等人在 Bioinformatics 發表「Biopython: freely available Python tools for computational molecular biology and bioinformatics」(DOI <code>10.1093/bioinformatics/btp163</code>)，整合了從 2000 年起社群陸續貢獻的模組，成為 Python 生物資訊的標準入門包。</p>
+<ul>
+<li><strong>Biopython (Python)：</strong>通用、輕量、API 設計貼近物件導向。處理序列、檔案、NCBI 資料庫存取極佳。</li>
+<li><strong>Bioconductor (R)：</strong>專注、深度、與統計檢定深度整合。差異表達 (DESeq2/edgeR/limma)、基因組區間 (GenomicRanges)、單細胞 (Seurat 雖獨立，但底層用 Bioconductor 慣例) 都是 R 主場。</li>
+<li><strong>哲學差：</strong>Biopython 是「Python 套件中的一個」，可與 NumPy/pandas/scikit-learn 無縫整合；Bioconductor 是「自成宇宙」，有自己的容器類別 (SummarizedExperiment)、自己的方法系統 (S4)、自己的版本管理 (BiocManager)。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>In 2004 Robert Gentleman and Vincent Carey at Fred Hutch published "Bioconductor: open software development for computational biology and bioinformatics" in <em>Genome Biology</em> (DOI <code>10.1186/gb-2004-5-10-r80</code>) — turning R from a stats tool into a genomics platform. The Bioconductor project (founded the same year) shipped release 3.20 in Oct 2024 with <strong>2,300+ packages</strong>.</p>
+<p>In 2009 Peter Cock et al. published "Biopython: freely available Python tools for computational molecular biology and bioinformatics" (Bioinformatics, DOI <code>10.1093/bioinformatics/btp163</code>), consolidating modules contributed by the community since 2000. It remains Python's standard onboarding package for biology.</p>
+<ul>
+<li><strong>Biopython (Python):</strong> general-purpose, lightweight, OO-friendly API. Excellent for sequences, file I/O, NCBI access.</li>
+<li><strong>Bioconductor (R):</strong> focused, deep, statistics-first. Differential expression (DESeq2/edgeR/limma), genomic intervals (GenomicRanges), single-cell — R's home turf.</li>
+<li><strong>Philosophical contrast:</strong> Biopython is "one library among many" — composes naturally with NumPy/pandas/scikit-learn. Bioconductor is "its own universe" — custom containers (SummarizedExperiment), method system (S4), version management (BiocManager).</li>
+</ul>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>實務建議：</strong>不要陷入「Python 派 vs R 派」之爭。專業生物資訊師<strong>兩邊都會</strong>——Python 處理序列、ML、雲端；R 做統計、Bioconductor、視覺化。anndata2ri / SeuratDisk / reticulate 讓兩者互轉變得日常。</span>
+<span data-lang="en"><strong>Practical advice:</strong> Don't get trapped in "Team Python vs Team R". Pros use <strong>both</strong> — Python for sequences/ML/cloud; R for statistics/Bioconductor/viz. anndata2ri / SeuratDisk / reticulate make day-to-day interop trivial.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Compare table ===== -->
+<section class="section">
+<div class="section-label" data-zh="哲學對照" data-en="PHILOSOPHY MAP">哲學對照</div>
+<h2 data-zh="一、Biopython vs Bioconductor 全面比較" data-en="I. Biopython vs Bioconductor: Full Comparison">一、Biopython vs Bioconductor 全面比較</h2>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="面向" data-en="Dimension">面向</th>
+<th>Biopython</th>
+<th>Bioconductor</th>
+</tr></thead><tbody>
+<tr><td data-zh="起源 / 開發者" data-en="Origin / lead">起源 / 開發者</td>
+<td data-zh="2000 社群、Cock 2009 整合論文" data-en="Community 2000; Cock 2009 paper">Cock 2009</td>
+<td data-zh="2004 Gentleman & Carey, Fred Hutch" data-en="Gentleman & Carey 2004, Fred Hutch">Gentleman 2004</td></tr>
+
+<tr><td data-zh="版本管理" data-en="Version mgmt">版本管理</td>
+<td>pip / conda / PyPI</td>
+<td>BiocManager + 每半年同步釋出</td></tr>
+
+<tr><td data-zh="2024 最新版本" data-en="Latest 2024">2024 版本</td>
+<td>Biopython 1.84 (2024-07)</td>
+<td>Bioconductor 3.20 (2024-10) / R 4.4</td></tr>
+
+<tr><td data-zh="核心容器" data-en="Core container">核心容器</td>
+<td>Seq, SeqRecord, SeqIO</td>
+<td>DNAStringSet, GRanges, SummarizedExperiment</td></tr>
+
+<tr><td data-zh="物件系統" data-en="Object system">物件系統</td>
+<td data-zh="Python class (一般 OO)" data-en="Plain Python classes">Python class</td>
+<td data-zh="S4 (formal class + methods)" data-en="S4 (formal class + methods)">S4 formal</td></tr>
+
+<tr><td data-zh="統計整合" data-en="Stats integration">統計整合</td>
+<td data-zh="需配 scipy/statsmodels" data-en="needs scipy/statsmodels">需 scipy/statsmodels</td>
+<td data-zh="與 lm/glm 原生整合 (DESeq2, limma)" data-en="native lm/glm (DESeq2, limma)">原生 lm/glm</td></tr>
+
+<tr><td data-zh="強項" data-en="Strengths">強項</td>
+<td data-zh="序列 / 檔案 / 線上資料庫 / 比對" data-en="sequences / I/O / online DBs / alignment">序列 / I/O / NCBI / align</td>
+<td data-zh="DE / 基因組區間 / 單細胞 / 視覺化" data-en="DE / intervals / single-cell / viz">DE / GRanges / sc / viz</td></tr>
+
+<tr><td data-zh="不適合做的" data-en="Weak at">不適合做的</td>
+<td data-zh="複雜統計模型 (要用 statsmodels)" data-en="complex stats (use statsmodels)">複雜統計</td>
+<td data-zh="深度學習 / 大型 web pipeline" data-en="deep learning / large web pipelines">DL / web</td></tr>
+
+<tr><td data-zh="與 ML / DL 整合" data-en="ML/DL integration">ML / DL 整合</td>
+<td data-zh="✅ 直接接 scikit-learn, PyTorch" data-en="✅ direct to scikit-learn, PyTorch">✅ 原生</td>
+<td data-zh="⚠️ 需透過 reticulate" data-en="⚠️ via reticulate">⚠️ reticulate</td></tr>
+
+<tr><td data-zh="教學資源" data-en="Tutorials">教學資源</td>
+<td>Biopython Tutorial &amp; Cookbook</td>
+<td data-zh="Bioconductor Workshops + Carpentries" data-en="Bioconductor Workshops + Carpentries">Workshops + Carpentries</td></tr>
+
+</tbody></table>
+</section>
+
+<!-- ===== Section 3: Biopython core ===== -->
+<section class="section">
+<div class="section-label" data-zh="Biopython 核心" data-en="BIOPYTHON CORE">Biopython 核心</div>
+<h2 data-zh="二、Biopython：Seq、SeqIO、Entrez 三件套" data-en="II. Biopython: The Seq / SeqIO / Entrez Triad">二、Biopython：Seq、SeqIO、Entrez 三件套</h2>
+<div data-lang="zh">
+<ul>
+<li><strong><code>Bio.Seq.Seq</code></strong>：序列物件，支援 <code>.reverse_complement()</code>、<code>.translate()</code>、<code>.transcribe()</code>、切片、加法。比純字串多了「我知道我是 DNA」的語意。</li>
+<li><strong><code>Bio.SeqRecord.SeqRecord</code></strong>：序列 + ID + 描述 + features 的容器。FASTA 一筆 = 一個 SeqRecord。</li>
+<li><strong><code>Bio.SeqIO</code></strong>：通用解析/輸出器，支援 30+ 種格式 (FASTA, FASTQ, GenBank, EMBL, SwissProt...)。一律走 <code>SeqIO.parse(file, "format")</code> → iterator → <code>SeqIO.write(records, out, "format")</code>。</li>
+<li><strong><code>Bio.Entrez</code></strong>：NCBI E-utilities (esearch, efetch, esummary) Python wrapper。必須設 <code>Entrez.email</code>，遵守 NCBI 3 req/sec rate limit (或申請 API key 提升到 10/sec)。</li>
+<li><strong><code>Bio.Align</code></strong>：全域 (Needleman-Wunsch) / 區域 (Smith-Waterman) 比對。較重的比對 (BWA, minimap2) 仍用 CLI，但教學與 sanity check 用 Biopython 最快。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<ul>
+<li><strong><code>Bio.Seq.Seq</code>:</strong> a sequence object with <code>.reverse_complement()</code>, <code>.translate()</code>, <code>.transcribe()</code>, slicing, concatenation. More than a string — it knows "I am DNA".</li>
+<li><strong><code>Bio.SeqRecord.SeqRecord</code>:</strong> sequence + ID + description + features. One FASTA entry = one SeqRecord.</li>
+<li><strong><code>Bio.SeqIO</code>:</strong> universal parser/writer for 30+ formats (FASTA, FASTQ, GenBank, EMBL, SwissProt...). Always <code>SeqIO.parse(file, "format")</code> → iterator → <code>SeqIO.write(records, out, "format")</code>.</li>
+<li><strong><code>Bio.Entrez</code>:</strong> Python wrapper around NCBI E-utilities (esearch, efetch, esummary). Must set <code>Entrez.email</code>, observe 3 req/sec (or request an API key for 10/sec).</li>
+<li><strong><code>Bio.Align</code>:</strong> global (Needleman-Wunsch) / local (Smith-Waterman) alignment. Heavy alignment (BWA, minimap2) stays as CLI tools, but Biopython is unbeatable for teaching and sanity checks.</li>
+</ul>
+</div>
+</section>
+
+<!-- ===== Section 4: Bioconductor core ===== -->
+<section class="section">
+<div class="section-label" data-zh="Bioconductor 核心" data-en="BIOCONDUCTOR CORE">Bioconductor 核心</div>
+<h2 data-zh="三、Bioconductor：四個你會用一輩子的容器" data-en="III. Bioconductor: Four Containers You'll Use Forever">三、Bioconductor：四大容器</h2>
+<div data-lang="zh">
+<ul>
+<li><strong><code>Biostrings::DNAStringSet</code></strong>：一批序列，比 character vector 省 4 倍記憶體 (因為內部用 2-bit/base 編碼)。配 <code>alphabetFrequency()</code>、<code>matchPattern()</code>、<code>vmatchPattern()</code> 可掃整個基因組。</li>
+<li><strong><code>GenomicRanges::GRanges</code></strong>：核心區間容器 — <code>seqnames + ranges (start, end) + strand + metadata</code>。<code>findOverlaps()</code>、<code>countOverlaps()</code>、<code>reduce()</code>、<code>intersect()</code> 是基因組區間的代數運算。</li>
+<li><strong><code>rtracklayer</code></strong>：BED / GFF3 / GTF / WIG / bigWig / bigBed 通用 import / export。返回的就是 GRanges 物件。</li>
+<li><strong><code>SummarizedExperiment</code></strong>：DESeq2、edgeR、limma 的<strong>骨架</strong>。一個物件包含：<br>
+<code>assays</code> (一或多個 count 矩陣，rows=feature, cols=sample) + <code>rowData</code> (基因資訊) + <code>colData</code> (樣本 metadata) + <code>metadata</code>。<br>
+擴充版 <code>SingleCellExperiment</code> 為單細胞、<code>RangedSummarizedExperiment</code> 含區間。</li>
+</ul>
+<p>2024-10 Bioconductor 3.20 對應 R 4.4。<strong>每年 4 月與 10 月各釋出一次主版本</strong>，所有套件強制同步測試——這是 Bioconductor 比 CRAN 更可靠的關鍵原因。</p>
+</div>
+
+<div data-lang="en">
+<ul>
+<li><strong><code>Biostrings::DNAStringSet</code>:</strong> a batch of sequences using 2-bit/base encoding — 4× less RAM than a character vector. Pair with <code>alphabetFrequency()</code>, <code>matchPattern()</code>, <code>vmatchPattern()</code> to scan a whole genome.</li>
+<li><strong><code>GenomicRanges::GRanges</code>:</strong> the core interval container — <code>seqnames + ranges (start, end) + strand + metadata</code>. <code>findOverlaps()</code>, <code>countOverlaps()</code>, <code>reduce()</code>, <code>intersect()</code> form an algebra of genomic intervals.</li>
+<li><strong><code>rtracklayer</code>:</strong> universal import/export for BED / GFF3 / GTF / WIG / bigWig / bigBed. Returns GRanges objects.</li>
+<li><strong><code>SummarizedExperiment</code>:</strong> the <strong>backbone</strong> of DESeq2/edgeR/limma. One object holds:<br>
+<code>assays</code> (one or more count matrices, rows=feature, cols=sample) + <code>rowData</code> (gene info) + <code>colData</code> (sample metadata) + <code>metadata</code>.<br>
+Extensions: <code>SingleCellExperiment</code> for sc, <code>RangedSummarizedExperiment</code> with intervals.</li>
+</ul>
+<p>Bioconductor 3.20 (Oct 2024) pairs with R 4.4. <strong>Two major releases each year (April and October)</strong> force every package to be retested in lockstep — that's why Bioconductor is more reliable than CRAN.</p>
+</div>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>關鍵概念 — SummarizedExperiment：</strong>2015 年由 Martin Morgan 等人正式提案，把過去散落的 <code>ExpressionSet</code> (Bioconductor 1.x 時代) 統一成一個能同時容納「counts + 基因註解 + 樣本 metadata」的物件。<strong>它是 R 整個差異分析生態系的中央骨幹</strong>，理解它就理解了一半的 Bioconductor。</span>
+<span data-lang="en"><strong>Key concept — SummarizedExperiment:</strong> formalized in 2015 by Martin Morgan et al., consolidating the scattered Bioconductor 1.x <code>ExpressionSet</code> into one object that holds "counts + gene annotation + sample metadata" together. <strong>It is the central backbone of R's entire differential-expression ecosystem</strong>; understanding it = half of Bioconductor.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 5: Decision tree ===== -->
+<section class="section">
+<div class="section-label" data-zh="決策樹" data-en="DECISION TREE">決策樹</div>
+<h2 data-zh="四、決策樹：用 Python 還是 R 套件？" data-en="IV. Decision Tree: Which Library, Which Language?">四、決策樹：Python 套件 vs R 套件</h2>
+
+<div class="decision-tree">
+<h4 data-zh="任務 → 套件" data-en="Task → Library">任務 → 套件</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">我要做 <strong>RNA-seq 差異表達 (DE)</strong>？</span><span data-lang="en"><strong>RNA-seq differential expression</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">→ R <strong>DESeq2 / edgeR / limma-voom</strong>。Python pyDESeq2 (2023+) 已可用但仍不成熟。</span><span data-lang="en">→ R <strong>DESeq2 / edgeR / limma-voom</strong>. Python pyDESeq2 (2023+) exists but is still less mature.</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">我要做 <strong>單細胞 RNA-seq</strong>？</span><span data-lang="en"><strong>Single-cell RNA-seq</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">→ 兩個並用：Python <strong>scanpy + anndata</strong> 適合大型資料 / ML；R <strong>Seurat</strong> 教學資源最多。anndata2ri / SeuratDisk 互轉。</span><span data-lang="en">→ Use both: Python <strong>scanpy + anndata</strong> for large data/ML; R <strong>Seurat</strong> has the richest tutorials. Cross with anndata2ri / SeuratDisk.</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">我要做 <strong>序列處理、線上資料庫 (NCBI)、I/O</strong>？</span><span data-lang="en"><strong>Sequence handling, NCBI access, I/O</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">→ Python <strong>Biopython (SeqIO, Entrez)</strong>。R 的 Biostrings 也很強，但 Entrez 在 Python 更順手。</span><span data-lang="en">→ Python <strong>Biopython (SeqIO, Entrez)</strong>. R Biostrings is strong, but Entrez is smoother in Python.</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">我要做 <strong>基因組區間運算 (overlap, intersect)</strong>？</span><span data-lang="en"><strong>Genomic interval ops (overlap, intersect)</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">→ R <strong>GenomicRanges + rtracklayer</strong> 是金標準；Python <strong>pyranges</strong> 也很好用。</span><span data-lang="en">→ R <strong>GenomicRanges + rtracklayer</strong> is the gold standard; Python <strong>pyranges</strong> is a strong alternative.</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">我要做 <strong>深度學習 / 大型 ML</strong> (AlphaFold, ESM, scGPT)？</span><span data-lang="en"><strong>Deep learning / large ML</strong> (AlphaFold, ESM, scGPT)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">→ Python (PyTorch / JAX) 獨佔。R 透過 reticulate 借用。</span><span data-lang="en">→ Python (PyTorch / JAX), unrivaled. R can borrow via reticulate.</span></div>
+
+<div class="dt-node"><span class="dt-q" data-zh="Q6" data-en="Q6">Q6</span><span data-lang="zh">我要做 <strong>學術論文中的 publication-quality 圖</strong>？</span><span data-lang="en"><strong>Publication-quality figures</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">→ R <strong>ggplot2 + ComplexHeatmap + patchwork</strong>。Python matplotlib/seaborn 可達，但需要更多客製。</span><span data-lang="en">→ R <strong>ggplot2 + ComplexHeatmap + patchwork</strong>. Python matplotlib/seaborn can match but needs more polish.</span></div>
+</div>
+</section>
+
+<!-- ===== Section 6: Code in 5 tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手寫" data-en="HANDS-ON">動手寫</div>
+<h2 data-zh="五、實戰：五個你會反覆寫的範本" data-en="V. Hands-On: Five Templates You'll Reuse">五、實戰：五個會反覆寫的範本</h2>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" data-tab="bp1">biopython-fasta.py</button>
+<button class="code-tab-btn" data-tab="bp2">biopython-entrez.py</button>
+<button class="code-tab-btn" data-tab="bs">biostrings-dna.R</button>
+<button class="code-tab-btn" data-tab="gr">granges-overlaps.R</button>
+<button class="code-tab-btn" data-tab="se">summarizedexperiment.R</button>
+</div>
+
+<div class="code-tab-content active" data-tab="bp1">
+<span class="filename">biopython-fasta.py — 序列基本操作</span>
+<pre><span class="kw">from</span> Bio <span class="kw">import</span> SeqIO
+<span class="kw">from</span> Bio.Seq <span class="kw">import</span> Seq
+
+<span class="comment"># --- 讀 FASTA: SeqIO.parse 回傳 iterator ---</span>
+<span class="kw">for</span> rec <span class="kw">in</span> SeqIO.<span class="func">parse</span>(<span class="str">"human_proteins.fa"</span>, <span class="str">"fasta"</span>):
+    <span class="func">print</span>(<span class="func">f</span><span class="str">"{rec.id} ({len(rec.seq)} aa)"</span>)
+    <span class="kw">if</span> rec.id == <span class="str">"NP_001119584.1"</span>:
+        tp53 = rec
+        <span class="kw">break</span>
+
+<span class="comment"># --- Seq 物件支援生物運算 ---</span>
+dna = <span class="func">Seq</span>(<span class="str">"ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG"</span>)
+<span class="func">print</span>(dna.<span class="func">reverse_complement</span>())     <span class="comment"># 反向互補</span>
+<span class="func">print</span>(dna.<span class="func">translate</span>(to_stop=<span class="kw">True</span>))      <span class="comment"># DNA → protein</span>
+<span class="func">print</span>(dna.<span class="func">transcribe</span>())             <span class="comment"># DNA → mRNA (T → U)</span>
+
+<span class="comment"># --- 篩選 + 寫出 FASTA (一行) ---</span>
+long_records = (r <span class="kw">for</span> r <span class="kw">in</span> SeqIO.<span class="func">parse</span>(<span class="str">"in.fa"</span>, <span class="str">"fasta"</span>)
+                <span class="kw">if</span> <span class="func">len</span>(r.seq) &gt; <span class="num">500</span>)
+SeqIO.<span class="func">write</span>(long_records, <span class="str">"long.fa"</span>, <span class="str">"fasta"</span>)
+
+<span class="comment"># --- 計算 GC% ---</span>
+<span class="kw">from</span> Bio.SeqUtils <span class="kw">import</span> gc_fraction
+<span class="func">print</span>(<span class="func">f</span><span class="str">"GC%: {gc_fraction(dna)*100:.1f}"</span>)</pre>
+</div>
+
+<div class="code-tab-content" data-tab="bp2">
+<span class="filename">biopython-entrez.py — NCBI E-utilities</span>
+<pre><span class="kw">from</span> Bio <span class="kw">import</span> Entrez, SeqIO
+
+Entrez.email = <span class="str">"you@uni.edu"</span>     <span class="comment"># 必填，否則 NCBI 拒答</span>
+<span class="comment"># Entrez.api_key = "..."           # 申請後可從 3 → 10 req/sec</span>
+
+<span class="comment"># --- 1. esearch: 找 TP53 的 mRNA ---</span>
+handle = Entrez.<span class="func">esearch</span>(db=<span class="str">"nucleotide"</span>,
+                        term=<span class="str">"TP53[Gene] AND Homo sapiens[Organism] AND mRNA"</span>,
+                        retmax=<span class="num">5</span>)
+res = Entrez.<span class="func">read</span>(handle); handle.<span class="func">close</span>()
+ids = res[<span class="str">"IdList"</span>]
+<span class="func">print</span>(ids)   <span class="comment"># ['1675230158', ...]</span>
+
+<span class="comment"># --- 2. efetch: 下載 GenBank 格式 ---</span>
+handle = Entrez.<span class="func">efetch</span>(db=<span class="str">"nucleotide"</span>, id=ids[<span class="num">0</span>],
+                       rettype=<span class="str">"gb"</span>, retmode=<span class="str">"text"</span>)
+rec = SeqIO.<span class="func">read</span>(handle, <span class="str">"genbank"</span>); handle.<span class="func">close</span>()
+<span class="func">print</span>(<span class="func">f</span><span class="str">"{rec.id} ({len(rec.seq)} bp)"</span>)
+<span class="func">print</span>(rec.features[<span class="num">0</span>])      <span class="comment"># 第一個 feature (gene/source 等)</span>
+
+<span class="comment"># --- 3. 守規矩: time.sleep(0.34) 避免超過 3 req/sec ---</span>
+<span class="kw">import</span> time
+<span class="kw">for</span> gid <span class="kw">in</span> ids:
+    handle = Entrez.<span class="func">efetch</span>(db=<span class="str">"nucleotide"</span>, id=gid,
+                           rettype=<span class="str">"fasta"</span>, retmode=<span class="str">"text"</span>)
+    rec = SeqIO.<span class="func">read</span>(handle, <span class="str">"fasta"</span>); handle.<span class="func">close</span>()
+    time.<span class="func">sleep</span>(<span class="num">0.34</span>)</pre>
+</div>
+
+<div class="code-tab-content" data-tab="bs">
+<span class="filename">biostrings-dna.R — 序列容器與模式比對</span>
+<pre><span class="comment"># BiocManager::install("Biostrings")</span>
+<span class="func">library</span>(Biostrings)
+
+<span class="comment"># --- 從 FASTA 讀進 DNAStringSet ---</span>
+seqs &lt;- <span class="func">readDNAStringSet</span>(<span class="str">"sample.fa"</span>)
+seqs
+<span class="comment"># DNAStringSet object of length 24:</span>
+<span class="comment">#         width seq                                            names</span>
+<span class="comment"># [1] 248956422 NNNN...NNNN                                    chr1</span>
+
+<span class="comment"># --- 鹼基組成 + GC% ---</span>
+freq &lt;- <span class="func">alphabetFrequency</span>(seqs, baseOnly = <span class="kw">TRUE</span>)
+gc &lt;- (freq[, <span class="str">"G"</span>] + freq[, <span class="str">"C"</span>]) /
+      <span class="func">rowSums</span>(freq)
+<span class="func">round</span>(gc * <span class="num">100</span>, <span class="num">2</span>)
+<span class="comment"># chr1 chr2 chr3 ...</span>
+<span class="comment"># 41.8 40.2 39.7 ...</span>
+
+<span class="comment"># --- 找 EcoRI 切位 GAATTC，全基因組 ---</span>
+hits &lt;- <span class="func">vmatchPattern</span>(<span class="str">"GAATTC"</span>, seqs)
+<span class="func">elementNROWS</span>(hits)
+<span class="comment"># chr1 chr2 chr3 ...</span>
+<span class="comment"># 195423 188210 ...</span>
+
+<span class="comment"># --- 反向互補與轉錄 ---</span>
+seqs_rc &lt;- <span class="func">reverseComplement</span>(seqs)
+seqs_rna &lt;- <span class="func">RNAStringSet</span>(<span class="func">DNAStringSet</span>(seqs))</pre>
+</div>
+
+<div class="code-tab-content" data-tab="gr">
+<span class="filename">granges-overlaps.R — GenomicRanges 區間運算</span>
+<pre><span class="func">library</span>(GenomicRanges)
+<span class="func">library</span>(rtracklayer)
+
+<span class="comment"># --- 建立 GRanges 物件 ---</span>
+peaks &lt;- <span class="func">GRanges</span>(
+  seqnames = <span class="func">c</span>(<span class="str">"chr1"</span>, <span class="str">"chr1"</span>, <span class="str">"chr2"</span>),
+  ranges   = <span class="func">IRanges</span>(start = <span class="func">c</span>(<span class="num">1000</span>, <span class="num">5000</span>, <span class="num">8000</span>),
+                      end   = <span class="func">c</span>(<span class="num">1500</span>, <span class="num">5500</span>, <span class="num">8500</span>)),
+  strand   = <span class="str">"+"</span>)
+
+<span class="comment"># --- 讀 GTF (回傳 GRanges) ---</span>
+gtf &lt;- <span class="func">import</span>(<span class="str">"gencode.v45.annotation.gtf"</span>)
+genes &lt;- gtf[gtf$type == <span class="str">"gene"</span>]
+
+<span class="comment"># --- findOverlaps: 哪些 peaks 落在 gene 上 ---</span>
+hits &lt;- <span class="func">findOverlaps</span>(peaks, genes)
+<span class="func">length</span>(hits)                  <span class="comment"># 多少 overlap pair</span>
+
+<span class="comment"># 將 gene name 附回 peaks</span>
+peaks$gene &lt;- <span class="kw">NA_character_</span>
+peaks$gene[<span class="func">queryHits</span>(hits)] &lt;- genes$gene_name[<span class="func">subjectHits</span>(hits)]
+
+<span class="comment"># --- 區間代數: reduce / intersect / setdiff ---</span>
+<span class="func">reduce</span>(peaks)                  <span class="comment"># 合併重疊區間</span>
+<span class="func">intersect</span>(peaks, genes)       <span class="comment"># 交集區段</span>
+<span class="func">setdiff</span>(genes, peaks)         <span class="comment"># 沒被 peak 覆蓋的 gene 區段</span>
+
+<span class="comment"># --- 計算每個 gene 的 peak 覆蓋率 ---</span>
+<span class="func">countOverlaps</span>(genes, peaks)</pre>
+</div>
+
+<div class="code-tab-content" data-tab="se">
+<span class="filename">summarizedexperiment.R — DESeq2 / edgeR 的中央骨幹</span>
+<pre><span class="comment"># BiocManager::install(c("SummarizedExperiment", "DESeq2"))</span>
+<span class="func">library</span>(SummarizedExperiment)
+
+<span class="comment"># --- 1. 從零組成 SE ---</span>
+counts &lt;- <span class="func">matrix</span>(<span class="func">rpois</span>(<span class="num">20000</span> * <span class="num">12</span>, lambda = <span class="num">100</span>),
+                  nrow = <span class="num">20000</span>, ncol = <span class="num">12</span>)
+<span class="func">rownames</span>(counts) &lt;- <span class="func">paste0</span>(<span class="str">"ENSG"</span>, <span class="num">1</span>:<span class="num">20000</span>)
+<span class="func">colnames</span>(counts) &lt;- <span class="func">paste0</span>(<span class="str">"S"</span>, <span class="num">1</span>:<span class="num">12</span>)
+
+col_data &lt;- <span class="func">DataFrame</span>(
+  sample_id = <span class="func">colnames</span>(counts),
+  treatment = <span class="func">factor</span>(<span class="func">rep</span>(<span class="func">c</span>(<span class="str">"ctrl"</span>, <span class="str">"drug"</span>), each = <span class="num">6</span>)),
+  batch     = <span class="func">factor</span>(<span class="func">rep</span>(<span class="func">c</span>(<span class="str">"B1"</span>, <span class="str">"B2"</span>), <span class="num">6</span>)))
+
+row_data &lt;- <span class="func">DataFrame</span>(
+  gene_id     = <span class="func">rownames</span>(counts),
+  gene_symbol = <span class="func">paste0</span>(<span class="str">"GENE"</span>, <span class="num">1</span>:<span class="num">20000</span>))
+
+se &lt;- <span class="func">SummarizedExperiment</span>(
+  assays   = <span class="func">list</span>(counts = counts),
+  rowData  = row_data,
+  colData  = col_data)
+
+se
+<span class="comment"># class: SummarizedExperiment</span>
+<span class="comment"># dim: 20000 12</span>
+<span class="comment"># assays(1): counts</span>
+<span class="comment"># rowData names(2): gene_id gene_symbol</span>
+<span class="comment"># colData names(3): sample_id treatment batch</span>
+
+<span class="comment"># --- 2. 子集化: rows = genes, cols = samples ---</span>
+se_drug &lt;- se[, se$treatment == <span class="str">"drug"</span>]
+<span class="func">dim</span>(se_drug)   <span class="comment"># 20000 × 6</span>
+
+<span class="comment"># --- 3. 餵 DESeq2 ---</span>
+<span class="func">library</span>(DESeq2)
+dds &lt;- <span class="func">DESeqDataSet</span>(se, design = ~ batch + treatment)
+dds &lt;- <span class="func">DESeq</span>(dds)
+res &lt;- <span class="func">results</span>(dds)
+<span class="func">head</span>(res)</pre>
+</div>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>版本陷阱：</strong>Bioconductor 套件強綁 R 版本——3.20 對應 R 4.4，<strong>3.21 將綁 R 4.5</strong> (2025-04 釋出)。混用會吃到「package not available」錯誤。解法：每年用 <code>renv</code> 鎖定，或用 Docker (bioconductor/bioconductor_docker:RELEASE_3_20) 一勞永逸。</span>
+<span data-lang="en"><strong>Version trap:</strong> Bioconductor packages are pinned to R versions — 3.20 ↔ R 4.4, and <strong>3.21 will pin R 4.5</strong> (Apr 2025). Mixing gives "package not available" errors. Fix: lock with <code>renv</code> annually, or use Docker (bioconductor/bioconductor_docker:RELEASE_3_20).</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 下列哪一個是 Bioconductor 中 DESeq2 / edgeR / limma 共同使用的中央資料容器？" data-en="Q1: Which is the central container shared by DESeq2 / edgeR / limma in Bioconductor?">Q1: DESeq2 / edgeR / limma 共用的中央容器是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) data.frame" data-en="(A) data.frame">(A) data.frame</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(B) DNAStringSet" data-en="(B) DNAStringSet">(B) DNAStringSet</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(C) SummarizedExperiment" data-en="(C) SummarizedExperiment">(C) SummarizedExperiment</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) GRanges" data-en="(D) GRanges">(D) GRanges</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>SummarizedExperiment 把 counts + rowData (基因註解) + colData (樣本 metadata) 包成單一物件，是 2015 年由 Martin Morgan 等正式提案的 Bioconductor 中央骨架。DESeq2 的 <code>DESeqDataSet</code> 與 edgeR、limma 都直接以它為輸入。</span>
+<span data-lang="en"><strong>Explanation:</strong> SummarizedExperiment bundles counts + rowData (gene info) + colData (sample metadata) into one object — formalized in 2015 by Martin Morgan et al. DESeq2's <code>DESeqDataSet</code>, edgeR, and limma all consume it directly.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 使用 Biopython 的 Bio.Entrez 存取 NCBI 時，下列哪一條是必須遵守的？" data-en="Q2: When using Biopython's Bio.Entrez to query NCBI, which is mandatory?">Q2: 使用 Bio.Entrez 存取 NCBI 時，下列哪條是必須的？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 必須安裝 R" data-en="(A) Must install R">(A) 必須安裝 R</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 必須設定 Entrez.email 並遵守 rate limit (3 req/s 或 10 req/s with API key)" data-en="(B) Must set Entrez.email and respect rate limit (3 req/s or 10 req/s with API key)">(B) 必須設 Entrez.email + 遵守 rate limit</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 必須用 Bioconductor" data-en="(C) Must use Bioconductor">(C) 必須用 Bioconductor</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 必須付費" data-en="(D) Must pay">(D) 必須付費</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>NCBI E-utilities 規定每個請求必須提供 email 識別來源，預設 rate limit 3 req/sec；申請免費 API key 後可提升到 10 req/sec。連續超過限制會被暫時封鎖 IP，因此 <code>time.sleep()</code> 是禮貌也是自保。</span>
+<span data-lang="en"><strong>Explanation:</strong> NCBI E-utilities require each request to identify itself via email; the default rate limit is 3 req/sec, rising to 10 req/sec with a free API key. Exceeding the cap gets your IP temporarily blocked — <code>time.sleep()</code> is both etiquette and self-defense.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 想找兩組基因組區間是否重疊 (例如 ChIP-seq peaks 是否落在 gene 上)，下列哪個 R 套件函數最直接？" data-en="Q3: To find whether two sets of genomic intervals overlap (e.g., ChIP-seq peaks on genes), which R function is most direct?">Q3: 想找兩組基因組區間是否重疊，下列 R 函數最直接？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) Biostrings::matchPattern()" data-en="(A) Biostrings::matchPattern()">(A) <code>Biostrings::matchPattern()</code></span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) GenomicRanges::findOverlaps()" data-en="(B) GenomicRanges::findOverlaps()">(B) <code>GenomicRanges::findOverlaps()</code></span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) DESeq2::results()" data-en="(C) DESeq2::results()">(C) <code>DESeq2::results()</code></span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) SeqIO::parse()" data-en="(D) SeqIO::parse()">(D) <code>SeqIO::parse()</code></span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>GenomicRanges 的 <code>findOverlaps()</code> 是 Bioconductor 處理「兩組區間之間誰重疊誰」的標準。回傳 Hits 物件，含 queryHits 與 subjectHits 兩個索引欄。<code>matchPattern()</code> 是找序列字串、<code>DESeq2::results()</code> 是差異分析、<code>SeqIO</code> 是 Python 的東西。</span>
+<span data-lang="en"><strong>Explanation:</strong> <code>GenomicRanges::findOverlaps()</code> is Bioconductor's standard for "who overlaps whom" between two interval sets. Returns a Hits object with queryHits and subjectHits indices. <code>matchPattern()</code> is for sequence strings, <code>DESeq2::results()</code> for DE, <code>SeqIO</code> is Python.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="regex-text-processing.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Prev">上一章</span></span><span class="nav-title" data-zh="B3 文字處理與正則" data-en="B3 Text Processing & Regex">B3 文字處理與正則</span></a>
+<a href="linux-bash.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="C1 Linux 與 Bash" data-en="C1 Linux & Bash">C1 Linux 與 Bash</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer>
+<script src="i18n.js"></script>
+</body></html>

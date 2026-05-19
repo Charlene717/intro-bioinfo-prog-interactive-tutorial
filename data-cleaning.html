@@ -1,0 +1,580 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>D2: 資料清理與整理 · Intro to Bioinfo Programming</title>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<nav class="top-nav"><div class="top-nav-inner">
+  <a href="index.html" class="top-nav-brand"><span>🧬</span> <span data-zh="生物資訊程式設計與資料分析導論" data-en="Intro to Bioinfo Programming">生物資訊程式設計與資料分析導論</span></a>
+  <ul class="top-nav-links">
+    <li><a href="intro-bioinfo-programming.html">A1·Intro</a></li>
+    <li><a href="environment-setup.html">A2·Env</a></li>
+    <li><a href="python-basics.html">A3·Py</a></li>
+    <li><a href="r-basics.html">A4·R</a></li>
+    <li><a href="bio-file-formats.html">B2·Bio</a></li>
+    <li><a href="linux-bash.html">C1·Bash</a></li>
+    <li><a href="git-version-control.html">C3·Git</a></li>
+    <li><a href="pandas-dplyr.html">D1·Pandas</a></li>
+    <li><a href="viz-basics.html">E1·Viz</a></li>
+    <li><a href="ml-intro.html">F2·ML</a></li>
+    <li><a href="reproducible-projects.html">F4·Repro</a></li>
+    <li><a href="references/index.html" data-zh="📚 參考資料" data-en="📚 References">📚 參考資料</a></li>
+  </ul>
+</div></nav>
+<div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+
+<header class="page-hero"><div class="step-badge">BLOCK D · CHAPTER 14 / 24</div>
+<h1 data-zh="資料清理與整理：把臨床表整成 tidy" data-en="Data Cleaning &amp; Tidying">資料清理與整理：把臨床表整成 tidy</h1>
+<p class="subtitle" data-lang="zh">真實世界的資料 80% 是髒的——長寬交錯、999 哨兵、混型日期、空白字元。本章用 tidyr 與 pandas 把臨床 CSV 從一團亂變成 tidy，並介紹 MCAR / MAR / MNAR 缺失模式。</p>
+<p class="subtitle" data-lang="en">80% of real data is dirty — wrong shape, 999 sentinels, mixed dates, leading whitespace. This chapter uses tidyr and pandas to turn a clinical CSV from chaos into tidy, and introduces the MCAR / MAR / MNAR missingness framework.</p>
+</header>
+
+<main class="content-wrap">
+
+<!-- ===== Section 1: Long vs Wide ===== -->
+<section class="section">
+<div class="section-label" data-zh="形狀" data-en="SHAPE">形狀</div>
+<h2 data-zh="一、長表 vs 寬表：兩種形狀，一條變換" data-en="I. Long vs Wide: Two Shapes, One Transform">一、長表 vs 寬表：兩種形狀，一條變換</h2>
+<div data-lang="zh">
+<p>同一份資料可以有兩種樣貌：</p>
+<ul>
+<li><strong>寬表 (wide)：</strong>每個樣本一列，每個變數一欄。人類看得最舒服，Excel 預設樣式。</li>
+<li><strong>長表 (long, tidy)：</strong>變數名也變成一欄資料。<strong>所有統計建模、ggplot、seaborn 都吃這個</strong>。</li>
+</ul>
+
+<p>典型例子——基因表現矩陣：</p>
+<pre style="background:#f0f6f5;padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">寬：
+gene     S01    S02    S03
+BRCA1    12.4    8.7   15.2
+TP53      5.1    6.3    4.9
+
+長：
+gene   sample   expression
+BRCA1  S01         12.4
+BRCA1  S02          8.7
+BRCA1  S03         15.2
+TP53   S01          5.1
+...</pre>
+
+<p>長表雖然「冗長」，但每一列都是一個觀測值，<strong>能用 group_by 切、ggplot 畫</strong>。寬表適合人眼最終呈現，長表是分析的中間態。</p>
+
+<h3>R: tidyr::pivot_longer / pivot_wider</h3>
+<p>2019 年 tidyr 1.0.0 推出 <code>pivot_longer()</code> 與 <code>pivot_wider()</code>，取代舊版 <code>gather()</code> / <code>spread()</code>。新版 API 更直覺：</p>
+<ul>
+<li><code>pivot_longer(cols, names_to, values_to)</code>——把多欄堆成兩欄。</li>
+<li><code>pivot_wider(names_from, values_from)</code>——把長表展回寬表。</li>
+</ul>
+
+<h3>Python: pandas.melt / pivot</h3>
+<ul>
+<li><code>df.melt(id_vars, value_vars, var_name, value_name)</code>——對應 pivot_longer。</li>
+<li><code>df.pivot(index, columns, values)</code>——對應 pivot_wider。注意：若 (index, columns) 有重複，要用 <code>pivot_table()</code> 配上聚合函數。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>The same data has two faces:</p>
+<ul>
+<li><strong>Wide:</strong> one row per sample, one column per variable. Easiest for humans; Excel's default.</li>
+<li><strong>Long (tidy):</strong> variable names become a column. <strong>All statistical modeling, ggplot, seaborn expect this</strong>.</li>
+</ul>
+
+<p>Classic case — a gene-expression matrix:</p>
+<pre style="background:#f0f6f5;padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:.85rem;color:#0f172a;margin:8px 0">Wide:
+gene     S01    S02    S03
+BRCA1    12.4    8.7   15.2
+TP53      5.1    6.3    4.9
+
+Long:
+gene   sample   expression
+BRCA1  S01         12.4
+BRCA1  S02          8.7
+BRCA1  S03         15.2
+TP53   S01          5.1
+...</pre>
+
+<p>Long looks "verbose" but each row is a single observation, so <strong>group_by works, ggplot works</strong>. Wide is for final human-facing presentation; long is the analysis intermediate.</p>
+
+<h3>R: tidyr::pivot_longer / pivot_wider</h3>
+<p>tidyr 1.0.0 (2019) introduced <code>pivot_longer()</code> and <code>pivot_wider()</code>, replacing legacy <code>gather()</code> / <code>spread()</code>. The new API is clearer:</p>
+<ul>
+<li><code>pivot_longer(cols, names_to, values_to)</code> — stack many columns into two.</li>
+<li><code>pivot_wider(names_from, values_from)</code> — spread back to wide.</li>
+</ul>
+
+<h3>Python: pandas.melt / pivot</h3>
+<ul>
+<li><code>df.melt(id_vars, value_vars, var_name, value_name)</code> — pivot_longer counterpart.</li>
+<li><code>df.pivot(index, columns, values)</code> — pivot_wider counterpart. If (index, columns) has duplicates, use <code>pivot_table()</code> with an aggregation function.</li>
+</ul>
+</div>
+
+<div class="callout tip"><span class="callout-icon">💡</span><div>
+<span data-lang="zh"><strong>口訣：</strong>分析時走長表，呈現時走寬表。每次拿到寬表的第一個動作通常是 pivot_longer。</span>
+<span data-lang="en"><strong>Rule of thumb:</strong> analyze long, present wide. Whenever you receive a wide table, the first move is usually pivot_longer.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 2: Missing values ===== -->
+<section class="section">
+<div class="section-label" data-zh="缺失值" data-en="MISSINGNESS">缺失值</div>
+<h2 data-zh="二、缺失值：NA、NaN、999 三種臉孔" data-en="II. Missing Values: NA, NaN, and the 999 Sentinel">二、缺失值：NA、NaN、999 三種臉孔</h2>
+<div data-lang="zh">
+<p>缺失值是資料分析的暗物質——看不見、但會把你的平均數、回歸、ML 模型扭曲。問題從「資料是怎麼缺的」開始：</p>
+
+<h3>三種缺失機制 (Rubin 1976)</h3>
+<ul>
+<li><strong>MCAR (Missing Completely At Random)：</strong>缺失與所有變數無關。例如儀器隨機壞掉。可以放心 drop 或 mean impute。</li>
+<li><strong>MAR (Missing At Random)：</strong>缺失與「已觀測」變數有關，但與「未觀測」的真值無關。例如老人比較少回問卷，但只要把年齡放進模型，缺失就是隨機的。可用 multiple imputation。</li>
+<li><strong>MNAR (Missing Not At Random)：</strong>缺失與「未觀測」的真值有關——例如重度憂鬱者不來追蹤。<strong>最危險，沒有萬靈丹</strong>，要靠模型假設 + 敏感度分析。</li>
+</ul>
+
+<h3>R / Python / 哨兵碼</h3>
+<ul>
+<li><strong>R 的 <code>NA</code>：</strong>語言一級公民，所有函數有 <code>na.rm</code>。<code>NA_real_</code>、<code>NA_character_</code> 等具型別變體。</li>
+<li><strong>Python 的 <code>NaN</code>：</strong>IEEE 754 浮點數，但只能放在浮點欄。pandas 1.0 (2020) 起引入 <code>pd.NA</code> 作為 nullable integer / boolean 的缺失值；2.x 配合 Arrow backend 可用 <code>pd.Int64Dtype()</code> 處理整數缺失。</li>
+<li><strong>哨兵碼 (sentinel)：</strong>SAS / SPSS 文化遺產——<code>999, -9, 99, 9999</code> 表示缺失，<strong>絕對不能直接算平均</strong>。讀檔時要用 <code>na = c("999", "-9", "NA", "")</code> 在 readr，<code>na_values=["999","-9","NA"]</code> 在 pandas。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+<p>Missingness is the dark matter of analysis — invisible, yet it distorts your means, regressions, and ML models. The first question is <em>how</em> the data is missing:</p>
+
+<h3>Three missingness mechanisms (Rubin 1976)</h3>
+<ul>
+<li><strong>MCAR (Missing Completely At Random):</strong> missingness unrelated to anything. e.g. random instrument failure. Safe to drop or mean-impute.</li>
+<li><strong>MAR (Missing At Random):</strong> missingness depends on observed variables but not the unobserved truth. e.g. older patients respond less; once age is in the model, missingness is conditionally random. Multiple imputation works.</li>
+<li><strong>MNAR (Missing Not At Random):</strong> missingness depends on the unobserved truth — e.g. severely depressed patients drop out. <strong>The dangerous one — no silver bullet</strong>; requires model assumptions and sensitivity analysis.</li>
+</ul>
+
+<h3>R / Python / sentinel codes</h3>
+<ul>
+<li><strong>R's <code>NA</code>:</strong> first-class. Every function takes <code>na.rm</code>. Type-specific variants: <code>NA_real_</code>, <code>NA_character_</code>.</li>
+<li><strong>Python's <code>NaN</code>:</strong> IEEE 754 float — only valid in float columns. pandas 1.0 (2020) added <code>pd.NA</code> for nullable integer / boolean missing; 2.x with Arrow backend handles integer missing via <code>pd.Int64Dtype()</code>.</li>
+<li><strong>Sentinel codes:</strong> SAS / SPSS legacy — <code>999, -9, 99, 9999</code> for "missing". <strong>NEVER mean these</strong>. Declare them at read time: readr <code>na = c("999", "-9", "NA", "")</code>; pandas <code>na_values=["999","-9","NA"]</code>.</li>
+</ul>
+</div>
+
+<div class="decision-tree">
+<h4 data-zh="缺失值要 drop 還是 impute？" data-en="Drop or impute missing values?">缺失值要 drop 還是 impute？</h4>
+<div class="dt-node"><span class="dt-q" data-zh="Q1" data-en="Q1">Q1</span><span data-lang="zh">缺失比例 <strong>&lt; 5%</strong> 且看起來 MCAR？</span><span data-lang="en">Missing rate <strong>&lt; 5%</strong> and apparently MCAR?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>直接 drop</strong>。<code>drop_na()</code> / <code>dropna()</code>。樣本量損失可接受。</span><span data-lang="en"><strong>Just drop</strong>. <code>drop_na()</code> / <code>dropna()</code>. Acceptable sample-size loss.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q2" data-en="Q2">Q2</span><span data-lang="zh">缺失 <strong>5–30%</strong>，且能假設 MAR (與已觀測變數有關)？</span><span data-lang="en">Missing <strong>5–30%</strong>, plausibly MAR (depends on observed vars)?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">用 <strong>multiple imputation</strong>：R 的 <code>mice</code> (van Buuren 2011)、Python 的 <code>IterativeImputer</code> (sklearn 模擬 MICE)。產生 m=5-20 個填補版本，回歸後合併 (Rubin's rules)。</span><span data-lang="en">Use <strong>multiple imputation</strong>: R's <code>mice</code> (van Buuren, 2011); Python's <code>IterativeImputer</code> (sklearn's MICE-style). Generate m=5-20 imputed datasets, pool results with Rubin's rules.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q3" data-en="Q3">Q3</span><span data-lang="zh">純預測任務 (ML)，不需推論？</span><span data-lang="en">Pure prediction (ML), no inference?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh"><strong>KNN / median 填補</strong>，或直接用 XGBoost / LightGBM——這兩者原生支援 NaN。</span><span data-lang="en"><strong>KNN / median imputation</strong>, or use XGBoost / LightGBM directly — both handle NaN natively.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q4" data-en="Q4">Q4</span><span data-lang="zh">懷疑是 <strong>MNAR</strong>？</span><span data-lang="en">Suspect <strong>MNAR</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">沒有公式。做 <strong>敏感度分析</strong>：用最壞情境填補 (例：全部當失敗 vs 全部當成功)，看結論是否穩。臨床試驗常用 tipping-point analysis。</span><span data-lang="en">No formula. Run <strong>sensitivity analysis</strong>: worst-case imputations (all failure vs all success) and check whether the conclusion holds. Clinical trials use tipping-point analyses.</span></div>
+<div class="dt-node"><span class="dt-q" data-zh="Q5" data-en="Q5">Q5</span><span data-lang="zh">缺失 <strong>&gt; 50%</strong>？</span><span data-lang="en">Missing <strong>&gt; 50%</strong>?</span></div>
+<div class="dt-node"><span class="dt-arrow">→</span><span data-lang="zh">這欄基本不能用。考慮 <strong>砍欄</strong>，或把「缺失與否」本身當作預測特徵 (有資訊性缺失)。</span><span data-lang="en">The column is essentially unusable. Consider <strong>dropping it</strong>, or treating "is missing" itself as a feature (informative missingness).</span></div>
+</div>
+
+<div class="callout warn"><span class="callout-icon">⚠️</span><div>
+<span data-lang="zh"><strong>讀檔時就要處理：</strong>哨兵碼 <code>999</code>、空字串 <code>""</code>、字串 <code>"NA"</code>、字串 <code>"N/A"</code>——在讀檔時用 <code>na_values</code> 全部宣告清楚。事後再處理會踩到 dtype 已被 coerce 成 character / object 的後遺症。</span>
+<span data-lang="en"><strong>Handle missingness at read time:</strong> sentinels like <code>999</code>, empty strings <code>""</code>, the literal <code>"NA"</code>, <code>"N/A"</code> — declare them all via <code>na_values</code> when reading. Fixing it later means the column has already coerced to character/object dtype.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 3: 10 cleaning tasks ===== -->
+<section class="section">
+<div class="section-label" data-zh="清理對照表" data-en="CLEANING TABLE">清理對照表</div>
+<h2 data-zh="三、10 個常見清理動作的雙語對照" data-en="III. 10 Common Cleaning Tasks: Side-by-Side">三、10 個常見清理動作的雙語對照</h2>
+<div data-lang="zh">
+<p>下表羅列實務中天天用到的 10 個清理動作。<strong>把這張表貼在牆上</strong>。</p>
+</div>
+<div data-lang="en">
+<p>10 cleaning tasks you'll use every day. <strong>Pin this table to your wall.</strong></p>
+</div>
+
+<table class="comp-table"><thead><tr>
+<th data-zh="清理任務" data-en="Cleaning task">清理任務</th>
+<th data-zh="R (tidyverse)" data-en="R (tidyverse)">R (tidyverse)</th>
+<th data-zh="Python (pandas)" data-en="Python (pandas)">Python (pandas)</th>
+</tr></thead><tbody>
+<tr><td data-zh="寬轉長" data-en="Wide → long">寬轉長</td><td><code>pivot_longer(cols, names_to, values_to)</code></td><td><code>df.melt(id_vars, var_name, value_name)</code></td></tr>
+<tr><td data-zh="長轉寬" data-en="Long → wide">長轉寬</td><td><code>pivot_wider(names_from, values_from)</code></td><td><code>df.pivot(index, columns, values)</code></td></tr>
+<tr><td data-zh="丟掉含 NA 的列" data-en="Drop rows with NA">丟 NA</td><td><code>drop_na(col1, col2)</code></td><td><code>df.dropna(subset=["col1","col2"])</code></td></tr>
+<tr><td data-zh="補 NA" data-en="Fill NA">補 NA</td><td><code>replace_na(list(age = median(age, na.rm=T)))</code></td><td><code>df["age"].fillna(df["age"].median())</code></td></tr>
+<tr><td data-zh="去頭尾空白" data-en="Trim whitespace">去頭尾空白</td><td><code>stringr::str_trim(gene_id)</code></td><td><code>df["gene_id"].str.strip()</code></td></tr>
+<tr><td data-zh="轉小寫" data-en="To lower">轉小寫</td><td><code>stringr::str_to_lower(name)</code></td><td><code>df["name"].str.lower()</code></td></tr>
+<tr><td data-zh="字串取代 (regex)" data-en="Regex replace">regex 取代</td><td><code>stringr::str_replace_all(x, "^chr", "")</code></td><td><code>df["x"].str.replace(r"^chr", "", regex=True)</code></td></tr>
+<tr><td data-zh="解析日期" data-en="Parse dates">解析日期</td><td><code>lubridate::ymd(date_str)</code></td><td><code>pd.to_datetime(df["date_str"], format="mixed")</code></td></tr>
+<tr><td data-zh="轉 factor / category" data-en="To factor / category">轉類別</td><td><code>mutate(group = factor(group))</code></td><td><code>df["group"] = df["group"].astype("category")</code></td></tr>
+<tr><td data-zh="拆欄" data-en="Split column">拆欄</td><td><code>separate_wider_delim(geno, "/", names=c("ref","alt"))</code></td><td><code>df[["ref","alt"]] = df["geno"].str.split("/", expand=True)</code></td></tr>
+</tbody></table>
+
+<div class="callout info"><span class="callout-icon">📚</span><div>
+<span data-lang="zh"><strong>新一代資料驗證：</strong>清理只是第一步；專案級資料管線還需要「契約」(schema)。Python 用 <strong>pandera</strong> (Niels Bantilan, 2018)，R 用 <strong>pointblank</strong> (Rich Iannone 2024 重寫) ——可以在 pipeline 起點檢查 dtype、欄位、範圍、唯一性，違反就 fail，比寫一堆 <code>assert</code> 更系統化。</span>
+<span data-lang="en"><strong>Modern data validation:</strong> cleaning is step one; production pipelines need contracts (schemas). Python uses <strong>pandera</strong> (Niels Bantilan, 2018), R uses <strong>pointblank</strong> (Rich Iannone, 2024 rewrite) — check dtype, columns, ranges, uniqueness at the pipeline's entry; fail loudly. More systematic than scattering <code>assert</code> calls.</span>
+</div></div>
+</section>
+
+<!-- ===== Section 4: Outliers + types ===== -->
+<section class="section">
+<div class="section-label" data-zh="型別與離群" data-en="TYPES &amp; OUTLIERS">型別與離群</div>
+<h2 data-zh="四、型別、日期、字串、離群點" data-en="IV. Types, Dates, Strings, Outliers">四、型別、日期、字串、離群點</h2>
+<div data-lang="zh">
+
+<h3>型別 coercion</h3>
+<p>讀檔最常見的坑：<code>"001"</code> 變成數字 <code>1</code>、<code>"True"</code> 變成布林、<code>"2024-01-01"</code> 變成字串。<strong>明確宣告 dtype 比之後修正便宜 10 倍</strong>。</p>
+<ul>
+<li>R: <code>read_csv(..., col_types = "cccdd")</code> 一次性宣告。</li>
+<li>Python: <code>pd.read_csv(..., dtype={"sample":"string", "age":"Int64"})</code>。<code>Int64</code> 大寫是 nullable integer。</li>
+</ul>
+
+<h3>日期解析 (lubridate vs pandas)</h3>
+<ul>
+<li>R 的 lubridate 用「字母代表順序」：<code>ymd()</code>、<code>mdy()</code>、<code>dmy()</code>、<code>ymd_hms()</code>。"2024-05-17" 就用 <code>ymd()</code>，"05/17/2024" 就用 <code>mdy()</code>。</li>
+<li>Python 的 <code>pd.to_datetime()</code>：給 <code>format="%Y-%m-%d"</code> 最快；給 <code>format="mixed"</code> (pandas 2.0+) 能容混格式但較慢；<code>errors="coerce"</code> 把無法解析的轉成 NaT (Not-a-Time)。</li>
+<li><strong>避免 Excel 日期序號：</strong>Excel 把 1900-01-01 當第 1 天 (還誤把 1900 當閏年)。<code>as.Date(45000, origin="1899-12-30")</code> 是 R 的解套；pandas 用 <code>pd.to_datetime(x, unit="D", origin="1899-12-30")</code>。</li>
+</ul>
+
+<h3>字串清理 (stringr vs .str)</h3>
+<p>真實基因 ID 可能長這樣：<code>"  BRCA1\n"</code>、<code>"brca1 "</code>、<code>"BRCA1_HUMAN"</code>——同一個基因三種寫法，全部 group_by 就會被分成三組。最少要做的：</p>
+<ul>
+<li>R: <code>str_trim() |&gt; str_to_upper() |&gt; str_replace_all("_HUMAN$", "")</code></li>
+<li>Python: <code>df.col.str.strip().str.upper().str.replace(r"_HUMAN$", "", regex=True)</code></li>
+</ul>
+
+<h3>離群點偵測</h3>
+<ul>
+<li><strong>IQR rule (Tukey 1977)：</strong>低於 Q1 − 1.5·IQR、高於 Q3 + 1.5·IQR 視為離群——適用偏態資料，box plot 用這個。</li>
+<li><strong>z-score (z = (x − μ) / σ)：</strong>|z| &gt; 3 視為離群——預設常態。對偏態資料會誤判。</li>
+<li><strong>Robust z 用 MAD：</strong><code>0.6745 · (x − median) / MAD</code>，|z*| &gt; 3.5 為離群——抗離群點干擾，bioinfo 標準做法。</li>
+</ul>
+</div>
+
+<div data-lang="en">
+
+<h3>Type coercion</h3>
+<p>The most common read-time potholes: <code>"001"</code> becomes <code>1</code>; <code>"True"</code> becomes boolean; <code>"2024-01-01"</code> stays string. <strong>Declaring dtype up front is 10× cheaper than fixing it later.</strong></p>
+<ul>
+<li>R: <code>read_csv(..., col_types = "cccdd")</code>.</li>
+<li>Python: <code>pd.read_csv(..., dtype={"sample":"string", "age":"Int64"})</code>. Capital-I <code>Int64</code> is nullable integer.</li>
+</ul>
+
+<h3>Date parsing (lubridate vs pandas)</h3>
+<ul>
+<li>R's lubridate uses "letters = order": <code>ymd()</code>, <code>mdy()</code>, <code>dmy()</code>, <code>ymd_hms()</code>. "2024-05-17" → <code>ymd()</code>; "05/17/2024" → <code>mdy()</code>.</li>
+<li>Python's <code>pd.to_datetime()</code>: pass <code>format="%Y-%m-%d"</code> for speed; <code>format="mixed"</code> (pandas 2.0+) tolerates mixed formats but is slower; <code>errors="coerce"</code> turns unparseable into NaT.</li>
+<li><strong>Beware Excel serial dates:</strong> Excel calls 1900-01-01 day 1 (and wrongly treats 1900 as a leap year). R: <code>as.Date(45000, origin="1899-12-30")</code>; pandas: <code>pd.to_datetime(x, unit="D", origin="1899-12-30")</code>.</li>
+</ul>
+
+<h3>String cleaning (stringr vs .str)</h3>
+<p>Real-world gene IDs often look like <code>"  BRCA1\n"</code>, <code>"brca1 "</code>, <code>"BRCA1_HUMAN"</code> — three writings of the same gene, all getting separate group_by buckets. The minimum hygiene:</p>
+<ul>
+<li>R: <code>str_trim() |&gt; str_to_upper() |&gt; str_replace_all("_HUMAN$", "")</code></li>
+<li>Python: <code>df.col.str.strip().str.upper().str.replace(r"_HUMAN$", "", regex=True)</code></li>
+</ul>
+
+<h3>Outlier detection</h3>
+<ul>
+<li><strong>IQR rule (Tukey 1977):</strong> below Q1 − 1.5·IQR or above Q3 + 1.5·IQR. Suits skewed data; box plots use this.</li>
+<li><strong>z-score:</strong> |z| &gt; 3 → outlier. Assumes normality; misfires on skewed data.</li>
+<li><strong>Robust z with MAD:</strong> <code>0.6745 · (x − median) / MAD</code>, |z*| &gt; 3.5. Resistant to outliers themselves — the bioinfo default.</li>
+</ul>
+</div>
+</section>
+
+<!-- ===== Section 5: Code tabs ===== -->
+<section class="section">
+<div class="section-label" data-zh="動手做" data-en="HANDS-ON">動手做</div>
+<h2 data-zh="五、四段範例：把臨床 CSV 從髒整成 tidy" data-en="V. Four Tabs: From Dirty Clinical CSV to Tidy">五、四段範例：把臨床 CSV 從髒整成 tidy</h2>
+<div data-lang="zh">
+<p>底下四個分頁用同一筆假想 <code>patients.csv</code>——含混合日期格式、基因 ID 前有空白、age 用 999 當哨兵——示範完整的 pivot 與 impute 流程。</p>
+</div>
+<div data-lang="en">
+<p>Four tabs on one synthetic <code>patients.csv</code> with mixed date formats, leading whitespace in gene IDs, and 999-as-sentinel for age. Full pivot + impute walkthrough.</p>
+</div>
+
+<div class="code-tabs">
+<div class="code-tab-btns">
+<button class="code-tab-btn active" onclick="ct(this,0)">pivot-wide-long.R</button>
+<button class="code-tab-btn" onclick="ct(this,1)">pivot-py.py</button>
+<button class="code-tab-btn" onclick="ct(this,2)">missing-impute.R</button>
+<button class="code-tab-btn" onclick="ct(this,3)">missing-impute.py</button>
+</div>
+
+<div class="code-tab-content active"><span class="filename">pivot-wide-long.R</span><pre><span class="comment"># ─── tidyr pivots ───</span>
+<span class="func">library</span>(tidyr); <span class="func">library</span>(dplyr); <span class="func">library</span>(readr)
+
+<span class="comment"># Wide table: one row per gene, columns S01/S02/S03</span>
+wide &lt;- <span class="func">tibble</span>(
+  gene = <span class="func">c</span>(<span class="str">"BRCA1"</span>, <span class="str">"TP53"</span>, <span class="str">"MYC"</span>),
+  S01  = <span class="func">c</span>(<span class="num">12.4</span>, <span class="num">5.1</span>, <span class="num">23.1</span>),
+  S02  = <span class="func">c</span>(<span class="num">8.7</span>,  <span class="num">6.3</span>, <span class="num">19.0</span>),
+  S03  = <span class="func">c</span>(<span class="num">15.2</span>, <span class="num">4.9</span>, <span class="num">21.5</span>)
+)
+
+<span class="comment"># Wide → long</span>
+long &lt;- wide |&gt;
+  <span class="func">pivot_longer</span>(
+    cols      = <span class="func">starts_with</span>(<span class="str">"S"</span>),
+    names_to  = <span class="str">"sample"</span>,
+    values_to = <span class="str">"expression"</span>
+  )
+long
+<span class="comment"># # A tibble: 9 × 3
+#   gene  sample expression
+#   &lt;chr&gt; &lt;chr&gt;       &lt;dbl&gt;
+# 1 BRCA1 S01          12.4
+# ...</span>
+
+<span class="comment"># Long → wide (back again)</span>
+long |&gt;
+  <span class="func">pivot_wider</span>(names_from = sample, values_from = expression)
+
+<span class="comment"># Real-world: a column has "value" + "metric" baked in</span>
+<span class="comment"># e.g. columns BRCA1_mean, BRCA1_sd, TP53_mean, TP53_sd</span>
+messy &lt;- <span class="func">tibble</span>(sample=<span class="func">c</span>(<span class="str">"S01"</span>,<span class="str">"S02"</span>),
+                 BRCA1_mean=<span class="func">c</span>(<span class="num">12</span>,<span class="num">13</span>), BRCA1_sd=<span class="func">c</span>(<span class="num">1.2</span>,<span class="num">0.9</span>),
+                 TP53_mean=<span class="func">c</span>(<span class="num">5</span>,<span class="num">6</span>),   TP53_sd=<span class="func">c</span>(<span class="num">0.3</span>,<span class="num">0.4</span>))
+messy |&gt;
+  <span class="func">pivot_longer</span>(-sample,
+               names_to = <span class="func">c</span>(<span class="str">"gene"</span>, <span class="str">".value"</span>),
+               names_sep = <span class="str">"_"</span>)
+<span class="comment"># # A tibble: 4 × 4
+#   sample gene   mean    sd</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">pivot-py.py</span><pre><span class="comment"># ─── pandas melt / pivot ───</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+
+wide = pd.<span class="func">DataFrame</span>({
+    <span class="str">"gene"</span>: [<span class="str">"BRCA1"</span>, <span class="str">"TP53"</span>, <span class="str">"MYC"</span>],
+    <span class="str">"S01"</span>:  [<span class="num">12.4</span>, <span class="num">5.1</span>, <span class="num">23.1</span>],
+    <span class="str">"S02"</span>:  [<span class="num">8.7</span>,  <span class="num">6.3</span>, <span class="num">19.0</span>],
+    <span class="str">"S03"</span>:  [<span class="num">15.2</span>, <span class="num">4.9</span>, <span class="num">21.5</span>],
+})
+
+<span class="comment"># Wide → long with melt</span>
+long = wide.<span class="func">melt</span>(
+    id_vars=<span class="str">"gene"</span>,
+    var_name=<span class="str">"sample"</span>,
+    value_name=<span class="str">"expression"</span>,
+)
+<span class="func">print</span>(long.<span class="func">head</span>())
+<span class="comment">#     gene sample  expression
+# 0  BRCA1    S01        12.4
+# 1   TP53    S01         5.1
+# ...</span>
+
+<span class="comment"># Long → wide with pivot</span>
+back = long.<span class="func">pivot</span>(index=<span class="str">"gene"</span>, columns=<span class="str">"sample"</span>, values=<span class="str">"expression"</span>)
+back.<span class="func">reset_index</span>()
+
+<span class="comment"># If duplicates exist, pivot raises; use pivot_table with aggfunc</span>
+long.<span class="func">pivot_table</span>(index=<span class="str">"gene"</span>, columns=<span class="str">"sample"</span>,
+                 values=<span class="str">"expression"</span>, aggfunc=<span class="str">"mean"</span>)
+
+<span class="comment"># Real-world: column names contain metric (mean / sd)</span>
+messy = pd.<span class="func">DataFrame</span>({
+    <span class="str">"sample"</span>: [<span class="str">"S01"</span>, <span class="str">"S02"</span>],
+    <span class="str">"BRCA1_mean"</span>: [<span class="num">12</span>, <span class="num">13</span>], <span class="str">"BRCA1_sd"</span>: [<span class="num">1.2</span>, <span class="num">0.9</span>],
+    <span class="str">"TP53_mean"</span>:  [<span class="num">5</span>,  <span class="num">6</span>],  <span class="str">"TP53_sd"</span>:  [<span class="num">0.3</span>, <span class="num">0.4</span>],
+})
+tidy = (messy
+    .<span class="func">melt</span>(id_vars=<span class="str">"sample"</span>)
+    .<span class="func">assign</span>(gene=<span class="kw">lambda</span> d: d.variable.<span class="func">str</span>.split(<span class="str">"_"</span>).<span class="func">str</span>[<span class="num">0</span>],
+            metric=<span class="kw">lambda</span> d: d.variable.<span class="func">str</span>.split(<span class="str">"_"</span>).<span class="func">str</span>[<span class="num">1</span>])
+    .<span class="func">pivot</span>(index=[<span class="str">"sample"</span>, <span class="str">"gene"</span>], columns=<span class="str">"metric"</span>, values=<span class="str">"value"</span>)
+    .<span class="func">reset_index</span>())
+<span class="comment">#   sample  gene  mean   sd
+# 0    S01  BRCA1  12.0  1.2</span></pre></div>
+
+<div class="code-tab-content"><span class="filename">missing-impute.R</span><pre><span class="comment"># ─── Read with sentinels declared, then impute ───</span>
+<span class="func">library</span>(readr); <span class="func">library</span>(dplyr); <span class="func">library</span>(tidyr)
+<span class="func">library</span>(stringr); <span class="func">library</span>(lubridate)
+
+<span class="comment"># Declare 999 + "" + "NA" as missing at read time</span>
+df &lt;- <span class="func">read_csv</span>(<span class="str">"data/patients.csv"</span>,
+              na = <span class="func">c</span>(<span class="str">""</span>, <span class="str">"NA"</span>, <span class="str">"N/A"</span>, <span class="str">"999"</span>, <span class="str">"-9"</span>),
+              col_types = <span class="str">"ccDdd"</span>)
+<span class="comment"># patient_id (chr), gene (chr), date (Date), age (dbl), bmi (dbl)</span>
+
+<span class="comment"># Clean strings: trim + uppercase + strip "_HUMAN"</span>
+df &lt;- df |&gt;
+  <span class="func">mutate</span>(
+    gene = gene |&gt; <span class="func">str_trim</span>() |&gt; <span class="func">str_to_upper</span>() |&gt;
+           <span class="func">str_replace_all</span>(<span class="str">"_HUMAN$"</span>, <span class="str">""</span>)
+  )
+
+<span class="comment"># Look at missingness pattern (need naniar package)</span>
+<span class="comment"># naniar::miss_var_summary(df)</span>
+<span class="comment"># naniar::vis_miss(df)</span>
+
+<span class="comment"># Strategy 1: drop rows with any NA in key cols (MCAR assumption)</span>
+df_complete &lt;- df |&gt; <span class="func">drop_na</span>(age, bmi)
+
+<span class="comment"># Strategy 2: single imputation — median for numeric, mode for category</span>
+df_imp &lt;- df |&gt;
+  <span class="func">mutate</span>(
+    age = <span class="func">if_else</span>(<span class="func">is.na</span>(age), <span class="func">median</span>(age, na.rm = <span class="kw">TRUE</span>), age),
+    bmi = <span class="func">if_else</span>(<span class="func">is.na</span>(bmi), <span class="func">median</span>(bmi, na.rm = <span class="kw">TRUE</span>), bmi)
+  )
+
+<span class="comment"># Strategy 3: multiple imputation with mice (MAR assumption)</span>
+<span class="comment"># install.packages("mice")</span>
+<span class="comment"># library(mice)</span>
+<span class="comment"># imp &lt;- mice(df, m = 5, method = "pmm", seed = 42, printFlag = FALSE)</span>
+<span class="comment"># fit &lt;- with(imp, lm(bmi ~ age + gene))</span>
+<span class="comment"># pool(fit) |&gt; summary()       # Rubin's rules combine the 5 fits</span>
+
+<span class="comment"># Outliers — robust z-score with MAD</span>
+df_imp |&gt;
+  <span class="func">mutate</span>(
+    z_robust = <span class="num">0.6745</span> * (bmi - <span class="func">median</span>(bmi)) / <span class="func">mad</span>(bmi),
+    outlier  = <span class="func">abs</span>(z_robust) &gt; <span class="num">3.5</span>
+  ) |&gt;
+  <span class="func">count</span>(outlier)</pre></div>
+
+<div class="code-tab-content"><span class="filename">missing-impute.py</span><pre><span class="comment"># ─── Same workflow in pandas + sklearn ───</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">from</span> sklearn.impute <span class="kw">import</span> SimpleImputer, KNNImputer
+<span class="kw">from</span> sklearn.experimental <span class="kw">import</span> enable_iterative_imputer
+<span class="kw">from</span> sklearn.impute <span class="kw">import</span> IterativeImputer
+
+<span class="comment"># Declare 999 / "" / "NA" as missing at read time + parse dates</span>
+df = pd.<span class="func">read_csv</span>(
+    <span class="str">"data/patients.csv"</span>,
+    na_values=[<span class="str">""</span>, <span class="str">"NA"</span>, <span class="str">"N/A"</span>, <span class="str">"999"</span>, <span class="str">"-9"</span>],
+    dtype={<span class="str">"patient_id"</span>: <span class="str">"string"</span>, <span class="str">"gene"</span>: <span class="str">"string"</span>,
+           <span class="str">"age"</span>: <span class="str">"Float64"</span>, <span class="str">"bmi"</span>: <span class="str">"Float64"</span>},
+    parse_dates=[<span class="str">"date"</span>],
+)
+
+<span class="comment"># Clean strings</span>
+df[<span class="str">"gene"</span>] = (df[<span class="str">"gene"</span>]
+                .<span class="func">str</span>.strip()
+                .<span class="func">str</span>.upper()
+                .<span class="func">str</span>.replace(<span class="str">"_HUMAN$"</span>, <span class="str">""</span>, regex=<span class="kw">True</span>))
+
+<span class="comment"># Visualize missingness (missingno)</span>
+<span class="comment"># import missingno as msno; msno.matrix(df)</span>
+
+<span class="comment"># Strategy 1: drop</span>
+df_complete = df.<span class="func">dropna</span>(subset=[<span class="str">"age"</span>, <span class="str">"bmi"</span>])
+
+<span class="comment"># Strategy 2: median impute (MCAR assumption)</span>
+imp_med = SimpleImputer(strategy=<span class="str">"median"</span>)
+df[[<span class="str">"age"</span>, <span class="str">"bmi"</span>]] = imp_med.<span class="func">fit_transform</span>(df[[<span class="str">"age"</span>, <span class="str">"bmi"</span>]])
+
+<span class="comment"># Strategy 3: IterativeImputer (sklearn's MICE-style, MAR)</span>
+imp_iter = IterativeImputer(max_iter=<span class="num">10</span>, random_state=<span class="num">42</span>)
+df[[<span class="str">"age"</span>, <span class="str">"bmi"</span>]] = imp_iter.<span class="func">fit_transform</span>(df[[<span class="str">"age"</span>, <span class="str">"bmi"</span>]])
+
+<span class="comment"># Strategy 4: KNNImputer (good when features are correlated)</span>
+imp_knn = KNNImputer(n_neighbors=<span class="num">5</span>)
+df[[<span class="str">"age"</span>, <span class="str">"bmi"</span>]] = imp_knn.<span class="func">fit_transform</span>(df[[<span class="str">"age"</span>, <span class="str">"bmi"</span>]])
+
+<span class="comment"># Outliers — robust z with MAD</span>
+median = df[<span class="str">"bmi"</span>].<span class="func">median</span>()
+mad = (df[<span class="str">"bmi"</span>] - median).<span class="func">abs</span>().<span class="func">median</span>()
+df[<span class="str">"z_robust"</span>] = <span class="num">0.6745</span> * (df[<span class="str">"bmi"</span>] - median) / mad
+df[<span class="str">"outlier"</span>] = df[<span class="str">"z_robust"</span>].<span class="func">abs</span>() &gt; <span class="num">3.5</span>
+df[<span class="str">"outlier"</span>].<span class="func">value_counts</span>()
+
+<span class="comment"># Validate the cleaned frame with pandera</span>
+<span class="comment"># import pandera as pa
+# schema = pa.DataFrameSchema({
+#     "age": pa.Column(float, checks=pa.Check.in_range(0, 120)),
+#     "bmi": pa.Column(float, checks=pa.Check.in_range(10, 60)),
+# })
+# schema.validate(df)</span></pre></div>
+</div>
+
+<script>
+function ct(b,i){const w=b.closest('.code-tabs');w.querySelectorAll('.code-tab-btn').forEach((x,j)=>x.classList.toggle('active',j===i));w.querySelectorAll('.code-tab-content').forEach((x,j)=>x.classList.toggle('active',j===i));}
+</script>
+</section>
+
+<!-- ===== Section 6: Validation ===== -->
+<section class="section">
+<div class="section-label" data-zh="資料契約" data-en="DATA CONTRACTS">資料契約</div>
+<h2 data-zh="六、資料驗證：pandera 與 pointblank" data-en="VI. Data Validation: pandera &amp; pointblank">六、資料驗證：pandera 與 pointblank</h2>
+<div data-lang="zh">
+<p>清乾淨之後，下一步是「鎖好」。資料 pipeline 最大的痛是：今天乾淨的資料，明天上游一改格式就全爆。<strong>資料契約 (schema)</strong> 把 dtype、欄位、值域、唯一性寫成程式碼，每次跑 pipeline 都先驗證。</p>
+
+<ul>
+<li><strong>pandera (Python)：</strong>Bantilan 2018 起；可以包裝在函數上 (<code>@check_input</code> / <code>@check_output</code>)；支援統計檢查 (例：平均值落在區間)。</li>
+<li><strong>pointblank (R)：</strong>Rich Iannone 2024 完整重寫；提供 fluent API 與漂亮的 HTML 報告 (適合臨床試驗稽核)。</li>
+<li><strong>Great Expectations (Python)：</strong>更重量級的選項，整合 Airflow / dbt 友善。</li>
+</ul>
+
+<p>核心理念與軟體工程的單元測試類似：<strong>讓 pipeline 在資料壞掉的當下就停，而不是 3 個月後才發現結果是錯的</strong>。</p>
+</div>
+
+<div data-lang="en">
+<p>Once it's clean, lock it down. Pipelines break when upstream silently changes format. <strong>Data contracts (schemas)</strong> encode dtype, columns, value ranges, uniqueness; validation runs every pipeline.</p>
+
+<ul>
+<li><strong>pandera (Python):</strong> Bantilan, since 2018; wraps functions (<code>@check_input</code> / <code>@check_output</code>); supports statistical checks (e.g. mean within a range).</li>
+<li><strong>pointblank (R):</strong> Rich Iannone, full 2024 rewrite; fluent API, beautiful HTML reports — great for clinical-trial audit trails.</li>
+<li><strong>Great Expectations (Python):</strong> heavier-weight; plays well with Airflow / dbt.</li>
+</ul>
+
+<p>The mindset mirrors software unit tests: <strong>fail when data breaks, not three months after you've believed wrong results</strong>.</p>
+</div>
+
+<div class="callout tip"><span class="callout-icon">🎯</span><div>
+<span data-lang="zh"><strong>實務經驗：</strong>把資料 schema 與分析腳本放同一個 Git repo，每次 PR 都跑 CI 驗證。FDA-regulated 環境 (21 CFR Part 11) 幾乎一定要這樣做——schema 也是稽核軌跡的一部分。</span>
+<span data-lang="en"><strong>Field wisdom:</strong> commit the schema alongside the analysis script and run it in CI for every PR. FDA-regulated workflows (21 CFR Part 11) effectively require this — the schema becomes part of the audit trail.</span>
+</div></div>
+</section>
+
+<!-- ===== Self-check ===== -->
+<section class="section">
+<div class="quiz-section">
+<h3 data-zh="🎯 自我檢測（3 題）" data-en="🎯 Self-Check (3 Qs)">🎯 自我檢測（3 題）</h3>
+
+<div class="quiz-q">
+<p data-zh="Q1: 拿到一份「每欄是一個樣本」的寬表，要進行 ggplot 視覺化的第一步是？" data-en="Q1: Given a wide table where each column is a sample, the first step to make it ggplot-friendly is?">Q1: 拿到「每欄一個樣本」的寬表，要 ggplot 化的第一步？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 把列名轉成樣本名" data-en="(A) Turn row names into sample names">(A) 把列名轉成樣本名</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) pivot_longer 變成長表" data-en="(B) pivot_longer to long form">(B) pivot_longer 變成長表</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) 全部轉成 character" data-en="(C) Convert everything to character">(C) 全部轉成 character</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 直接畫 heatmap" data-en="(D) Just plot a heatmap">(D) 直接畫 heatmap</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>ggplot2 與大多數統計工具假設 tidy / long 表——每列一個觀測值、變數對應到 aesthetic (x, y, colour)。<code>pivot_longer(cols = starts_with("S"), names_to = "sample", values_to = "expression")</code> 把多個樣本欄堆成兩欄，從此可以 <code>aes(x = sample, y = expression)</code>。(D) heatmap 確實可以直接做寬表，但其他幾乎所有 geom 都需要 long。</span>
+<span data-lang="en"><strong>Explanation:</strong> ggplot2 and most statistical tools expect tidy/long — one observation per row, variables mapped to aesthetics (x, y, colour). <code>pivot_longer(cols = starts_with("S"), names_to = "sample", values_to = "expression")</code> stacks the sample columns. Heatmaps (D) can take a wide matrix, but virtually every other geom needs long.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q2: 你看到 age 欄有 5% 是 999。最不該做的處理是？" data-en="Q2: You spot 5% of the age column equal to 999. The WORST handling is?">Q2: age 欄有 5% 是 999。最不該做的是？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) 在 read_csv 加上 na_values=['999']" data-en="(A) Add na_values=['999'] in read_csv">(A) 在 read_csv 加上 na_values=['999']</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) 直接 mean(age) — 999 會把平均拉爆" data-en="(B) Just take mean(age) — 999 inflates the mean">(B) 直接 mean(age) — 999 會把平均拉爆</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) df.loc[df.age==999, 'age'] = np.nan" data-en="(C) df.loc[df.age==999, 'age'] = np.nan">(C) df.loc[df.age==999, 'age'] = np.nan</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 與資料提供者確認 999 的意義" data-en="(D) Ask the data provider what 999 means">(D) 與資料提供者確認 999 的意義</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>(B) 是最大災難——把哨兵碼當真值算進去，平均年齡可能從 50 飆到 95，後面分析全錯。(A)(C) 都是合理的技術修正；(D) 是最專業的做法——有些 999 可能真的是「9 歲」加空白，或意義不同。哨兵碼是「資料字典 (data dictionary)」必查的第一件事，pandera / pointblank 都會在 schema 階段擋下。</span>
+<span data-lang="en"><strong>Explanation:</strong> (B) is the disaster — treating sentinel as truth inflates mean age from, say, 50 to 95, and downstream analysis breaks. (A) and (C) are both valid technical fixes; (D) is the most professional move — some "999"s might be "9 with whitespace" or mean something else entirely. Sentinel codes are the first thing to check in a data dictionary; pandera / pointblank catch them at the schema layer.</span>
+</div>
+</div>
+
+<div class="quiz-q">
+<p data-zh="Q3: 「老人比較少回問卷，但只要把年齡放進模型，缺失就是隨機的」屬於哪種缺失機制？" data-en="Q3: 'Older patients respond less, but conditional on age the missingness is random' describes which mechanism?">Q3: 「老人比較少回問卷，但只要放進年齡，缺失就隨機」屬於？</p>
+<div class="quiz-options">
+<div class="quiz-opt" data-correct="0"><span data-zh="(A) MCAR" data-en="(A) MCAR">(A) MCAR</span></div>
+<div class="quiz-opt" data-correct="1"><span data-zh="(B) MAR" data-en="(B) MAR">(B) MAR</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(C) MNAR" data-en="(C) MNAR">(C) MNAR</span></div>
+<div class="quiz-opt" data-correct="0"><span data-zh="(D) 完全隨機，與其他變數無關" data-en="(D) Completely random, unrelated to anything">(D) 完全隨機，與其他變數無關</span></div>
+</div>
+<div class="quiz-feedback">
+<span data-lang="zh"><strong>解析：</strong>Rubin 1976 的分類：MCAR = 缺失與所有變數無關；<strong>MAR = 缺失與已觀測變數有關，但與未觀測的真值無關</strong> (這就是本題場景)；MNAR = 缺失與未觀測的真值本身有關 (例：重度憂鬱者本身就不來追蹤)。MAR 是 multiple imputation (mice / IterativeImputer) 的標準前提——只要把年齡放進回歸模型，估計仍是無偏的。</span>
+<span data-lang="en"><strong>Explanation:</strong> Rubin's 1976 framework: MCAR = unrelated to anything; <strong>MAR = depends on observed variables but not the unobserved truth</strong> (this scenario); MNAR = depends on the unobserved truth itself (severely depressed patients drop out). MAR is the standard assumption for multiple imputation (mice / IterativeImputer) — including age in the model restores unbiased estimation.</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- Page nav -->
+<nav class="page-nav">
+<a href="pandas-dplyr.html"><span class="nav-dir">← <span data-zh="上一章" data-en="Previous">上一章</span></span><span class="nav-title" data-zh="D1 pandas 與 dplyr 雙語" data-en="D1 pandas &amp; dplyr">D1 pandas 與 dplyr 雙語</span></a>
+<a href="sql-databases.html"><span class="nav-dir"><span data-zh="下一章" data-en="Next">下一章</span> →</span><span class="nav-title" data-zh="D3 SQL 與生物資料庫" data-en="D3 SQL &amp; Bio Databases">D3 SQL 與生物資料庫</span></a>
+</nav>
+
+</main>
+<footer class="site-footer">© Charlene — Intro to Bioinformatics Programming &amp; Data Analysis</footer><script src="i18n.js"></script></body></html>
